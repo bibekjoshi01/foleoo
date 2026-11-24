@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import type { QrDesign } from "../../shared/menu.js";
 import { qrTemplates } from "../../shared/qr-templates.js";
-import { makePrintSvg, menuUrl, download } from "../qr.js";
+import { makePrintSvg, menuUrl, downloadQrCard } from "../qr.js";
 import { CopyLink, Field } from "../ui/common.js";
 import type { EditorProps } from "./types.js";
 
@@ -70,33 +70,7 @@ export default function QrStudio({
     setExporting(true);
     try {
       const content = await makePrintSvg(menu, design);
-      if (format === "svg")
-        download(content, `foleoo-${menu.id}.svg`, "image/svg+xml");
-      else {
-        const objectUrl = URL.createObjectURL(
-          new Blob([content], { type: "image/svg+xml" }),
-        );
-        try {
-          const image = new Image();
-          await new Promise<void>((resolve, reject) => {
-            image.onload = () => resolve();
-            image.onerror = reject;
-            image.src = objectUrl;
-          });
-          const canvas = document.createElement("canvas");
-          canvas.width = 1600;
-          canvas.height = 2240;
-          const context = canvas.getContext("2d");
-          if (!context) throw new Error();
-          context.drawImage(image, 0, 0, 1600, 2240);
-          const link = document.createElement("a");
-          link.href = canvas.toDataURL("image/png");
-          link.download = `foleoo-${menu.id}.png`;
-          link.click();
-        } finally {
-          URL.revokeObjectURL(objectUrl);
-        }
-      }
+      await downloadQrCard(content, `foleoo-${menu.id}`, format);
       notify(`${format.toUpperCase()} downloaded.`);
     } catch {
       notify("Unable to download the QR design. Please try again.", "error");

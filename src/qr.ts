@@ -1,4 +1,4 @@
-import type { Menu, QrDesign } from "../shared/menu.js";
+import type { Menu, QrDesign, Restaurant } from "../shared/menu.js";
 import QRCode from "qrcode";
 
 export function menuUrl(menu: Menu) {
@@ -56,7 +56,49 @@ function printText(
 }
 
 export async function makePrintSvg(menu: Menu, design: QrDesign) {
-  const qr = await QRCode.toString(menuUrl({ ...menu, qr: design }), {
+  return makeQrCard(
+    menu.restaurant.name,
+    design,
+    menuUrl({ ...menu, qr: design }),
+    "menu",
+  );
+}
+
+// Wi-Fi payload format: https://github.com/zxing/zxing/wiki/Barcode-Contents#wi-fi-network-config-android-ios-11
+export function wifiPayload(
+  network: Pick<Restaurant, "wifi" | "wifiPassword">,
+) {
+  if (!network.wifi.trim()) throw new Error("Enter a network name first.");
+  const escapeField = (value: string) => value.replace(/[\\;,:\"]/g, "\\$&");
+  const ssid = escapeField(network.wifi);
+  return network.wifiPassword
+    ? `WIFI:T:WPA;S:${ssid};P:${escapeField(network.wifiPassword)};;`
+    : `WIFI:T:nopass;S:${ssid};;`;
+}
+
+export async function makeWifiPrintSvg(
+  restaurant: Pick<Restaurant, "name" | "wifi" | "wifiPassword">,
+  design: QrDesign,
+) {
+  return makeQrCard(
+    restaurant.name,
+    {
+      ...design,
+      heading: "Guest Wi-Fi",
+      subtitle: restaurant.wifi,
+    },
+    wifiPayload(restaurant),
+    "wifi",
+  );
+}
+
+async function makeQrCard(
+  venueName: string,
+  design: QrDesign,
+  payload: string,
+  kind: "menu" | "wifi",
+) {
+  const qr = await QRCode.toString(payload, {
     type: "svg",
     errorCorrectionLevel: "M",
     margin: 4,
@@ -70,7 +112,7 @@ export async function makePrintSvg(menu: Menu, design: QrDesign) {
   const { template } = design;
   const darkHeader = template === "bold" || template === "split";
   const ink = darkHeader ? "#fffaf2" : color;
-  const restaurantLines = twoLines(menu.restaurant.name.toUpperCase(), 29);
+  const restaurantLines = twoLines(venueName.toUpperCase(), 29);
   const headingLines = twoLines(design.heading, 27);
   const subtitleLines = twoLines(design.subtitle, 48);
   const backgrounds: Record<QrDesign["template"], string> = {
@@ -107,14 +149,59 @@ export async function makePrintSvg(menu: Menu, design: QrDesign) {
   const footerInk = template === "bold" ? ink : color;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="560" viewBox="0 0 400 560">
     ${backgrounds[template]}
-    ${template === "editorial" ? "" : `<text x="200" y="32" text-anchor="middle" font-family="Arial,sans-serif" font-size="9" letter-spacing="3" fill="${ink}" opacity="0.7">THE MENU</text>`}
+    ${template === "editorial" ? "" : `<text x="200" y="32" text-anchor="middle" font-family="Arial,sans-serif" font-size="9" letter-spacing="3" fill="${ink}" opacity="0.7">${kind === "wifi" ? "WELCOME" : "THE MENU"}</text>`}
     ${printText(restaurantLines, restaurantLines.length > 1 && template !== "arch" ? 61 : 72, 15, 18, ink, "Arial,sans-serif", 1.6, true, template === "arch" ? 220 : 330)}
     ${printText(headingLines, headingLines.length > 1 ? 116 : 132, 31, 31, ink, serif ? "Georgia,serif" : "Arial,sans-serif", -0.5, !serif)}
     ${printText(subtitleLines, subtitleLines.length > 1 ? 169 : 179, 13, 15, ink, "Arial,sans-serif")}
     ${inner}
-    <text x="200" y="509" text-anchor="middle" font-family="Arial,sans-serif" font-size="10" font-weight="700" letter-spacing="2.2" fill="${footerInk}">SCAN TO VIEW OUR MENU</text>
-    <text x="200" y="536" text-anchor="middle" font-family="Arial,sans-serif" font-size="10" fill="${footerInk}" opacity="0.65">Menu by Foleoo</text>
+    <text x="200" y="509" text-anchor="middle" font-family="Arial,sans-serif" font-size="10" font-weight="700" letter-spacing="2.2" fill="${footerInk}">${kind === "wifi" ? "SCAN TO JOIN WI-FI" : "SCAN TO VIEW OUR MENU"}</text>
+    <text x="200" y="536" text-anchor="middle" font-family="Arial,sans-serif" font-size="10" fill="${footerInk}" opacity="0.65">${kind === "wifi" ? "Made with Foleoo" : "Menu by Foleoo"}</text>
   </svg>`;
+}
+
+export async function downloadQrCard(
+  content: string,
+  filename: string,
+  format: "svg" | "png",
+) {
+  if (format === "svg") {
+    download(content, `${filename}.svg`, "image/svg+xml");
+    return;
+  }
+  const objectUrl = URL.createObjectURL(
+    new Blob([content], { type: "image/svg+xml" }),
+  );
+  try {
+    const image = new Image();
+    await new Promise<void>((resolve, reject) => {
+      image.onload = () => resolve();
+      image.onerror = () => reject(new Error("Unable to load the QR artwork."));
+      image.src = objectUrl;
+    });
+    const canvas = document.createElement("canvas");
+    canvas.width = 1600;
+    canvas.height = 2240;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Unable to create the QR image.");
+    context.drawImage(image, 0, 0, 1600, 2240);
+    const blob = await new Promise<Blob>((resolve, reject) =>
+      canvas.toBlob(
+        (value) =>
+          value
+            ? resolve(value)
+            : reject(new Error("Unable to export the QR image.")),
+        "image/png",
+      ),
+    );
+    const pngUrl = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = pngUrl;
+    link.download = `${filename}.png`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(pngUrl), 10000);
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
 }
 
 export function download(content: string, filename: string, type: string) {

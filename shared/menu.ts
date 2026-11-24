@@ -8,6 +8,48 @@ const id = z
   .max(100)
   .regex(/^[a-zA-Z0-9_-]+$/);
 const color = z.string().regex(/^#[0-9a-f]{6}$/i);
+export const itemPriceSchema = z
+  .number()
+  .finite()
+  .min(0)
+  .max(10000000)
+  .refine(
+    (value) => Math.abs(value * 100 - Math.round(value * 100)) < 0.000001,
+    "Prices support two decimal places.",
+  );
+
+export const menuItemSchema = z
+  .object({
+    id,
+    category: id,
+    name: z.string().trim().min(1).max(100),
+    description: z.string().max(500),
+    price: itemPriceSchema,
+    // Optional fields keep existing menus and imports valid without backfilling data.
+    offer: z.boolean().optional(),
+    offerPrice: itemPriceSchema.optional(),
+    image: z
+      .string()
+      .max(200)
+      .regex(
+        /^$|^\/uploads\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.webp$/,
+      ),
+    available: z.boolean(),
+    label: z.enum(["", "Popular", "Vegetarian", "Vegan", "New"]),
+  })
+  .strict()
+  .superRefine((item, context) => {
+    if (
+      item.offer &&
+      (item.offerPrice === undefined || item.offerPrice >= item.price)
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["offerPrice"],
+        message: "Enter an offer price lower than the regular price.",
+      });
+    }
+  });
 export const currencySchema = z.enum(["NPR", "USD", "INR", "EUR", "GBP"]);
 export const restaurantSchema = z
   .object({
@@ -80,36 +122,7 @@ export const menuSchema = z
       .array(z.object({ id, name: z.string().trim().min(1).max(60) }).strict())
       .min(1)
       .max(30),
-    items: z
-      .array(
-        z
-          .object({
-            id,
-            category: id,
-            name: z.string().trim().min(1).max(100),
-            description: z.string().max(500),
-            price: z
-              .number()
-              .finite()
-              .min(0)
-              .max(10000000)
-              .refine(
-                (value) =>
-                  Math.abs(value * 100 - Math.round(value * 100)) < 0.000001,
-                "Prices support two decimal places.",
-              ),
-            image: z
-              .string()
-              .max(200)
-              .regex(
-                /^$|^\/uploads\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.webp$/,
-              ),
-            available: z.boolean(),
-            label: z.enum(["", "Popular", "Vegetarian", "Vegan", "New"]),
-          })
-          .strict(),
-      )
-      .max(500),
+    items: z.array(menuItemSchema).max(500),
     qr: qrSchema,
     wifiQr: qrSchema.optional(),
     socialQr: socialQrSchema.optional(),

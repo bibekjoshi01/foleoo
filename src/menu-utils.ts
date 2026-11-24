@@ -1,4 +1,27 @@
-import type { Currency, Menu, PublicMenu } from "../shared/menu.js";
+import type { Currency, Menu, MenuItem, PublicMenu } from "../shared/menu.js";
+
+export function getItemOffer(
+  item: Pick<MenuItem, "price" | "offer" | "offerPrice">,
+) {
+  const price = item.offerPrice;
+  if (
+    !item.offer ||
+    !Number.isFinite(item.price) ||
+    item.price <= 0 ||
+    typeof price !== "number" ||
+    !Number.isFinite(price) ||
+    price < 0 ||
+    price >= item.price ||
+    Math.abs(price * 100 - Math.round(price * 100)) > 0.000001
+  )
+    return null;
+  const regularCents = Math.round(item.price * 100);
+  const offerCents = Math.round(price * 100);
+  return {
+    price,
+    percentOff: Math.floor(((regularCents - offerCents) * 100) / regularCents),
+  };
+}
 
 export function formatPrice(value: number, currency: Currency) {
   return new Intl.NumberFormat("en", {
@@ -24,7 +47,7 @@ export function visibleMenuItems(menu: Menu | PublicMenu, query = "") {
       item.available &&
       (!search ||
         normalizeSearch(
-          `${item.name} ${item.description} ${item.label}`,
+          `${item.name} ${item.description} ${item.label} ${getItemOffer(item) ? "offer" : ""}`,
         ).includes(search)),
   );
 }

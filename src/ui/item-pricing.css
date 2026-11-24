@@ -1,0 +1,37 @@
+.menu-item-prices {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 3px 9px;
+  max-width: 100%;
+}
+.menu-item-prices strong {
+  white-space: nowrap;
+}
+.menu-item-prices del {
+  color: #6c7569;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
+  white-space: nowrap;
+  text-decoration-thickness: 1px;
+}
+.menu-item-prices--offer strong {
+  color: #99460f;
+}
+.menu-offer-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  flex-shrink: 0;
+  background: #fff0ce;
+  border: 1px solid #edca8b;
+  color: #854009;
+  border-radius: 6px;
+  padding: 4px 7px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+}

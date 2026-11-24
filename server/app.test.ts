@@ -322,6 +322,50 @@ test("concurrent stale edits cannot silently overwrite each other", async () => 
   const guest = await supertest(app).get(`/api/public/${venueA}`).expect(200);
   assert.equal(guest.body.menu.id, venueA);
 });
+test("offer prices persist privately, publish explicitly and can be toggled off", async () => {
+  const created = await ownerA.agent
+    .post("/api/venues")
+    .set("Origin", config.PUBLIC_URL)
+    .set("X-CSRF-Token", ownerA.session.csrfToken)
+    .send({ name: "Offer Test Venue" })
+    .expect(201);
+  const id = created.body.id as string;
+  let state = await read(ownerA, id);
+  const menu = draftFor(state);
+  await put(ownerA, id, menu, state.revision).expect(200);
+  state = await read(ownerA, id);
+  await publish(ownerA, id, state.revision).expect(200);
+  state = await read(ownerA, id);
+  menu.items[0] = { ...menu.items[0], offer: true, offerPrice: 200 };
+  const saved = await put(ownerA, id, menu, state.revision).expect(200);
+  assert.equal(saved.body.draft.items[0].offerPrice, 200);
+  const privateGuest = await supertest(app)
+    .get(`/api/public/${id}`)
+    .expect(200);
+  assert.equal(privateGuest.body.menu.items[0].offer, undefined);
+  await publish(ownerA, id, saved.body.revision as number).expect(200);
+  const published = await supertest(app).get(`/api/public/${id}`).expect(200);
+  assert.equal(published.body.menu.items[0].offer, true);
+  assert.equal(published.body.menu.items[0].offerPrice, 200);
+  assert.equal(published.body.menu.items[0].price, 250);
+  state = await read(ownerA, id);
+  const invalid = structuredClone(state.draft);
+  invalid.items[0].offerPrice = 250;
+  await put(ownerA, id, invalid, state.revision).expect(400);
+  assert.equal((await read(ownerA, id)).revision, state.revision);
+  menu.items[0].offer = false;
+  const disabled = await put(ownerA, id, menu, state.revision).expect(200);
+  assert.equal(
+    (await supertest(app).get(`/api/public/${id}`).expect(200)).body.menu
+      .items[0].offer,
+    true,
+  );
+  await publish(ownerA, id, disabled.body.revision as number).expect(200);
+  const after = await supertest(app).get(`/api/public/${id}`).expect(200);
+  assert.equal(after.body.menu.items[0].offer, false);
+  assert.equal(after.body.menu.items[0].offerPrice, 200);
+  assert.equal(after.body.menu.items[0].price, 250);
+});
 test("permanent links and schema constraints cannot be changed by clients", async () => {
   const state = await read(ownerA, venueA);
   const menu = structuredClone(state.draft);

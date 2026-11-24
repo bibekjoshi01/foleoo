@@ -9,6 +9,7 @@ import {
   visibleMenuItems,
 } from "../src/menu-utils.js";
 import { emptyMenu, menuSchema } from "../shared/menu.js";
+import { socialUrlError } from "../shared/social.js";
 import { createTestMenu } from "../tests/fixtures/menu.js";
 
 const testMenu = createTestMenu();
@@ -96,4 +97,46 @@ test("new venues use neutral, editable content instead of invented marketing cop
   assert.equal(menu.restaurant.description, "");
   assert.equal(menu.items.length, 0);
   assert.equal(menu.qr.heading, "View Our Menu");
+});
+
+test("existing venues remain valid and QR settings stay separate from guest content", () => {
+  const legacy = menuSchema.parse(testMenu);
+  assert.equal(legacy.wifiQr, undefined);
+  assert.equal(legacy.socialQr, undefined);
+  const changed = structuredClone(legacy);
+  changed.wifiQr = { ...changed.qr, template: "split", heading: "Guest Wi-Fi" };
+  changed.socialQr = {
+    platform: "instagram",
+    links: {
+      instagram: "https://www.instagram.com/venue",
+      facebook: "",
+      tiktok: "",
+      youtube: "",
+      whatsapp: "",
+      website: "",
+    },
+    design: { ...changed.qr, heading: "Follow Us" },
+  };
+  assert.equal(menuSchema.safeParse(changed).success, true);
+  assert.equal(guestContent(changed), guestContent(legacy));
+  changed.socialQr.links.facebook = "javascript:alert(1)";
+  assert.equal(menuSchema.safeParse(changed).success, false);
+});
+
+test("social QR destinations require HTTPS and never embed login credentials", () => {
+  for (const invalid of [
+    "",
+    "instagram.com/venue",
+    "javascript:alert(1)",
+    "data:text/html,hello",
+    "http://example.com",
+    "https://owner:secret@example.com",
+  ])
+    assert.ok(socialUrlError(invalid), invalid);
+  for (const valid of [
+    "https://www.instagram.com/venue",
+    "https://wa.me/9779800000000",
+    "https://example.com/menu?source=qr#follow",
+  ])
+    assert.equal(socialUrlError(valid), "");
 });

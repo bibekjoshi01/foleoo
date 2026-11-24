@@ -138,7 +138,12 @@ export function createApp(
     const row = result.rows[0];
     if (!row)
       throw new AppError(404, "This menu could not be found.", "NOT_FOUND");
-    const { qr: _qr, ...menu } = row.published;
+    const {
+      qr: _qr,
+      wifiQr: _wifiQr,
+      socialQr: _socialQr,
+      ...menu
+    } = row.published;
     res.json({
       menu: { ...menu, items: menu.items.filter((item) => item.available) },
       publishedAt: row.published_at.toISOString(),

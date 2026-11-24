@@ -12,6 +12,7 @@ const testMenu = createTestMenu();
 import {
   makePrintSvg,
   makeWifiPrintSvg,
+  makeSocialPrintSvg,
   menuUrl,
   wifiPayload,
 } from "../src/qr.js";
@@ -124,7 +125,13 @@ for (const { id: template } of qrTemplates) {
         "#3f3458",
         "#252525",
       ]) {
-        const design = { ...menu.qr, template, color };
+        const design = {
+          ...menu.qr,
+          template,
+          color,
+          heading: "Guest Wi-Fi",
+          subtitle: "",
+        };
         const before = structuredClone({ restaurant, design });
         const svg = await makeWifiPrintSvg(restaurant, design);
         const { data, info } = await sharp(Buffer.from(svg))
@@ -151,5 +158,40 @@ for (const { id: template } of qrTemplates) {
         );
       }
     }
+  });
+}
+
+for (const { id: template } of qrTemplates) {
+  test(`${template} social cards open the selected platform link`, async () => {
+    for (const url of [
+      "https://www.instagram.com/venue",
+      "https://www.facebook.com/venue",
+      "https://www.tiktok.com/@venue",
+      "https://www.youtube.com/@venue",
+      "https://wa.me/9779800000000",
+      "https://example.com/?source=qr&venue=cafe",
+    ]) {
+      const design = {
+        ...menu.qr,
+        template,
+        heading: "Follow Us",
+        subtitle: "Find Your Next Favourite",
+      };
+      const svg = await makeSocialPrintSvg(menu.restaurant.name, design, url);
+      const { data, info } = await sharp(Buffer.from(svg))
+        .ensureAlpha()
+        .raw()
+        .toBuffer({ resolveWithObject: true });
+      assert.equal(
+        jsQR(new Uint8ClampedArray(data), info.width, info.height)?.data,
+        new URL(url).href,
+      );
+      assert.ok(svg.includes("SCAN TO CONNECT"));
+      assert.ok(!svg.includes("SCAN TO VIEW OUR MENU"));
+    }
+    await assert.rejects(
+      makeSocialPrintSvg(menu.restaurant.name, menu.qr, "javascript:alert(1)"),
+      /HTTPS|https/,
+    );
   });
 }

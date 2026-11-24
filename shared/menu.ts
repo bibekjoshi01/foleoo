@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { qrTemplates } from "./qr-templates.js";
+import { socialPlatforms, socialUrlError } from "./social.js";
 
 const id = z
   .string()
@@ -47,6 +48,30 @@ export const qrSchema = z
       }, "Use a base origin without a path."),
   })
   .strict();
+const socialUrlSchema = z
+  .string()
+  .trim()
+  .max(2048)
+  .refine(
+    (value) => !value || !socialUrlError(value),
+    "Use a full HTTPS link without sign-in details.",
+  );
+export const socialQrSchema = z
+  .object({
+    platform: z.enum(socialPlatforms.map(({ id }) => id)),
+    links: z
+      .object({
+        instagram: socialUrlSchema,
+        facebook: socialUrlSchema,
+        tiktok: socialUrlSchema,
+        youtube: socialUrlSchema,
+        whatsapp: socialUrlSchema,
+        website: socialUrlSchema,
+      })
+      .strict(),
+    design: qrSchema,
+  })
+  .strict();
 export const menuSchema = z
   .object({
     id,
@@ -86,6 +111,8 @@ export const menuSchema = z
       )
       .max(500),
     qr: qrSchema,
+    wifiQr: qrSchema.optional(),
+    socialQr: socialQrSchema.optional(),
   })
   .strict()
   .superRefine((menu, context) => {
@@ -109,7 +136,8 @@ export type MenuItem = Menu["items"][number];
 export type Category = Menu["categories"][number];
 export type QrDesign = Menu["qr"];
 export type Currency = Restaurant["currency"];
-export type PublicMenu = Omit<Menu, "qr">;
+export type SocialQr = z.infer<typeof socialQrSchema>;
+export type PublicMenu = Omit<Menu, "qr" | "wifiQr" | "socialQr">;
 export interface MenuState {
   draft: Menu;
   published: Menu | null;

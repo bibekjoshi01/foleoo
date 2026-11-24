@@ -1,5 +1,6 @@
 import type { Menu, QrDesign, Restaurant } from "../shared/menu.js";
 import QRCode from "qrcode";
+import { socialUrlError } from "../shared/social.js";
 
 export function menuUrl(menu: Menu) {
   return `${(menu.qr.baseUrl || window.location.origin).replace(/\/$/, "")}/m/${menu.id}`;
@@ -82,21 +83,27 @@ export async function makeWifiPrintSvg(
 ) {
   return makeQrCard(
     restaurant.name,
-    {
-      ...design,
-      heading: "Guest Wi-Fi",
-      subtitle: restaurant.wifi,
-    },
+    { ...design, subtitle: design.subtitle || restaurant.wifi },
     wifiPayload(restaurant),
     "wifi",
   );
+}
+
+export async function makeSocialPrintSvg(
+  venueName: string,
+  design: QrDesign,
+  url: string,
+) {
+  const error = socialUrlError(url);
+  if (error) throw new Error(error);
+  return makeQrCard(venueName, design, new URL(url.trim()).href, "social");
 }
 
 async function makeQrCard(
   venueName: string,
   design: QrDesign,
   payload: string,
-  kind: "menu" | "wifi",
+  kind: "menu" | "wifi" | "social",
 ) {
   const qr = await QRCode.toString(payload, {
     type: "svg",
@@ -149,13 +156,13 @@ async function makeQrCard(
   const footerInk = template === "bold" ? ink : color;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="560" viewBox="0 0 400 560">
     ${backgrounds[template]}
-    ${template === "editorial" ? "" : `<text x="200" y="32" text-anchor="middle" font-family="Arial,sans-serif" font-size="9" letter-spacing="3" fill="${ink}" opacity="0.7">${kind === "wifi" ? "WELCOME" : "THE MENU"}</text>`}
+    ${template === "editorial" ? "" : `<text x="200" y="32" text-anchor="middle" font-family="Arial,sans-serif" font-size="9" letter-spacing="3" fill="${ink}" opacity="0.7">${kind === "wifi" ? "WELCOME" : kind === "social" ? "LET’S CONNECT" : "THE MENU"}</text>`}
     ${printText(restaurantLines, restaurantLines.length > 1 && template !== "arch" ? 61 : 72, 15, 18, ink, "Arial,sans-serif", 1.6, true, template === "arch" ? 220 : 330)}
     ${printText(headingLines, headingLines.length > 1 ? 116 : 132, 31, 31, ink, serif ? "Georgia,serif" : "Arial,sans-serif", -0.5, !serif)}
     ${printText(subtitleLines, subtitleLines.length > 1 ? 169 : 179, 13, 15, ink, "Arial,sans-serif")}
     ${inner}
-    <text x="200" y="509" text-anchor="middle" font-family="Arial,sans-serif" font-size="10" font-weight="700" letter-spacing="2.2" fill="${footerInk}">${kind === "wifi" ? "SCAN TO JOIN WI-FI" : "SCAN TO VIEW OUR MENU"}</text>
-    <text x="200" y="536" text-anchor="middle" font-family="Arial,sans-serif" font-size="10" fill="${footerInk}" opacity="0.65">${kind === "wifi" ? "Made with Foleoo" : "Menu by Foleoo"}</text>
+    <text x="200" y="509" text-anchor="middle" font-family="Arial,sans-serif" font-size="10" font-weight="700" letter-spacing="2.2" fill="${footerInk}">${kind === "wifi" ? "SCAN TO JOIN WI-FI" : kind === "social" ? "SCAN TO CONNECT" : "SCAN TO VIEW OUR MENU"}</text>
+    <text x="200" y="536" text-anchor="middle" font-family="Arial,sans-serif" font-size="10" fill="${footerInk}" opacity="0.65">${kind === "menu" ? "Menu by Foleoo" : "Made with Foleoo"}</text>
   </svg>`;
 }
 

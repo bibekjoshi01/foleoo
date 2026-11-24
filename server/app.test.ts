@@ -267,10 +267,28 @@ test("CSRF token and same-origin checks protect every mutation", async () => {
 test("publishing exposes available dishes only, and draft changes do not leak", async () => {
   const initial = await read(ownerA, venueA);
   const menu = draftFor(initial);
+  menu.wifiQr = { ...menu.qr, template: "orbit", heading: "Guest Wi-Fi" };
+  menu.socialQr = {
+    platform: "instagram",
+    links: {
+      instagram: "https://www.instagram.com/testvenue",
+      facebook: "",
+      tiktok: "",
+      youtube: "",
+      whatsapp: "",
+      website: "",
+    },
+    design: { ...menu.qr, template: "bold", heading: "Follow Us" },
+  };
   const saved = await put(ownerA, venueA, menu, initial.revision).expect(200);
+  const persisted = await read(ownerA, venueA);
+  assert.deepEqual(persisted.draft.wifiQr, menu.wifiQr);
+  assert.deepEqual(persisted.draft.socialQr, menu.socialQr);
   await publish(ownerA, venueA, saved.body.revision as number).expect(200);
   const before = await supertest(app).get(`/api/public/${venueA}`).expect(200);
   assert.equal(before.body.menu.qr, undefined);
+  assert.equal(before.body.menu.wifiQr, undefined);
+  assert.equal(before.body.menu.socialQr, undefined);
   assert.ok(
     before.body.menu.items.every(
       (item: Menu["items"][number]) => item.available,

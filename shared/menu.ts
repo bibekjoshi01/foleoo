@@ -154,7 +154,7 @@ export function emptyMenu(
     restaurant: {
       name,
       currency,
-      tagline: "Good food. Great company.",
+      tagline: "",
       description: "",
       address: "",
       wifi: "",
@@ -170,8 +170,8 @@ export function emptyMenu(
     qr: {
       template: "classic",
       color: "#243e37",
-      heading: "A little hungry?",
-      subtitle: "Scan for the good stuff.",
+      heading: "View our menu",
+      subtitle: "Scan to view dishes and prices.",
       baseUrl: publicUrl,
     },
   };

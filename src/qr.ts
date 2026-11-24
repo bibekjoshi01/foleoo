@@ -79,7 +79,7 @@ export async function makePrintSvg(menu: Menu, design: QrDesign) {
     ${printText(subtitleLines, subtitleLines.length > 1 ? 166 : 172, subtitleLines.length > 1 ? 12 : 14, 14, color, "Arial,sans-serif")}
     ${inner}
     <text x="200" y="482" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" font-weight="700" letter-spacing="3" fill="${color}">SCAN TO VIEW OUR MENU</text>
-    <text x="200" y="519" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" fill="${color}" opacity="0.6">Good taste starts here.</text>
+    <text x="200" y="519" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" fill="${color}" opacity="0.6">Menu by Folio</text>
   </svg>`;
 }
 

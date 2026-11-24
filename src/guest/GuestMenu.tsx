@@ -1,0 +1,340 @@
+import { useEffect, useState, type CSSProperties } from "react";
+import {
+  Check,
+  ChevronDown,
+  Clock3,
+  Copy,
+  Leaf,
+  MapPin,
+  Search,
+  Utensils,
+  Wifi,
+  X,
+} from "lucide-react";
+import type { Menu, MenuItem, PublicMenu } from "../../shared/menu.js";
+import {
+  contrastText,
+  formatPrice,
+  plural,
+  visibleMenuItems,
+} from "../menu-utils.js";
+import "./guest.css";
+
+function ItemPhoto({ item }: { item: MenuItem }) {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [item.image]);
+  return item.image && !failed ? (
+    <img
+      className="gm-item-photo"
+      src={item.image}
+      alt={item.name}
+      width={104}
+      height={104}
+      loading="lazy"
+      decoding="async"
+      onError={() => setFailed(true)}
+    />
+  ) : null;
+}
+function GuestWifi({ name, password }: { name: string; password: string }) {
+  const [copied, setCopied] = useState(false);
+  const [error, setError] = useState("");
+  return (
+    <details className="gm-wifi">
+      <summary>
+        <Wifi size={17} aria-hidden="true" />
+        Guest Wi-Fi
+        <ChevronDown size={14} aria-hidden="true" />
+      </summary>
+      <div className="gm-wifi-content">
+        <div>
+          <span>Network</span>
+          <strong>{name}</strong>
+        </div>
+        {password ? (
+          <div>
+            <span>Password</span>
+            <strong className="gm-wifi-password">{password}</strong>
+            <button
+              type="button"
+              aria-label="Copy Wi-Fi password"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(password);
+                  setCopied(true);
+                  setError("");
+                } catch {
+                  setError("Select and copy the password above.");
+                }
+              }}
+            >
+              {copied ? <Check size={17} /> : <Copy size={17} />}
+            </button>
+          </div>
+        ) : (
+          <p>Ask a member of staff for the password.</p>
+        )}
+        <span className="gm-wifi-feedback" role="status">
+          {copied ? "Password copied." : error}
+        </span>
+      </div>
+    </details>
+  );
+}
+export default function GuestMenu({
+  menu,
+  preview = false,
+}: {
+  menu: Menu | PublicMenu;
+  preview?: boolean;
+}) {
+  const [category, setCategory] = useState("all");
+  const [query, setQuery] = useState("");
+  const available = visibleMenuItems(menu);
+  const matches = visibleMenuItems(menu, query);
+  const categories = menu.categories.filter((category) =>
+    available.some((item) => item.category === category.id),
+  );
+  useEffect(() => {
+    if (category !== "all" && !categories.some((item) => item.id === category))
+      setCategory("all");
+  }, [category, categories]);
+  const shown = matches.filter(
+    (item) => category === "all" || item.category === category,
+  );
+  const restaurant = menu.restaurant;
+  const navigation = (
+    <>
+      <button
+        type="button"
+        className={category === "all" ? "is-selected" : ""}
+        aria-pressed={category === "all"}
+        onClick={() => setCategory("all")}
+      >
+        <span>All items</span>
+        <span>{matches.length}</span>
+      </button>
+      {categories.map((item) => (
+        <button
+          type="button"
+          key={item.id}
+          className={category === item.id ? "is-selected" : ""}
+          aria-pressed={category === item.id}
+          onClick={() => setCategory(item.id)}
+        >
+          <span>{item.name}</span>
+          <span>
+            {matches.filter((match) => match.category === item.id).length}
+          </span>
+        </button>
+      ))}
+    </>
+  );
+  return (
+    <div
+      className="gm-root"
+      style={
+        {
+          "--gm-accent": restaurant.accent,
+          "--gm-on-accent": contrastText(restaurant.accent),
+        } as CSSProperties
+      }
+    >
+      <a className="gm-skip" href="#menu-items">
+        Skip to menu
+      </a>
+      <div className="gm-container">
+        <header className="gm-header">
+          <div className="gm-identity">
+            <span className="gm-venue-icon" aria-hidden="true">
+              <Utensils size={26} strokeWidth={1.5} />
+            </span>
+            <div>
+              <span className="gm-eyebrow">MENU</span>
+              <h1>{restaurant.name}</h1>
+              {restaurant.tagline && (
+                <p className="gm-tagline">{restaurant.tagline}</p>
+              )}
+            </div>
+          </div>
+          {restaurant.description && (
+            <>
+              <p className="gm-description">{restaurant.description}</p>
+              <details className="gm-about">
+                <summary>
+                  About this venue
+                  <ChevronDown size={14} aria-hidden="true" />
+                </summary>
+                <p>{restaurant.description}</p>
+              </details>
+            </>
+          )}
+          {(restaurant.address || restaurant.hours || restaurant.wifi) && (
+            <div className="gm-venue-info">
+              {restaurant.address && (
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(restaurant.address)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <MapPin size={16} aria-hidden="true" />
+                  <span>{restaurant.address}</span>
+                </a>
+              )}
+              {restaurant.hours && (
+                <span>
+                  <Clock3 size={16} aria-hidden="true" />
+                  <span>{restaurant.hours}</span>
+                </span>
+              )}
+              {restaurant.wifi && (
+                <GuestWifi
+                  name={restaurant.wifi}
+                  password={restaurant.wifiPassword}
+                />
+              )}
+            </div>
+          )}
+        </header>
+        <div className="gm-layout">
+          <aside className="gm-category-sidebar">
+            <span>Categories</span>
+            <nav aria-label="Menu categories">{navigation}</nav>
+          </aside>
+          <div className="gm-main">
+            {available.length > 0 && (
+              <div className="gm-tools">
+                <div className="gm-search-row">
+                  <label className="gm-search">
+                    <Search size={19} aria-hidden="true" />
+                    <input
+                      type="search"
+                      aria-label="Search menu"
+                      placeholder="Search menu"
+                      value={query}
+                      onChange={(event) => {
+                        setQuery(event.target.value);
+                        setCategory("all");
+                      }}
+                    />
+                    {query && (
+                      <button
+                        type="button"
+                        aria-label="Clear search"
+                        onClick={() => setQuery("")}
+                      >
+                        <X size={18} />
+                      </button>
+                    )}
+                  </label>
+                  <span className="gm-currency">
+                    Prices in {restaurant.currency}
+                  </span>
+                </div>
+                <nav className="gm-category-tabs" aria-label="Menu categories">
+                  {navigation}
+                </nav>
+              </div>
+            )}
+            <div id="menu-items" className="gm-results" tabIndex={-1}>
+              <p
+                className="gm-result-announcement"
+                role="status"
+                aria-live="polite"
+              >
+                {query
+                  ? `${plural(shown.length, "result")} for “${query}”`
+                  : ""}
+              </p>
+              {categories
+                .filter((item) => category === "all" || category === item.id)
+                .map((section) => {
+                  const items = shown.filter(
+                    (item) => item.category === section.id,
+                  );
+                  if (!items.length) return null;
+                  return (
+                    <section
+                      className="gm-section"
+                      key={section.id}
+                      aria-labelledby={`guest-category-${section.id}`}
+                    >
+                      <header className="gm-section-heading">
+                        <h2 id={`guest-category-${section.id}`}>
+                          {section.name}
+                        </h2>
+                        <span>{plural(items.length, "item")}</span>
+                      </header>
+                      <div className="gm-items">
+                        {items.map((item) => (
+                          <article className="gm-item" key={item.id}>
+                            <div className="gm-item-copy">
+                              <h3>{item.name}</h3>
+                              <div className="gm-item-meta">
+                                <strong>
+                                  {formatPrice(item.price, restaurant.currency)}
+                                </strong>
+                                {item.label && (
+                                  <span
+                                    className={`gm-label ${["Vegetarian", "Vegan"].includes(item.label) ? "gm-label--diet" : ""}`}
+                                  >
+                                    {["Vegetarian", "Vegan"].includes(
+                                      item.label,
+                                    ) && <Leaf size={12} aria-hidden="true" />}
+                                    {item.label}
+                                  </span>
+                                )}
+                              </div>
+                              {item.description && <p>{item.description}</p>}
+                            </div>
+                            <ItemPhoto item={item} />
+                          </article>
+                        ))}
+                      </div>
+                    </section>
+                  );
+                })}
+              {!shown.length && (
+                <div className="gm-empty">
+                  <Utensils size={29} strokeWidth={1.5} aria-hidden="true" />
+                  <h2>
+                    {available.length
+                      ? "No items found"
+                      : "Menu currently unavailable"}
+                  </h2>
+                  <p>
+                    {available.length
+                      ? "Try another search or view all items."
+                      : "Please ask a member of staff for the current menu."}
+                  </p>
+                  {available.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuery("");
+                        setCategory("all");
+                      }}
+                    >
+                      View all items
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+            <footer className="gm-footer">
+              <p>Questions about ingredients? Ask a member of staff.</p>
+              <span>
+                Menu by <strong>folio.</strong>
+              </span>
+              {preview && (
+                <span className="gm-preview-note">
+                  Draft preview · Customers see your published menu.
+                </span>
+              )}
+            </footer>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

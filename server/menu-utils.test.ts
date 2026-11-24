@@ -1,0 +1,95 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  contrastText,
+  formatPrice,
+  guestContent,
+  normalizeSearch,
+  menuSnapshot,
+  visibleMenuItems,
+} from "../src/menu-utils.js";
+import { emptyMenu, menuSchema } from "../shared/menu.js";
+import { initialMenu } from "./seed.js";
+
+test("guest search ignores accents, casing, and incidental whitespace", () => {
+  assert.equal(normalizeSearch("  Café   LATTE  "), "cafe latte");
+  assert.equal(visibleMenuItems(initialMenu, "cafe latte")[0]?.id, "latte");
+  assert.equal(visibleMenuItems(initialMenu, "VEGAN").length, 2);
+});
+test("guest results never include sold-out dishes and never change the underlying menu", () => {
+  const before = JSON.stringify(initialMenu);
+  assert.equal(visibleMenuItems(initialMenu).length, 13);
+  assert.ok(!visibleMenuItems(initialMenu).some((item) => item.id === "eggs"));
+  assert.equal(visibleMenuItems(initialMenu, "no-matching-item").length, 0);
+  assert.equal(JSON.stringify(initialMenu), before);
+});
+test("QR artwork changes do not mark customer content as unpublished", () => {
+  const menu = structuredClone(initialMenu);
+  menu.qr.template = "arch";
+  menu.qr.heading = "A different heading";
+  assert.equal(guestContent(menu), guestContent(initialMenu));
+  menu.items[0]!.price = 100;
+  assert.notEqual(guestContent(menu), guestContent(initialMenu));
+});
+test("saved menu comparison ignores server field ordering but preserves item and category ordering", () => {
+  const menu = structuredClone(initialMenu);
+  const { price, ...first } = menu.items[0]!;
+  menu.items[0] = { price, ...first };
+  const saved = menuSchema.parse(menu);
+  assert.equal(menuSnapshot(menu), menuSnapshot(saved));
+  assert.equal(guestContent(menu), guestContent(saved));
+  saved.categories.reverse();
+  assert.notEqual(menuSnapshot(menu), menuSnapshot(saved));
+  saved.categories.reverse();
+  saved.items.reverse();
+  assert.notEqual(menuSnapshot(menu), menuSnapshot(saved));
+});
+test("price formatting retains zero and decimal prices without overflowing digits", () => {
+  assert.match(formatPrice(0, "NPR"), /0/);
+  assert.match(formatPrice(99.5, "USD"), /99\.5/);
+  assert.match(formatPrice(9999999.99, "NPR"), /9,999,999\.99/);
+});
+test("category foregrounds maintain WCAG AA contrast on light and dark custom colours", () => {
+  const luminance = (hex: string) => {
+    const channels = hex
+      .slice(1)
+      .match(/.{2}/g)!
+      .map((value) => {
+        const n = parseInt(value, 16) / 255;
+        return n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4;
+      });
+    return (
+      channels[0]! * 0.2126 + channels[1]! * 0.7152 + channels[2]! * 0.0722
+    );
+  };
+  for (const background of [
+    "#ffffff",
+    "#000000",
+    "#284f46",
+    "#ffff00",
+    "#00ffff",
+    "#ff00ff",
+    "#777777",
+    "#999999",
+  ]) {
+    const foreground = contrastText(background);
+    const a = luminance(background),
+      b = luminance(foreground);
+    assert.ok(
+      (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) >= 4.5,
+      `${foreground} on ${background}`,
+    );
+  }
+});
+test("new venues use neutral, editable content instead of invented marketing copy", () => {
+  const menu = emptyMenu(
+    "test-venue",
+    "Test restaurant",
+    "NPR",
+    "https://menu.example.com",
+  );
+  assert.equal(menu.restaurant.tagline, "");
+  assert.equal(menu.restaurant.description, "");
+  assert.equal(menu.items.length, 0);
+  assert.equal(menu.qr.heading, "View our menu");
+});

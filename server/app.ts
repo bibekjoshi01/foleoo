@@ -1,0 +1,325 @@
+import express, {
+  type ErrorRequestHandler,
+  type RequestHandler,
+} from "express";
+import helmet from "helmet";
+import { pinoHttp } from "pino-http";
+import pino from "pino";
+import { ipKeyGenerator } from "express-rate-limit";
+import { randomUUID } from "node:crypto";
+import { ZodError } from "zod";
+import sharp from "sharp";
+import type { Database } from "./database.js";
+import type { Config } from "./config.js";
+import { authService } from "./auth.js";
+import { googleProvider, hashToken, type GoogleProvider } from "./google.js";
+import { AppError } from "./errors.js";
+import {
+  createVenueSchema,
+  revisionSchema,
+  saveMenuSchema,
+  type Menu,
+} from "../shared/menu.js";
+
+export function createApp(
+  config: Config,
+  db: Database,
+  google: GoogleProvider = googleProvider(config),
+) {
+  const app = express();
+  const logger = pino({ level: config.LOG_LEVEL });
+  const auth = authService(db, config, google);
+  app.disable("x-powered-by");
+  app.disable("etag");
+  app.set("trust proxy", config.TRUST_PROXY || false);
+  app.use((_req, res, next) => {
+    res.locals.requestId = randomUUID();
+    res.set("X-Request-ID", res.locals.requestId);
+    next();
+  });
+  app.use(
+    pinoHttp({
+      logger,
+      genReqId: (_req, res) => res.locals.requestId as string,
+      serializers: {
+        req: (req) => ({
+          id: req.id,
+          method: req.method,
+          path: String(req.url).split("?")[0],
+        }),
+        res: (res) => ({ statusCode: res.statusCode }),
+      },
+      autoLogging: {
+        ignore: (req) => req.url?.startsWith("/health/") ?? false,
+      },
+    }),
+  );
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          scriptSrc: ["'self'"],
+          styleSrc: [
+            "'self'",
+            "'unsafe-inline'",
+            "https://fonts.googleapis.com",
+          ],
+          fontSrc: ["'self'", "https://fonts.gstatic.com"],
+          imgSrc: ["'self'", "data:", "blob:"],
+          connectSrc: config.production
+            ? ["'self'"]
+            : ["'self'", "ws:", "wss:"],
+          objectSrc: ["'none'"],
+          frameAncestors: ["'none'"],
+          formAction: ["'self'"],
+          upgradeInsecureRequests: config.production ? [] : null,
+        },
+      },
+      strictTransportSecurity: config.production ? { maxAge: 31536000 } : false,
+      referrerPolicy: { policy: "no-referrer" },
+    }),
+  );
+  app.get("/health/live", (_req, res) => res.json({ status: "ok" }));
+  app.get("/health/ready", async (_req, res) => {
+    try {
+      await db.ready();
+      res.json({ status: "ready" });
+    } catch {
+      res.status(503).json({ status: "unavailable" });
+    }
+  });
+  app.use((req, _res, next) => {
+    if (config.production && !req.secure)
+      throw new AppError(426, "HTTPS is required.", "HTTPS_REQUIRED");
+    next();
+  });
+  app.use("/api", (_req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    next();
+  });
+  app.use(express.json({ limit: "300kb" }));
+  const limit =
+    (prefix: string, count: number, windowMs: number): RequestHandler =>
+    async (req, res, next) => {
+      const key = `${prefix}:${hashToken(res.locals.session?.user.id ?? ipKeyGenerator(req.ip || req.socket.remoteAddress || "unknown"))}`;
+      const result = await db.rateLimit(key, count, windowMs);
+      if (!result.allowed) {
+        res.set("Retry-After", String(result.retryAfter));
+        throw new AppError(
+          429,
+          "Too many requests. Please try again shortly.",
+          "RATE_LIMITED",
+        );
+      }
+      next();
+    };
+  app.use("/api", limit("api", 600, 300000));
+  app.get("/api/auth/google", limit("oauth", 20, 900000), auth.begin);
+  app.get(
+    "/api/auth/google/callback",
+    limit("oauth-callback", 40, 900000),
+    auth.callback,
+  );
+  app.get("/api/auth/session", auth.requireSession, async (_req, res) => {
+    const session = res.locals.session!;
+    res.json({
+      user: session.user,
+      venues: await db.venues(session.user.id),
+      csrfToken: session.csrfToken,
+    });
+  });
+  app.post("/api/auth/logout", auth.requireSession, auth.csrf, auth.logout);
+  app.get("/api/public/:id", async (req, res) => {
+    const result = await db.pool.query<{ published: Menu; published_at: Date }>(
+      "SELECT published,published_at FROM venues WHERE id=$1 AND published IS NOT NULL",
+      [req.params.id],
+    );
+    const row = result.rows[0];
+    if (!row)
+      throw new AppError(404, "This menu could not be found.", "NOT_FOUND");
+    const { qr: _qr, ...menu } = row.published;
+    res.json({
+      menu: { ...menu, items: menu.items.filter((item) => item.available) },
+      publishedAt: row.published_at.toISOString(),
+    });
+  });
+  const owner = express.Router();
+  owner.use(auth.requireSession, auth.csrf, limit("owner", 180, 60000));
+  owner.post("/", async (req, res) => {
+    const data = createVenueSchema.parse(req.body);
+    res
+      .status(201)
+      .json(
+        await db.createVenue(
+          res.locals.session!.user.id,
+          data.name,
+          data.currency,
+          config.PUBLIC_URL,
+        ),
+      );
+  });
+  owner.get("/:id/menu", async (req, res) =>
+    res.json(await db.menu(String(req.params.id), res.locals.session!.user.id)),
+  );
+  owner.put("/:id/menu", async (req, res) => {
+    const data = saveMenuSchema.parse(req.body);
+    res.json(
+      await db.save(
+        String(req.params.id),
+        res.locals.session!.user.id,
+        data.menu,
+        data.revision,
+        config.PUBLIC_URL,
+      ),
+    );
+  });
+  owner.post("/:id/publish", async (req, res) => {
+    const { revision } = revisionSchema.parse(req.body);
+    res.json(
+      await db.publish(
+        String(req.params.id),
+        res.locals.session!.user.id,
+        revision,
+      ),
+    );
+  });
+  owner.post(
+    "/:id/images",
+    limit("upload", 20, 600000),
+    express.raw({
+      type: ["image/jpeg", "image/png", "image/webp"],
+      limit: "2mb",
+    }),
+    async (req, res) => {
+      const venueId = String(req.params.id);
+      const userId = res.locals.session!.user.id;
+      await db.menu(venueId, userId);
+      if (!Buffer.isBuffer(req.body) || !req.body.length)
+        throw new AppError(
+          400,
+          "Upload a JPG, PNG, or WebP image under 2 MB.",
+          "INVALID_IMAGE",
+        );
+      let data: Buffer;
+      try {
+        const image = sharp(req.body, {
+          limitInputPixels: 20000000,
+          animated: false,
+        });
+        const metadata = await image.metadata();
+        if (
+          !["jpeg", "png", "webp"].includes(metadata.format) ||
+          (metadata.pages ?? 1) > 1
+        )
+          throw new Error("Unsupported image.");
+        data = await image
+          .rotate()
+          .resize({
+            width: 1600,
+            height: 1600,
+            fit: "inside",
+            withoutEnlargement: true,
+          })
+          .webp({ quality: 82 })
+          .toBuffer();
+        if (data.length > 1500000) throw new Error("Image too large.");
+      } catch {
+        throw new AppError(
+          400,
+          "That file is not a supported photo. Choose a JPG, PNG, or WebP under 2 MB and 20 megapixels.",
+          "INVALID_IMAGE",
+        );
+      }
+      const id = randomUUID();
+      await db.transaction(async (client) => {
+        await db.lockVenue(client, venueId, userId);
+        const quota = await client.query<{ count: string; bytes: string }>(
+          "SELECT count(*) AS count,COALESCE(sum(size),0) AS bytes FROM uploads WHERE venue_id=$1",
+          [venueId],
+        );
+        if (
+          Number(quota.rows[0]!.count) >= 500 ||
+          Number(quota.rows[0]!.bytes) + data.length > 50000000
+        )
+          throw new AppError(
+            429,
+            "This venue has reached its photo storage limit.",
+            "STORAGE_LIMIT",
+          );
+        await client.query(
+          "INSERT INTO uploads(id,venue_id,data,size) VALUES($1,$2,$3,$4)",
+          [id, venueId, data, data.length],
+        );
+      });
+      res.status(201).json({ url: `/uploads/${id}.webp` });
+    },
+  );
+  app.use("/api/venues", owner);
+  app.get("/uploads/:file", limit("images", 1200, 300000), async (req, res) => {
+    const match =
+      /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.webp$/.exec(
+        String(req.params.file),
+      );
+    if (!match) throw new AppError(404, "Image not found.", "NOT_FOUND");
+    const session = await auth.session(req);
+    const result = await db.pool.query<{ data: Buffer; public: boolean }>(
+      `SELECT uploads.data, COALESCE(venues.published->'items' @> jsonb_build_array(jsonb_build_object('image',$2::text)),false) AS public FROM uploads JOIN venues ON venues.id=uploads.venue_id WHERE uploads.id=$1 AND (venues.owner_id=$3::uuid OR venues.published->'items' @> jsonb_build_array(jsonb_build_object('image',$2::text)))`,
+      [match[1], `/uploads/${req.params.file}`, session?.user.id ?? null],
+    );
+    const image = result.rows[0];
+    if (!image) throw new AppError(404, "Image not found.", "NOT_FOUND");
+    res
+      .type("image/webp")
+      .set(
+        "Cache-Control",
+        image.public
+          ? "public, max-age=31536000, immutable"
+          : "private, no-store",
+      )
+      .send(image.data);
+  });
+  app.use("/api", (_req, _res) => {
+    throw new AppError(404, "Endpoint not found.", "NOT_FOUND");
+  });
+  const handleError: ErrorRequestHandler = (
+    error: unknown,
+    req,
+    res,
+    _next,
+  ) => {
+    if (res.headersSent) return;
+    let status = 500;
+    let message = "Something went wrong. Please try again.";
+    let code = "INTERNAL_ERROR";
+    if (error instanceof AppError) {
+      status = error.status;
+      message = error.message;
+      code = error.code;
+    } else if (error instanceof ZodError) {
+      status = 400;
+      message = error.issues[0]?.message || "Invalid request.";
+      code = "INVALID_INPUT";
+    } else if (typeof error === "object" && error && "type" in error) {
+      if (error.type === "entity.too.large") {
+        status = 413;
+        message = "The request is too large.";
+        code = "PAYLOAD_TOO_LARGE";
+      }
+      if (error.type === "entity.parse.failed") {
+        status = 400;
+        message = "Invalid JSON request.";
+        code = "INVALID_JSON";
+      }
+    }
+    if (status === 500)
+      req.log.error(
+        { err: error, requestId: res.locals.requestId },
+        "Request failed",
+      );
+    res
+      .status(status)
+      .json({ error: message, code, requestId: res.locals.requestId });
+  };
+  return { app, logger, handleError };
+}

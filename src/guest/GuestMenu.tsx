@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useId, useState, type CSSProperties } from "react";
 import {
   Check,
   ChevronDown,
@@ -90,6 +90,8 @@ export default function GuestMenu({
 }) {
   const [category, setCategory] = useState("all");
   const [query, setQuery] = useState("");
+  const instanceId = useId();
+  const resultsId = `${instanceId}-menu-items`;
   const available = visibleMenuItems(menu);
   const matches = visibleMenuItems(menu, query);
   const categories = menu.categories.filter((category) =>
@@ -140,11 +142,13 @@ export default function GuestMenu({
         } as CSSProperties
       }
     >
-      <a className="gm-skip" href="#menu-items">
-        Skip to Menu
-      </a>
-      <div className="gm-container">
-        <header className="gm-header">
+      {!preview && (
+        <a className="gm-skip" href={`#${resultsId}`}>
+          Skip to Menu
+        </a>
+      )}
+      <header className="gm-header">
+        <div className="gm-container">
           <div className="gm-identity">
             <span className="gm-venue-icon" aria-hidden="true">
               <Utensils size={26} strokeWidth={1.5} />
@@ -157,45 +161,54 @@ export default function GuestMenu({
               )}
             </div>
           </div>
-          {restaurant.description && (
-            <>
-              <p className="gm-description">{restaurant.description}</p>
-              <details className="gm-about">
-                <summary>
-                  About This Venue
-                  <ChevronDown size={14} aria-hidden="true" />
-                </summary>
-                <p>{restaurant.description}</p>
-              </details>
-            </>
-          )}
-          {(restaurant.address || restaurant.hours || restaurant.wifi) && (
-            <div className="gm-venue-info">
-              {restaurant.address && (
-                <a
-                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(restaurant.address)}`}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  <MapPin size={16} aria-hidden="true" />
-                  <span>{restaurant.address}</span>
-                </a>
-              )}
-              {restaurant.hours && (
-                <span>
-                  <Clock3 size={16} aria-hidden="true" />
-                  <span>{restaurant.hours}</span>
-                </span>
-              )}
-              {restaurant.wifi && (
-                <GuestWifi
-                  name={restaurant.wifi}
-                  password={restaurant.wifiPassword}
-                />
-              )}
-            </div>
-          )}
-        </header>
+        </div>
+      </header>
+      <div className="gm-container">
+        {(restaurant.description ||
+          restaurant.address ||
+          restaurant.hours ||
+          restaurant.wifi) && (
+          <section className="gm-venue-details" aria-label="Venue Information">
+            {restaurant.description && (
+              <>
+                <p className="gm-description">{restaurant.description}</p>
+                <details className="gm-about">
+                  <summary>
+                    About This Venue
+                    <ChevronDown size={14} aria-hidden="true" />
+                  </summary>
+                  <p>{restaurant.description}</p>
+                </details>
+              </>
+            )}
+            {(restaurant.address || restaurant.hours || restaurant.wifi) && (
+              <div className="gm-venue-info">
+                {restaurant.address && (
+                  <a
+                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(restaurant.address)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <MapPin size={16} aria-hidden="true" />
+                    <span>{restaurant.address}</span>
+                  </a>
+                )}
+                {restaurant.hours && (
+                  <span>
+                    <Clock3 size={16} aria-hidden="true" />
+                    <span>{restaurant.hours}</span>
+                  </span>
+                )}
+                {restaurant.wifi && (
+                  <GuestWifi
+                    name={restaurant.wifi}
+                    password={restaurant.wifiPassword}
+                  />
+                )}
+              </div>
+            )}
+          </section>
+        )}
         <div className="gm-layout">
           <aside className="gm-category-sidebar">
             <span>Categories</span>
@@ -236,7 +249,7 @@ export default function GuestMenu({
                 </nav>
               </div>
             )}
-            <div id="menu-items" className="gm-results" tabIndex={-1}>
+            <div id={resultsId} className="gm-results" tabIndex={-1}>
               <p
                 className="gm-result-announcement"
                 role="status"
@@ -257,10 +270,10 @@ export default function GuestMenu({
                     <section
                       className="gm-section"
                       key={section.id}
-                      aria-labelledby={`guest-category-${section.id}`}
+                      aria-labelledby={`${instanceId}-category-${section.id}`}
                     >
                       <header className="gm-section-heading">
-                        <h2 id={`guest-category-${section.id}`}>
+                        <h2 id={`${instanceId}-category-${section.id}`}>
                           {section.name}
                         </h2>
                         <span>{plural(items.length, "item")}</span>

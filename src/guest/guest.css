@@ -1,4 +1,5 @@
 .gm-root {
+  position: relative;
   container: guest / inline-size;
   background: #fbfcfa;
   color: #21352c;
@@ -18,23 +19,44 @@
   padding: 0 20px;
 }
 .gm-header {
-  padding: 30px 0 25px;
-  border-bottom: 1px solid #e1e7df;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  padding: 30px 0;
+  background: var(--gm-accent);
+  color: var(--gm-on-accent);
+}
+.gm-header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.08;
+  background: repeating-radial-gradient(
+    ellipse at 110% 20%,
+    transparent 0 24px,
+    currentColor 25px,
+    transparent 26px 48px
+  );
 }
 .gm-identity {
   display: flex;
+  flex-direction: column;
+  justify-content: center;
   align-items: center;
-  gap: 15px;
+  gap: 13px;
+  text-align: center;
 }
 .gm-venue-icon {
   width: 51px;
   height: 51px;
-  border: 1px solid #dce5d9;
-  background: color-mix(in srgb, var(--gm-accent) 6%, white);
-  color: #536d53;
+  border: 1px solid color-mix(in srgb, var(--gm-on-accent) 45%, transparent);
+  background: color-mix(in srgb, var(--gm-on-accent) 8%, transparent);
+  color: inherit;
   display: grid;
   place-items: center;
-  border-radius: 13px;
+  border-radius: 50%;
   flex-shrink: 0;
 }
 .gm-identity > div {
@@ -45,40 +67,47 @@
   letter-spacing: 1.8px;
   font-size: 11px;
   font-weight: 600;
-  color: #687a65;
+  color: inherit;
   margin-bottom: 6px;
 }
 .gm-header h1 {
   font:
-    700 28px/1.3 "Manrope",
-    sans-serif;
-  letter-spacing: -1px;
+    400 34px/1.2 Georgia,
+    serif;
+  letter-spacing: -0.7px;
   overflow-wrap: anywhere;
 }
 .gm-tagline {
   font-size: 15px;
-  color: #667560;
+  color: inherit;
   line-height: 1.7;
   margin-top: 6px;
 }
 .gm-description {
+  display: none;
   font-size: 16px;
   color: #5f705f;
   line-height: 1.8;
   max-width: 760px;
-  margin-top: 19px;
   white-space: pre-line;
   overflow-wrap: anywhere;
+}
+.gm-venue-details {
+  padding: 18px 0;
+  border-bottom: 1px solid #e1e7df;
 }
 .gm-venue-info {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 12px 22px;
-  margin-top: 22px;
+  margin-top: 12px;
   color: #5f705e;
   font-size: 14px;
   line-height: 1.6;
+}
+.gm-venue-info:first-child {
+  margin-top: 0;
 }
 .gm-venue-info > a,
 .gm-venue-info > span {
@@ -119,15 +148,14 @@
   transform: rotate(180deg);
 }
 .gm-wifi-content {
+  position: static;
   background: #fff;
   border: 1px solid #d9e3d6;
   box-shadow: 0 8px 28px #213c2612;
   border-radius: 9px;
   padding: 16px;
-  position: absolute;
-  left: 0;
-  top: 42px;
-  width: min(290px, calc(100vw - 40px));
+  margin-top: 8px;
+  width: min(380px, 100%);
   z-index: 12;
   color: #324c35;
 }
@@ -353,7 +381,7 @@
   font-size: 16px;
   line-height: 1.7;
   color: #62715b;
-  margin-top: 7px;
+  margin-top: 10px;
   overflow-wrap: anywhere;
   white-space: pre-line;
 }
@@ -362,7 +390,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
-  margin-top: 15px;
+  margin-top: 9px;
 }
 .gm-item-meta strong {
   font-size: 16px;
@@ -399,6 +427,8 @@
   border-top: 1px solid #e0e6da;
   display: flex;
   flex-direction: column;
+  align-items: center;
+  text-align: center;
   gap: 15px;
   font-size: 13px;
   color: #63755b;
@@ -459,18 +489,33 @@
 }
 .gm-skip {
   position: absolute;
-  top: 8px;
-  left: 8px;
-  transform: translateY(-160%);
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  padding: 0;
+  border: 0;
   z-index: 30;
-  padding: 12px 18px;
   background: #fff;
-  border: 2px solid #5f7c51;
   border-radius: 5px;
   font-size: 14px;
 }
-.gm-skip:focus {
-  transform: translateY(0);
+.gm-skip:focus-visible {
+  top: 12px;
+  left: 12px;
+  width: auto;
+  height: auto;
+  margin: 0;
+  overflow: visible;
+  clip-path: none;
+  white-space: normal;
+  padding: 12px 18px;
+  border: 2px solid #5f7c51;
+  color: #21352c;
 }
 .gm-root button:focus-visible,
 .gm-root summary:focus-visible,
@@ -549,14 +594,11 @@
     padding-bottom: 29px;
   }
   .gm-header h1 {
-    font-size: 34px;
+    font-size: 42px;
   }
   .gm-venue-icon {
     width: 58px;
     height: 58px;
-  }
-  .gm-description {
-    margin-top: 20px;
   }
   .gm-items {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -575,6 +617,7 @@
     font-size: 23px;
   }
   .gm-footer {
+    text-align: left;
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
@@ -593,10 +636,10 @@
     padding-bottom: 32px;
   }
   .gm-header h1 {
-    font-size: 39px;
+    font-size: 48px;
   }
   .gm-identity {
-    gap: 20px;
+    gap: 16px;
   }
   .gm-layout {
     display: grid;
@@ -661,7 +704,7 @@
     padding: 0 16px;
   }
   .gm-header h1 {
-    font-size: 25px;
+    font-size: 30px;
   }
   .gm-venue-icon {
     width: 43px;
@@ -700,17 +743,7 @@
 .gm-wifi[open] {
   flex-basis: 100%;
 }
-.gm-wifi-content {
-  position: static;
-  margin-top: 8px;
-  width: min(380px, 100%);
-}
-
-.gm-description {
-  display: none;
-}
 .gm-about {
-  margin-top: 16px;
   color: #61765a;
   font-size: 14px;
   line-height: 1.8;
@@ -741,17 +774,46 @@
   font-weight: 650;
   box-shadow: inset 0 0 0 1.5px var(--gm-on-accent);
 }
-.gm-item-meta {
-  margin-top: 9px;
-}
-.gm-item-copy > p {
-  margin-top: 10px;
-}
 @container guest (min-width:600px) {
   .gm-description {
     display: block;
   }
   .gm-about {
     display: none;
+  }
+}
+@container guest (max-width:599px) {
+  .gm-venue-details {
+    text-align: center;
+  }
+  .gm-about summary {
+    justify-content: center;
+  }
+  .gm-venue-info {
+    flex-direction: column;
+    justify-content: center;
+    gap: 9px;
+  }
+  .gm-venue-info > a,
+  .gm-venue-info > span {
+    justify-content: center;
+    text-align: center;
+  }
+  .gm-wifi {
+    width: 100%;
+  }
+  .gm-wifi summary {
+    justify-content: center;
+  }
+  .gm-wifi-content {
+    margin-left: auto;
+    margin-right: auto;
+    text-align: center;
+  }
+  .gm-wifi-content > div {
+    justify-content: center;
+  }
+  .gm-wifi-content button {
+    margin-left: 0;
   }
 }

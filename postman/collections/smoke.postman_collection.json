@@ -1,0 +1,91 @@
+{
+  "info": {
+    "name": "Folio local production smoke",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Read-only smoke checks. Point at an isolated local compiled server and supply a published menuId. Integration tests exercise authenticated writes separately."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:3001"
+    },
+    {
+      "key": "menuId",
+      "value": "smoke-test-menu"
+    }
+  ],
+  "item": [
+    {
+      "name": "PostgreSQL readiness",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Forwarded-Proto",
+            "value": "https"
+          }
+        ],
+        "url": "{{baseUrl}}/health/ready"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('PostgreSQL readiness', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().status).to.equal('ready'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Owner endpoint is private",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Forwarded-Proto",
+            "value": "https"
+          }
+        ],
+        "url": "{{baseUrl}}/api/auth/session"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Owner endpoint is private', function () { pm.response.to.have.status(401); pm.expect(pm.response.json().code).to.equal('UNAUTHENTICATED'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Guest menu contains published data only",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Forwarded-Proto",
+            "value": "https"
+          }
+        ],
+        "url": "{{baseUrl}}/api/public/{{menuId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Guest menu contains published data only', function () { pm.response.to.have.status(200); const data=pm.response.json(); pm.expect(data.menu).not.to.have.property('qr'); pm.expect(data.menu.items.every(item => item.available)).to.be.true; pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "name": "folio-menu",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=.env server/index.ts",
+    "build": "npm run typecheck && NODE_ENV=production vite build && tsc -p tsconfig.server.json",
+    "start": "node --env-file-if-exists=.env dist-server/server/index.js",
+    "migrate": "node --env-file-if-exists=.env --import tsx scripts/migrate.ts",
+    "migrate:legacy": "node --env-file-if-exists=.env --import tsx scripts/import-legacy.ts",
+    "backup": "node --env-file-if-exists=.env --import tsx scripts/backup.ts",
+    "check": "npm run typecheck && npm test && npm run build && npm run format:check",
+    "typecheck": "tsc --noEmit",
+    "test": "node --env-file-if-exists=.env --import tsx --test server/*.test.ts",
+    "format": "prettier --write src server shared scripts docs *.json *.ts *.html *.md .github/workflows/*.yml",
+    "format:check": "prettier --check src server shared scripts docs *.json *.ts *.html *.md .github/workflows/*.yml"
+  },
+  "dependencies": {
+    "cookie": "^2.0.2",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.7.5",
+    "google-auth-library": "^11.3.4",
+    "helmet": "^8.3.0",
+    "lucide-react": "^0.468.0",
+    "pg": "^8.23.1",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0",
+    "qrcode": "^1.5.4",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "sharp": "^0.35.5",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.6",
+    "@types/pg": "^8.23.1",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@types/supertest": "^7.2.1",
+    "jsqr": "^1.4.0",
+    "prettier": "^3.10.1",
+    "supertest": "^7.3.2",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.8"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  }
+}

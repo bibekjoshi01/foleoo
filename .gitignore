@@ -1,0 +1,14 @@
+node_modules/
+dist/
+data/
+.env
+*.log
+dist-server/
+backups/
+.env.*
+!.env.example
+coverage/
+.DS_Store
+*.tsbuildinfo
+*.dump
+.pgpass

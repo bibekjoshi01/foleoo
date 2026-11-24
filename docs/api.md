@@ -1,0 +1,19 @@
+# HTTP contract
+
+All owner APIs require an opaque HttpOnly session cookie. Every mutation also requires `Origin: PUBLIC_URL` and `X-CSRF-Token` from the authenticated session response. Responses are JSON; errors are `{error, code, requestId}`. Authentication failures are 401; tenant mismatches are 404; invalid input is 400; CSRF is 403; stale revisions are 409; quotas and throttling are 429. Guest reads never return drafts, owner identities, or QR configuration.
+
+- `GET /api/auth/google`: begin Google authorization code login with state, nonce, and PKCE. Redirects to Google; requests only openid/email/profile.
+- `GET /api/auth/google/callback`: consumes a browser-bound, one-use login state, verifies Google's ID token, creates/rotates the application session, and redirects to `/`. Google tokens are never returned to the browser or retained.
+- `GET /api/auth/session`: `{user:{id,name,email}, venues:[{id,name}], csrfToken}` or 401.
+- `POST /api/auth/logout`: revoke the current server session; 204.
+- `POST /api/venues` `{name, currency}`: create an isolated blank venue; 201 `{id,name}`. Up to 10 venues per owner.
+- `GET /api/venues/:id/menu`: `{draft, published, publishedAt, revision}`; `published` and `publishedAt` start as null.
+- `PUT /api/venues/:id/menu` `{menu, revision}`: transactionally save draft and increment revision. Immutable menu ID and canonical base URL must match the venue/server. Images must belong to this venue.
+- `POST /api/venues/:id/publish` `{revision}`: atomically publish the saved draft and increment revision. The permanent guest URL is unchanged.
+- `POST /api/venues/:id/images`: raw JPG/PNG/WebP bytes with the matching Content-Type, maximum 2 MB. Decode, strip metadata, resize, re-encode WebP, store in PostgreSQL; 201 `{url}`. Limit 500 images/50 MB per venue.
+- `GET /uploads/:id.webp`: image available to its owner or guests if referenced in the published menu. Owner-only drafts use private/no-store; published images use immutable cache headers.
+- `GET /api/public/:id`: `{menu:{id, restaurant, categories, items}, publishedAt}`. Only available items in a published venue. No login needed. No-store ensures the next scan sees current content.
+- `GET /health/live`: liveness, no dependency details.
+- `GET /health/ready`: 200 when PostgreSQL is ready, 503 otherwise.
+
+Save/publish conflicts require reloading the latest venue state before retrying. A session expires after seven days, or 24 hours without use. Login state expires after ten minutes. Rate limits persist in PostgreSQL across application restarts and are shared across replicas.

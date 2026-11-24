@@ -25,7 +25,7 @@ export default function VenueSettings({
     <>
       <div className="ws-page-heading">
         <div>
-          <h1>Venue details</h1>
+          <h1>Venue Details</h1>
           <p>Information shown on your guest menu.</p>
         </div>
       </div>
@@ -45,13 +45,13 @@ export default function VenueSettings({
         }}
       >
         <fieldset className="ui-form-fields" disabled={busy}>
-          <legend className="sr-only">Venue details</legend>
+          <legend className="sr-only">Venue Details</legend>
           <section className="ws-panel ws-settings-section">
             <header>
-              <h2>Business details</h2>
+              <h2>Business Details</h2>
               <p>Use the name customers recognise.</p>
             </header>
-            <Field label="Venue name">
+            <Field label="Venue Name">
               <input
                 autoComplete="organization"
                 required
@@ -60,7 +60,7 @@ export default function VenueSettings({
                 onChange={(event) => set("name", event.target.value)}
               />
             </Field>
-            <Field label="Tagline (optional)">
+            <Field label="Tagline (Optional)">
               <input
                 maxLength={160}
                 value={form.tagline}
@@ -68,7 +68,7 @@ export default function VenueSettings({
                 placeholder="A short description of your business"
               />
             </Field>
-            <Field label="About your venue (optional)">
+            <Field label="About Your Venue (Optional)">
               <textarea
                 rows={3}
                 maxLength={500}
@@ -77,7 +77,7 @@ export default function VenueSettings({
               />
             </Field>
             <div className="form-row">
-              <Field label="Address (optional)">
+              <Field label="Address (Optional)">
                 <input
                   autoComplete="street-address"
                   maxLength={200}
@@ -85,7 +85,7 @@ export default function VenueSettings({
                   onChange={(event) => set("address", event.target.value)}
                 />
               </Field>
-              <Field label="Opening hours (optional)">
+              <Field label="Opening Hours (Optional)">
                 <input
                   maxLength={160}
                   value={form.hours}
@@ -97,7 +97,7 @@ export default function VenueSettings({
           </section>
           <section className="ws-panel ws-settings-section">
             <header>
-              <h2>Menu appearance</h2>
+              <h2>Menu Appearance</h2>
             </header>
             <div className="form-row">
               <Field
@@ -118,7 +118,7 @@ export default function VenueSettings({
                 </select>
               </Field>
               <Field
-                label="Accent colour"
+                label="Accent Colour"
                 hint="Used for category buttons on the guest menu."
               >
                 <span className="ws-accent-field">
@@ -126,7 +126,7 @@ export default function VenueSettings({
                     type="color"
                     value={form.accent}
                     onChange={(event) => set("accent", event.target.value)}
-                    aria-label="Menu accent colour"
+                    aria-label="Menu Accent Colour"
                   />
                   <span>{form.accent}</span>
                 </span>
@@ -141,7 +141,7 @@ export default function VenueSettings({
               <p>These details appear on your published menu.</p>
             </header>
             <div className="form-row">
-              <Field label="Network name">
+              <Field label="Network Name">
                 <input
                   autoComplete="off"
                   maxLength={100}
@@ -150,7 +150,7 @@ export default function VenueSettings({
                   placeholder="Leave blank to hide Wi-Fi"
                 />
               </Field>
-              <Field label="Guest password">
+              <Field label="Guest Password">
                 <input
                   type="text"
                   autoComplete="off"
@@ -169,7 +169,7 @@ export default function VenueSettings({
           )}
           <footer className="ws-settings-save">
             <span>
-              {dirty ? "Unsaved changes" : "Saved to draft"} · Publish to update
+              {dirty ? "Unsaved Changes" : "Saved to Draft"} · Publish to update
               the guest menu.
             </span>
             <button className="button primary" disabled={!dirty || busy}>
@@ -178,13 +178,13 @@ export default function VenueSettings({
               ) : (
                 <Check size={17} />
               )}
-              Save details
+              Save Details
             </button>
           </footer>
         </fieldset>
       </form>
       <section className="ws-panel ws-permanent-link">
-        <h2>Guest menu link</h2>
+        <h2>Guest Menu Link</h2>
         <p>This address stays fixed when you update your venue or menu.</p>
         <CopyLink value={menuUrl(menu)} />
       </section>

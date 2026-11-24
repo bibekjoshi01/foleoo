@@ -170,7 +170,7 @@ export function emptyMenu(
     qr: {
       template: "classic",
       color: "#243e37",
-      heading: "View our menu",
+      heading: "View Our Menu",
       subtitle: "Scan to view dishes and prices.",
       baseUrl: publicUrl,
     },

@@ -124,7 +124,7 @@ export default function QrStudio({
     <>
       <div className="ws-page-heading">
         <div>
-          <h1>QR code</h1>
+          <h1>QR Code</h1>
           <p>Design the card customers scan to open your menu.</p>
         </div>
         {published && (
@@ -135,7 +135,7 @@ export default function QrStudio({
             rel="noreferrer"
           >
             <ExternalLink size={16} />
-            Open guest menu
+            Open Guest Menu
           </a>
         )}
       </div>
@@ -143,14 +143,14 @@ export default function QrStudio({
         <div className="ws-notice">
           <Info size={19} />
           <div>
-            <strong>Publish your menu first</strong>
+            <strong>Publish Your Menu First</strong>
             <p>
               The QR will open your published menu. Add your items and publish
               before downloading.
             </p>
           </div>
           <button className="button secondary" onClick={onGoMenu}>
-            Go to menu
+            Go to Menu
           </button>
         </div>
       )}
@@ -167,7 +167,7 @@ export default function QrStudio({
           }}
         >
           <fieldset className="ui-form-fields" disabled={saving || exporting}>
-            <legend className="sr-only">QR design</legend>
+            <legend className="sr-only">QR Design</legend>
             <section className="ws-form-section">
               <h2>Design</h2>
               <div className="ws-qr-templates">
@@ -207,7 +207,7 @@ export default function QrStudio({
                   onChange={(event) => set("heading", event.target.value)}
                 />
               </Field>
-              <Field label="Supporting text">
+              <Field label="Supporting Text">
                 <input
                   value={design.subtitle}
                   maxLength={100}
@@ -216,7 +216,7 @@ export default function QrStudio({
               </Field>
             </section>
             <section className="ws-form-section">
-              <h2>Print colour</h2>
+              <h2>Print Colour</h2>
               <div className="ws-color-options">
                 {[
                   { value: "#243e37", name: "Forest" },
@@ -250,13 +250,13 @@ export default function QrStudio({
               ) : (
                 <Check size={17} />
               )}
-              Save design
+              Save Design
             </button>
           </fieldset>
         </form>
-        <section className="ws-qr-preview" aria-label="Printable QR preview">
+        <section className="ws-qr-preview" aria-label="Printable QR Preview">
           <header>
-            <span>Print preview</span>
+            <span>Print Preview</span>
             <span>100 × 140 mm</span>
           </header>
           <div className="ws-qr-stage">
@@ -311,7 +311,7 @@ export default function QrStudio({
         </section>
       </div>
       <section className="ws-panel ws-permanent-link">
-        <h2>Guest menu link</h2>
+        <h2>Guest Menu Link</h2>
         <p>Menu updates keep this link and your printed QR unchanged.</p>
         <CopyLink value={url} />
       </section>
@@ -319,7 +319,7 @@ export default function QrStudio({
         <div className="ws-notice ws-notice--local">
           <Info size={19} />
           <div>
-            <strong>Local preview</strong>
+            <strong>Local Preview</strong>
             <p>
               This address works on this laptop. Use a public menu address
               before printing QR cards for customers.

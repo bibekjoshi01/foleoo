@@ -35,7 +35,7 @@ export default function GuestPage() {
         if (controller.signal.aborted) return;
         const missing = error instanceof ApiError && error.status === 404;
         setUnavailable(missing);
-        document.title = missing ? "Menu unavailable" : "Unable to load menu";
+        document.title = missing ? "Menu Unavailable" : "Unable to Load Menu";
         setError(
           missing
             ? "This menu link is unavailable. Check the QR code or ask a member of staff."
@@ -52,7 +52,7 @@ export default function GuestPage() {
     [id],
   );
   useEffect(() => {
-    document.title = "Loading menu";
+    document.title = "Loading Menu";
     void load(true);
     const refresh = () => {
       if (document.visibilityState === "visible") void load();
@@ -73,7 +73,7 @@ export default function GuestPage() {
     return (
       <main className="gm-page-state">
         <LoaderCircle className="spin" size={27} aria-hidden="true" />
-        <h1>Loading menu</h1>
+        <h1>Loading Menu</h1>
         <p>Please wait.</p>
       </main>
     );
@@ -83,11 +83,11 @@ export default function GuestPage() {
         <span className="gm-state-icon">
           <Utensils size={28} aria-hidden="true" />
         </span>
-        <h1>{unavailable ? "Menu unavailable" : "Unable to load menu"}</h1>
+        <h1>{unavailable ? "Menu Unavailable" : "Unable to Load Menu"}</h1>
         <p role="alert">{error}</p>
         <button type="button" disabled={refreshing} onClick={() => void load()}>
           <RefreshCw size={17} className={refreshing ? "spin" : ""} />
-          {refreshing ? "Trying again…" : "Try again"}
+          {refreshing ? "Trying again…" : "Try Again"}
         </button>
       </main>
     );

@@ -6,7 +6,7 @@ export default function Login() {
   const failed = new URLSearchParams(window.location.search).has("error");
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = "Sign in to Folio";
+    document.title = "Sign In to Folio";
     return () => {
       document.title = previousTitle;
     };
@@ -29,7 +29,7 @@ export default function Login() {
           />
         </picture>
 
-        <a className="login-brand" href="/" aria-label="Folio home">
+        <a className="login-brand" href="/" aria-label="Folio Home">
           <span className="login-brand-symbol" aria-hidden="true">
             <span />
             <span />
@@ -44,9 +44,9 @@ export default function Login() {
             DIGITAL MENUS FOR HOSPITALITY
           </span>
           <h1 id="login-product-title">
-            Edit your menu.
+            Edit Your Menu.
             <br />
-            Keep your QR.
+            Keep Your QR.
           </h1>
           <p>
             Update dishes, prices, and availability.{" "}
@@ -62,7 +62,7 @@ export default function Login() {
             <Store size={25} strokeWidth={1.6} />
           </div>
           <span className="login-eyebrow">OWNER WORKSPACE</span>
-          <h2 id="login-title">Sign in to Folio</h2>
+          <h2 id="login-title">Sign In to Folio</h2>
           <p className="login-description">
             Create or manage your venue’s digital menu.
           </p>
@@ -96,7 +96,7 @@ export default function Login() {
 
           <details className="login-google-details">
             <summary>
-              About Google sign-in
+              About Google Sign-In
               <ChevronDown size={15} aria-hidden="true" />
             </summary>
             <p>

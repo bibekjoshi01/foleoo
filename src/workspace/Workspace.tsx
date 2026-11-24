@@ -35,8 +35,8 @@ import "./workspace.css";
 type Page = "menu" | "qr" | "settings";
 const pages = [
   { id: "menu", label: "Menu", icon: LayoutList },
-  { id: "qr", label: "QR code", icon: QrCode },
-  { id: "settings", label: "Venue details", icon: Settings2 },
+  { id: "qr", label: "QR Code", icon: QrCode },
+  { id: "settings", label: "Venue Details", icon: Settings2 },
 ] as const;
 function Drawer({
   children,
@@ -55,7 +55,7 @@ function Drawer({
     <dialog
       ref={ref}
       className="ws-drawer"
-      aria-label="Workspace navigation"
+      aria-label="Workspace Navigation"
       onCancel={(event) => {
         event.preventDefault();
         onClose();
@@ -146,7 +146,7 @@ export default function Workspace() {
         {drawer && (
           <button
             className="icon-button"
-            aria-label="Close navigation"
+            aria-label="Close Navigation"
             onClick={() => setNavOpen(false)}
           >
             <X size={21} />
@@ -154,7 +154,7 @@ export default function Workspace() {
         )}
       </div>
       <VenuePicker />
-      <nav className="ws-navigation" aria-label="Workspace pages">
+      <nav className="ws-navigation" aria-label="Workspace Pages">
         {pages.map((item) => (
           <button
             key={item.id}
@@ -177,7 +177,7 @@ export default function Workspace() {
             className="ws-guest-link"
           >
             <ExternalLink size={17} />
-            Open guest menu
+            Open Guest Menu
           </a>
         )}
         <button
@@ -189,7 +189,7 @@ export default function Workspace() {
           }}
         >
           <CircleHelp size={18} />
-          How publishing works
+          How Publishing Works
         </button>
         <AccountControls />
       </div>
@@ -201,13 +201,13 @@ export default function Workspace() {
         {model.loadError ? (
           <>
             <Info size={27} />
-            <h1>Unable to load workspace</h1>
+            <h1>Unable to Load Workspace</h1>
             <p role="alert">{model.loadError}</p>
             <button
               className="button primary"
               onClick={() => window.location.reload()}
             >
-              Try again
+              Try Again
             </button>
           </>
         ) : (
@@ -250,7 +250,7 @@ export default function Workspace() {
           <div className="ws-topbar-location">
             <button
               className="icon-button ws-menu-toggle"
-              aria-label="Open navigation"
+              aria-label="Open Navigation"
               aria-expanded={navOpen}
               onClick={() => setNavOpen(true)}
             >
@@ -276,10 +276,10 @@ export default function Workspace() {
                 {model.saving
                   ? "Saving draft…"
                   : model.saveError
-                    ? "Save failed"
+                    ? "Save Failed"
                     : formDirty
-                      ? "Unsaved changes"
-                      : "Draft saved"}
+                      ? "Unsaved Changes"
+                      : "Draft Saved"}
               </span>
             </span>
             <button
@@ -289,12 +289,12 @@ export default function Workspace() {
               title={
                 formDirty
                   ? "Save changes before previewing."
-                  : "Preview saved draft"
+                  : "Preview Saved Draft"
               }
               onClick={() => setPreview(true)}
             >
               <Eye size={18} />
-              <span>Preview draft</span>
+              <span>Preview Draft</span>
             </button>
             <button
               type="button"
@@ -324,8 +324,8 @@ export default function Workspace() {
                 {model.publishing
                   ? "Publishing…"
                   : state.published
-                    ? "Publish changes"
-                    : "Publish menu"}
+                    ? "Publish Changes"
+                    : "Publish Menu"}
               </span>
             </button>
           </div>
@@ -338,8 +338,8 @@ export default function Workspace() {
                 <div>
                   <strong>
                     {model.conflict
-                      ? "A newer menu exists"
-                      : "Your changes have not been saved"}
+                      ? "A Newer Menu Exists"
+                      : "Your Changes Have Not Been Saved"}
                   </strong>
                   <p>{model.saveError}</p>
                 </div>
@@ -354,14 +354,14 @@ export default function Workspace() {
                       )
                     }
                   >
-                    Download draft
+                    Download Draft
                   </button>
                   {model.conflict ? (
                     <button
                       className="button primary"
                       onClick={() => window.location.reload()}
                     >
-                      Reload latest
+                      Reload Latest
                     </button>
                   ) : (
                     <button
@@ -371,7 +371,7 @@ export default function Workspace() {
                         if (result.ok) notify("Draft saved.");
                       }}
                     >
-                      Retry save
+                      Retry Save
                     </button>
                   )}
                 </div>
@@ -379,7 +379,7 @@ export default function Workspace() {
             )}
             <section
               className={`ws-publication${!state.published ? " is-draft" : changed ? " has-changes" : " is-published"}`}
-              aria-label="Publication status"
+              aria-label="Publication Status"
             >
               {!state.published ? (
                 <FileText size={19} />
@@ -391,9 +391,9 @@ export default function Workspace() {
               <div>
                 <strong>
                   {!state.published
-                    ? "Not published"
+                    ? "Not Published"
                     : changed
-                      ? "Unpublished changes"
+                      ? "Unpublished Changes"
                       : "Published"}
                 </strong>
                 <span>
@@ -409,14 +409,14 @@ export default function Workspace() {
                   href={`/m/${menu.id}`}
                   target="_blank"
                   rel="noreferrer"
-                  aria-label="Open published guest menu"
+                  aria-label="Open Published Guest Menu"
                 >
                   <ExternalLink size={17} />
                 </a>
               )}
             </section>
             <fieldset className="ws-page-controls" disabled={model.publishing}>
-              <legend className="sr-only">Workspace controls</legend>
+              <legend className="sr-only">Workspace Controls</legend>
               {page === "menu" ? (
                 <MenuEditor
                   menu={menu}
@@ -446,10 +446,10 @@ export default function Workspace() {
           {page === "menu" && (
             <aside className="ws-draft-aside">
               <div>
-                <h2>Draft preview</h2>
+                <h2>Draft Preview</h2>
                 <button
                   className="icon-button"
-                  aria-label="Expand draft preview"
+                  aria-label="Expand Draft Preview"
                   onClick={() => setPreview(true)}
                 >
                   <Eye size={18} />
@@ -476,7 +476,7 @@ export default function Workspace() {
           <span>{toast.message}</span>
           <button
             type="button"
-            aria-label="Dismiss notification"
+            aria-label="Dismiss Notification"
             onClick={() => setToast(null)}
           >
             <X size={17} />
@@ -485,7 +485,7 @@ export default function Workspace() {
       )}
       {preview && (
         <Dialog
-          title="Draft preview"
+          title="Draft Preview"
           description="Customers see this version after you publish."
           onClose={() => setPreview(false)}
           wide={previewSize === "desktop"}
@@ -509,7 +509,7 @@ export default function Workspace() {
                 Laptop
               </button>
             </div>
-            <span>Saved draft</span>
+            <span>Saved Draft</span>
           </div>
           <div
             className={`ws-full-preview${previewSize === "desktop" ? " is-desktop" : ""}`}
@@ -519,21 +519,21 @@ export default function Workspace() {
         </Dialog>
       )}
       {help && (
-        <Dialog title="How publishing works" onClose={() => setHelp(false)}>
+        <Dialog title="How Publishing Works" onClose={() => setHelp(false)}>
           <ol className="ws-help-steps">
             <li>
-              <strong>Edit your draft</strong>
+              <strong>Edit Your Draft</strong>
               <p>
                 Item, availability, and venue changes are saved to your
                 workspace.
               </p>
             </li>
             <li>
-              <strong>Preview your menu</strong>
+              <strong>Preview Your Menu</strong>
               <p>Check the saved draft on phone and laptop layouts.</p>
             </li>
             <li>
-              <strong>Publish changes</strong>
+              <strong>Publish Changes</strong>
               <p>
                 Your existing QR opens the updated menu. You do not need to
                 reprint it.

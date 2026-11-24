@@ -91,5 +91,5 @@ test("new venues use neutral, editable content instead of invented marketing cop
   assert.equal(menu.restaurant.tagline, "");
   assert.equal(menu.restaurant.description, "");
   assert.equal(menu.items.length, 0);
-  assert.equal(menu.qr.heading, "View our menu");
+  assert.equal(menu.qr.heading, "View Our Menu");
 });

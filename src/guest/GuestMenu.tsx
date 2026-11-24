@@ -57,7 +57,7 @@ function GuestWifi({ name, password }: { name: string; password: string }) {
             <strong className="gm-wifi-password">{password}</strong>
             <button
               type="button"
-              aria-label="Copy Wi-Fi password"
+              aria-label="Copy Wi-Fi Password"
               onClick={async () => {
                 try {
                   await navigator.clipboard.writeText(password);
@@ -111,7 +111,7 @@ export default function GuestMenu({
         aria-pressed={category === "all"}
         onClick={() => setCategory("all")}
       >
-        <span>All items</span>
+        <span>All Items</span>
         <span>{matches.length}</span>
       </button>
       {categories.map((item) => (
@@ -141,7 +141,7 @@ export default function GuestMenu({
       }
     >
       <a className="gm-skip" href="#menu-items">
-        Skip to menu
+        Skip to Menu
       </a>
       <div className="gm-container">
         <header className="gm-header">
@@ -162,7 +162,7 @@ export default function GuestMenu({
               <p className="gm-description">{restaurant.description}</p>
               <details className="gm-about">
                 <summary>
-                  About this venue
+                  About This Venue
                   <ChevronDown size={14} aria-hidden="true" />
                 </summary>
                 <p>{restaurant.description}</p>
@@ -199,7 +199,7 @@ export default function GuestMenu({
         <div className="gm-layout">
           <aside className="gm-category-sidebar">
             <span>Categories</span>
-            <nav aria-label="Menu categories">{navigation}</nav>
+            <nav aria-label="Menu Categories">{navigation}</nav>
           </aside>
           <div className="gm-main">
             {available.length > 0 && (
@@ -209,8 +209,8 @@ export default function GuestMenu({
                     <Search size={19} aria-hidden="true" />
                     <input
                       type="search"
-                      aria-label="Search menu"
-                      placeholder="Search menu"
+                      aria-label="Search Menu"
+                      placeholder="Search Menu"
                       value={query}
                       onChange={(event) => {
                         setQuery(event.target.value);
@@ -220,7 +220,7 @@ export default function GuestMenu({
                     {query && (
                       <button
                         type="button"
-                        aria-label="Clear search"
+                        aria-label="Clear Search"
                         onClick={() => setQuery("")}
                       >
                         <X size={18} />
@@ -231,7 +231,7 @@ export default function GuestMenu({
                     Prices in {restaurant.currency}
                   </span>
                 </div>
-                <nav className="gm-category-tabs" aria-label="Menu categories">
+                <nav className="gm-category-tabs" aria-label="Menu Categories">
                   {navigation}
                 </nav>
               </div>
@@ -299,8 +299,8 @@ export default function GuestMenu({
                   <Utensils size={29} strokeWidth={1.5} aria-hidden="true" />
                   <h2>
                     {available.length
-                      ? "No items found"
-                      : "Menu currently unavailable"}
+                      ? "No Items Found"
+                      : "Menu Currently Unavailable"}
                   </h2>
                   <p>
                     {available.length
@@ -315,7 +315,7 @@ export default function GuestMenu({
                         setCategory("all");
                       }}
                     >
-                      View all items
+                      View All Items
                     </button>
                   )}
                 </div>
@@ -328,7 +328,7 @@ export default function GuestMenu({
               </span>
               {preview && (
                 <span className="gm-preview-note">
-                  Draft preview · Customers see your published menu.
+                  Draft Preview · Customers see your published menu.
                 </span>
               )}
             </footer>

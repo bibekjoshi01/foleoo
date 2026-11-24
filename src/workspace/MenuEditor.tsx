@@ -79,7 +79,7 @@ function ItemDialog({
   }
   return (
     <Dialog
-      title={isNew ? "Add menu item" : "Edit menu item"}
+      title={isNew ? "Add Menu Item" : "Edit Menu Item"}
       description="Changes are saved to your draft until you publish."
       onClose={close}
     >
@@ -112,7 +112,7 @@ function ItemDialog({
         }}
       >
         <fieldset disabled={busy || uploading} className="ui-form-fields">
-          <legend className="sr-only">Menu item details</legend>
+          <legend className="sr-only">Menu Item Details</legend>
           <div className="ws-photo-field">
             {form.image ? (
               <img
@@ -128,14 +128,14 @@ function ItemDialog({
             )}
             <div>
               <strong>
-                Item photo <span>(optional)</span>
+                Item Photo <span>(Optional)</span>
               </strong>
               <button
                 type="button"
                 className="text-button"
                 onClick={() => uploadRef.current?.click()}
               >
-                {form.image ? "Change photo" : "Upload photo"}
+                {form.image ? "Change Photo" : "Upload Photo"}
               </button>
               <small>JPG, PNG, or WebP · under 2 MB</small>
             </div>
@@ -143,7 +143,7 @@ function ItemDialog({
               <button
                 className="icon-button"
                 type="button"
-                aria-label="Remove photo"
+                aria-label="Remove Photo"
                 onClick={() => set("image", "")}
               >
                 <X size={18} />
@@ -153,12 +153,12 @@ function ItemDialog({
               ref={uploadRef}
               type="file"
               accept="image/jpeg,image/png,image/webp"
-              aria-label="Choose menu item photo"
+              aria-label="Choose Menu Item Photo"
               hidden
               onChange={(event) => void photo(event)}
             />
           </div>
-          <Field label="Item name">
+          <Field label="Item Name">
             <input
               autoFocus
               required
@@ -207,7 +207,7 @@ function ItemDialog({
               </select>
             </Field>
           </div>
-          <Field label="Label (optional)">
+          <Field label="Label (Optional)">
             <select
               value={form.label}
               onChange={(event) =>
@@ -247,7 +247,7 @@ function ItemDialog({
         )}
         {deleting && (
           <div className="ws-delete-confirm">
-            <strong>Delete this item?</strong>
+            <strong>Delete This Item?</strong>
             <p>It will be removed from the guest menu after you publish.</p>
             <div>
               <button
@@ -261,14 +261,14 @@ function ItemDialog({
                   setBusy(false);
                 }}
               >
-                Delete item
+                Delete Item
               </button>
               <button
                 className="button secondary"
                 type="button"
                 onClick={() => setDeleting(false)}
               >
-                Keep item
+                Keep Item
               </button>
             </div>
           </div>
@@ -278,7 +278,7 @@ function ItemDialog({
             <button
               type="button"
               className="icon-button ws-delete"
-              aria-label="Delete item"
+              aria-label="Delete Item"
               disabled={busy || uploading}
               onClick={() => setDeleting(true)}
             >
@@ -303,8 +303,8 @@ function ItemDialog({
               : uploading
                 ? "Uploading…"
                 : isNew
-                  ? "Add item"
-                  : "Save item"}
+                  ? "Add Item"
+                  : "Save Item"}
           </button>
         </footer>
       </form>
@@ -366,7 +366,7 @@ function CategoriesDialog({
   }
   return (
     <Dialog
-      title="Manage categories"
+      title="Manage Categories"
       description="The order here is the order customers see."
       onClose={close}
     >
@@ -396,7 +396,7 @@ function CategoriesDialog({
         }}
       >
         <fieldset disabled={busy} className="ui-form-fields">
-          <legend className="sr-only">Menu categories</legend>
+          <legend className="sr-only">Menu Categories</legend>
           <div className="ws-category-list">
             {categories.map((category, index) => {
               const count = menu.items.filter(
@@ -447,7 +447,7 @@ function CategoriesDialog({
                     title={
                       count
                         ? "Move or delete items before removing this category."
-                        : "Remove category"
+                        : "Remove Category"
                     }
                     aria-label={`Remove ${category.name}`}
                     onClick={() =>
@@ -464,9 +464,9 @@ function CategoriesDialog({
           </div>
           <div className="ws-add-category">
             <input
-              aria-label="New category name"
+              aria-label="New Category Name"
               maxLength={60}
-              placeholder="New category name"
+              placeholder="New Category Name"
               value={name}
               onChange={(event) => setName(event.target.value)}
               onKeyDown={(event) => {
@@ -505,7 +505,7 @@ function CategoriesDialog({
             Cancel
           </button>
           <button className="button primary" disabled={busy || !dirty}>
-            {busy ? "Saving…" : "Save categories"}
+            {busy ? "Saving…" : "Save Categories"}
           </button>
         </footer>
       </form>
@@ -579,7 +579,7 @@ export default function MenuEditor({
         </div>
         <button className="button primary" onClick={addItem}>
           <Plus size={18} />
-          Add item
+          Add Item
         </button>
       </div>
       <div className="ws-menu-toolbar">
@@ -587,8 +587,8 @@ export default function MenuEditor({
           <Search size={18} aria-hidden="true" />
           <input
             type="search"
-            aria-label="Search menu items"
-            placeholder="Search items"
+            aria-label="Search Menu Items"
+            placeholder="Search Items"
             value={query}
             onChange={(event) => {
               setQuery(event.target.value);
@@ -598,7 +598,7 @@ export default function MenuEditor({
           {query && (
             <button
               className="icon-button"
-              aria-label="Clear search"
+              aria-label="Clear Search"
               onClick={() => setQuery("")}
             >
               <X size={16} />
@@ -613,7 +613,7 @@ export default function MenuEditor({
           <button
             type="button"
             className={layout === "grid" ? "is-active" : ""}
-            aria-label="Grid view"
+            aria-label="Grid View"
             aria-pressed={layout === "grid"}
             onClick={() => setLayout("grid")}
           >
@@ -622,7 +622,7 @@ export default function MenuEditor({
           <button
             type="button"
             className={layout === "list" ? "is-active" : ""}
-            aria-label="List view"
+            aria-label="List View"
             aria-pressed={layout === "list"}
             onClick={() => setLayout("list")}
           >
@@ -630,14 +630,14 @@ export default function MenuEditor({
           </button>
         </div>
       </div>
-      <nav className="ws-category-tabs" aria-label="Menu categories">
+      <nav className="ws-category-tabs" aria-label="Menu Categories">
         <button
           type="button"
           className={category === "all" ? "is-active" : ""}
           aria-pressed={category === "all"}
           onClick={() => setCategory("all")}
         >
-          All items<span>{menu.items.length}</span>
+          All Items<span>{menu.items.length}</span>
         </button>
         {menu.categories.map((item) => (
           <button
@@ -655,7 +655,7 @@ export default function MenuEditor({
         ))}
       </nav>
       <div className="ws-section-heading">
-        <h2>{query ? "Search results" : selected?.name || "All items"}</h2>
+        <h2>{query ? "Search Results" : selected?.name || "All Items"}</h2>
         <span>
           {plural(items.length, "item")}
           <i /> {menu.items.filter((item) => item.available).length} available
@@ -721,7 +721,7 @@ export default function MenuEditor({
                     <span
                       className={`ui-switch${item.available ? " is-on" : ""}`}
                     />
-                    <span>{item.available ? "Available" : "Sold out"}</span>
+                    <span>{item.available ? "Available" : "Sold Out"}</span>
                   </button>
                   <button
                     type="button"
@@ -744,8 +744,8 @@ export default function MenuEditor({
           </span>
           <h2>
             {menu.items.length
-              ? "No matching items"
-              : "Add your first menu item"}
+              ? "No Matching Items"
+              : "Add Your First Menu Item"}
           </h2>
           <p>
             {menu.items.length
@@ -763,7 +763,7 @@ export default function MenuEditor({
                 : addItem
             }
           >
-            {menu.items.length ? "Show all items" : "Add item"}
+            {menu.items.length ? "Show All Items" : "Add Item"}
           </button>
         </div>
       )}

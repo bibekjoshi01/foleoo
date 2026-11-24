@@ -55,7 +55,7 @@ export function Dialog({
           <button
             type="button"
             className="icon-button"
-            aria-label="Close dialog"
+            aria-label="Close Dialog"
             onClick={onClose}
           >
             <X size={20} />
@@ -68,7 +68,7 @@ export function Dialog({
 }
 export function CopyLink({
   value,
-  label = "Menu link",
+  label = "Menu Link",
 }: {
   value: string;
   label?: string;
@@ -96,7 +96,7 @@ export function CopyLink({
           <button
             type="button"
             className="icon-button"
-            aria-label={`Copy ${label.toLowerCase()}`}
+            aria-label={`Copy ${label}`}
             onClick={async () => {
               try {
                 await navigator.clipboard.writeText(value);

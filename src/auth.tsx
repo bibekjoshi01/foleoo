@@ -50,7 +50,7 @@ function VenueOnboarding({
         </span>
         <button className="text-button" onClick={() => void logout()}>
           <LogOut size={15} />
-          Sign out
+          Sign Out
         </button>
       </div>
       <form
@@ -76,10 +76,10 @@ function VenueOnboarding({
           <Coffee size={27} />
         </span>
         <div className="eyebrow">VENUE SETUP</div>
-        <h1>Create a venue</h1>
+        <h1>Create a Venue</h1>
         <p>Add your business name and menu currency.</p>
         <label className="field">
-          Venue name
+          Venue Name
           <input
             autoFocus
             required
@@ -90,7 +90,7 @@ function VenueOnboarding({
           />
         </label>
         <label className="field">
-          Menu currency
+          Menu Currency
           <select
             value={currency}
             onChange={(event) => setCurrency(event.target.value as Currency)}
@@ -119,7 +119,7 @@ function VenueOnboarding({
           ) : (
             <Plus size={17} />
           )}
-          Create venue
+          Create Venue
         </button>
         {onCancel && (
           <button
@@ -214,7 +214,7 @@ export function OwnerGate({ children }: { children: ReactNode }) {
   if (error)
     return (
       <div className="loading-page">
-        <h2>We couldn’t connect to your workspace.</h2>
+        <h2>We Couldn’t Connect to Your Workspace.</h2>
         <p role="alert">{error}</p>
         <button
           className="button primary"
@@ -223,7 +223,7 @@ export function OwnerGate({ children }: { children: ReactNode }) {
             void refresh();
           }}
         >
-          Try again
+          Try Again
         </button>
       </div>
     );
@@ -279,7 +279,7 @@ export function AccountControls() {
       </div>
       <button
         className="icon-button"
-        aria-label="Sign out"
+        aria-label="Sign Out"
         onClick={() => void logout()}
       >
         <LogOut size={17} />
@@ -297,7 +297,7 @@ export function VenuePicker() {
       <label>
         <span>Your venue</span>
         <select
-          aria-label="Choose venue"
+          aria-label="Choose Venue"
           value={venue.id}
           onChange={(event) => {
             if (event.target.value === "__new") newVenue();
@@ -310,7 +310,7 @@ export function VenuePicker() {
             </option>
           ))}
           {session.venues.length < 10 && (
-            <option value="__new">+ Add a venue</option>
+            <option value="__new">+ Add a Venue</option>
           )}
         </select>
       </label>

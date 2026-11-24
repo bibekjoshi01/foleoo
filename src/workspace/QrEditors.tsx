@@ -182,12 +182,8 @@ export function SocialQrEditor({
   const urlError = socialUrlError(url);
   const generate = useCallback(
     (design: QrDesign) =>
-      makeSocialPrintSvg(
-        menu.restaurant.name,
-        { ...design, subtitle: design.subtitle || platform.name },
-        url,
-      ),
-    [menu.restaurant.name, platform.name, url],
+      makeSocialPrintSvg(menu.restaurant.name, design, url, platform.id),
+    [menu.restaurant.name, platform.id, url],
   );
   return (
     <QrCardEditor

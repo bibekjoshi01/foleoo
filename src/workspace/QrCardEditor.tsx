@@ -5,14 +5,23 @@ import {
   Download,
   ExternalLink,
   LoaderCircle,
+  Pipette,
   Printer,
   ScanLine,
 } from "lucide-react";
 import type { QrDesign } from "../../shared/menu.js";
 import { qrTemplates } from "../../shared/qr-templates.js";
-import { downloadQrCard } from "../qr.js";
+import { downloadQrCard, qrPrintInk } from "../qr.js";
 import { Field } from "../ui/common.js";
 import type { Notify, SaveResult } from "./types.js";
+
+const printColours = [
+  { value: "#243e37", name: "Forest" },
+  { value: "#243c55", name: "Navy" },
+  { value: "#994e3d", name: "Terracotta" },
+  { value: "#3f3458", name: "Plum" },
+  { value: "#252525", name: "Charcoal" },
+];
 
 export default function QrCardEditor({
   active,
@@ -228,13 +237,7 @@ export default function QrCardEditor({
           <section className="ws-form-section">
             <h2>Print Colour</h2>
             <div className="ws-color-options">
-              {[
-                { value: "#243e37", name: "Forest" },
-                { value: "#243c55", name: "Navy" },
-                { value: "#994e3d", name: "Terracotta" },
-                { value: "#3f3458", name: "Plum" },
-                { value: "#252525", name: "Charcoal" },
-              ].map(({ value, name }) => (
+              {printColours.map(({ value, name }) => (
                 <button
                   type="button"
                   key={value}
@@ -247,7 +250,33 @@ export default function QrCardEditor({
                   {design.color === value && <Check size={18} />}
                 </button>
               ))}
+              <label
+                className={`ws-custom-colour${printColours.some(({ value }) => value === design.color.toLowerCase()) ? "" : " is-selected"}`}
+              >
+                <span
+                  className="ws-custom-colour-swatch"
+                  style={{ backgroundColor: design.color }}
+                />
+                <Pipette size={15} aria-hidden="true" />
+                Custom
+                <input
+                  type="color"
+                  aria-label="Custom Print Colour"
+                  value={design.color}
+                  onChange={(event) => set("color", event.target.value)}
+                  aria-describedby={
+                    qrPrintInk(design.color) !== design.color.toLowerCase()
+                      ? `${formId}-colour-hint`
+                      : undefined
+                  }
+                />
+              </label>
             </div>
+            {qrPrintInk(design.color) !== design.color.toLowerCase() && (
+              <p className="ws-field-hint" id={`${formId}-colour-hint`}>
+                Light colours use a darker QR for reliable scanning.
+              </p>
+            )}
           </section>
           {saveError && (
             <p className="form-error" role="alert">

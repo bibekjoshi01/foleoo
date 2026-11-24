@@ -1,6 +1,37 @@
 import type { Menu, QrDesign, Restaurant } from "../shared/menu.js";
 import QRCode from "qrcode";
-import { socialUrlError } from "../shared/social.js";
+import {
+  socialPlatforms,
+  socialUrlError,
+  type SocialPlatform,
+} from "../shared/social.js";
+import { contrastText } from "./menu-utils.js";
+import manrope from "./qr-assets/manrope.json" with { type: "json" };
+import socialIcons from "./qr-assets/social-icons.json" with { type: "json" };
+
+// Keep at least 5:1 contrast against the QR's white quiet zone. Light custom
+// colours remain in the artwork while the actual code uses a darker shade.
+export function qrPrintInk(color: string) {
+  const channels = color
+    .slice(1)
+    .match(/.{2}/g)!
+    .map((value) => parseInt(value, 16));
+  const luminance = () =>
+    channels.reduce((sum, value, index) => {
+      const srgb = value / 255;
+      return (
+        sum +
+        (srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4) *
+          [0.2126, 0.7152, 0.0722][index]!
+      );
+    }, 0);
+  while (luminance() > 0.16) {
+    channels.forEach((value, index) => {
+      channels[index] = Math.floor(value * 0.9);
+    });
+  }
+  return `#${channels.map((value) => value.toString(16).padStart(2, "0")).join("")}`;
+}
 
 export function menuUrl(menu: Menu) {
   return `${(menu.qr.baseUrl || window.location.origin).replace(/\/$/, "")}/m/${menu.id}`;
@@ -45,13 +76,14 @@ function printText(
   spacing = 0,
   bold = false,
   maxWidth = 330,
+  centerX = 200,
 ) {
   const width = Math.max(...lines.map((line) => line.length));
   const font = Math.min(size, (maxWidth - width * spacing) / (width * 0.62));
   return lines
     .map(
       (line, index) =>
-        `<text x="200" y="${y + index * lineHeight}" text-anchor="middle" font-family="${family}" font-size="${font}" ${bold ? 'font-weight="700"' : ""} letter-spacing="${spacing}" fill="${color}">${escape(line)}</text>`,
+        `<text x="${centerX}" y="${y + index * lineHeight}" text-anchor="middle" font-family="${family}" font-size="${font}" font-weight="${bold ? 600 : 400}" letter-spacing="${spacing}" fill="${color}">${escape(line)}</text>`,
     )
     .join("");
 }
@@ -93,10 +125,24 @@ export async function makeSocialPrintSvg(
   venueName: string,
   design: QrDesign,
   url: string,
+  platform: SocialPlatform = "website",
 ) {
   const error = socialUrlError(url);
   if (error) throw new Error(error);
-  return makeQrCard(venueName, design, new URL(url.trim()).href, "social");
+  const platformName = socialPlatforms.find(({ id }) => id === platform)!.name;
+  return makeQrCard(
+    venueName,
+    {
+      ...design,
+      subtitle:
+        design.subtitle.trim().toLowerCase() === platformName.toLowerCase()
+          ? ""
+          : design.subtitle,
+    },
+    new URL(url.trim()).href,
+    "social",
+    platform,
+  );
 }
 
 async function makeQrCard(
@@ -104,12 +150,14 @@ async function makeQrCard(
   design: QrDesign,
   payload: string,
   kind: "menu" | "wifi" | "social",
+  platform?: SocialPlatform,
 ) {
+  const readableColor = qrPrintInk(design.color);
   const qr = await QRCode.toString(payload, {
     type: "svg",
     errorCorrectionLevel: "M",
     margin: 4,
-    color: { dark: design.color, light: "#ffffff" },
+    color: { dark: readableColor, light: "#ffffff" },
   });
   // Every layout keeps the same large QR and four-module white quiet zone.
   const inner = qr
@@ -118,10 +166,10 @@ async function makeQrCard(
   const color = escape(design.color);
   const { template } = design;
   const darkHeader = template === "bold" || template === "split";
-  const ink = darkHeader ? "#fffaf2" : color;
+  const ink = darkHeader ? contrastText(design.color) : readableColor;
   const restaurantLines = twoLines(venueName.toUpperCase(), 29);
-  const headingLines = twoLines(design.heading, 27);
-  const subtitleLines = twoLines(design.subtitle, 48);
+  const headingLines = twoLines(design.heading, 20);
+  const subtitleLines = twoLines(design.subtitle, platform ? 36 : 48);
   const backgrounds: Record<QrDesign["template"], string> = {
     classic: `<rect width="400" height="560" fill="#faf9f5"/>
       <path d="M180 44H220" stroke="${color}" stroke-width="2"/>
@@ -151,18 +199,25 @@ async function makeQrCard(
       <path d="m37 129 5-10 5 10-5 10Z" fill="${color}" opacity="0.5"/>
       <rect x="48" y="188" width="304" height="304" rx="32" fill="#fff" stroke="${color}" stroke-width="0.7"/>`,
   };
-  const serif =
-    template === "arch" || template === "editorial" || template === "orbit";
-  const footerInk = template === "bold" ? ink : color;
+  const footerInk = template === "bold" ? ink : readableColor;
+  const family = "Manrope,Arial,sans-serif";
+  const socialIcon = platform
+    ? `<g data-platform="${platform}" transform="translate(${design.subtitle ? 44 : 184} 156)" color="${ink}">
+    <rect width="32" height="32" rx="10" fill="currentColor" opacity="0.1"/>
+    <svg x="5" y="5" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${socialIcons[platform]}</svg>
+  </g>`
+    : "";
   return `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="560" viewBox="0 0 400 560">
+    <defs><style>${manrope.css}</style></defs>
     ${backgrounds[template]}
-    ${template === "editorial" ? "" : `<text x="200" y="32" text-anchor="middle" font-family="Arial,sans-serif" font-size="9" letter-spacing="3" fill="${ink}" opacity="0.7">${kind === "wifi" ? "WELCOME" : kind === "social" ? "LET’S CONNECT" : "THE MENU"}</text>`}
-    ${printText(restaurantLines, restaurantLines.length > 1 && template !== "arch" ? 61 : 72, 15, 18, ink, "Arial,sans-serif", 1.6, true, template === "arch" ? 220 : 330)}
-    ${printText(headingLines, headingLines.length > 1 ? 116 : 132, 31, 31, ink, serif ? "Georgia,serif" : "Arial,sans-serif", -0.5, !serif)}
-    ${printText(subtitleLines, subtitleLines.length > 1 ? 169 : 179, 13, 15, ink, "Arial,sans-serif")}
+    ${template === "editorial" ? "" : `<text x="200" y="32" text-anchor="middle" font-family="${family}" font-size="9" font-weight="500" letter-spacing="2.5" fill="${ink}" opacity="0.7">${kind === "wifi" ? "WELCOME" : kind === "social" ? "LET’S CONNECT" : "THE MENU"}</text>`}
+    ${printText(restaurantLines, restaurantLines.length > 1 && template !== "arch" ? 61 : 72, 14, 18, ink, family, 1.3, true, template === "arch" ? 220 : 330)}
+    ${printText(headingLines, headingLines.length > 1 ? 115 : 132, 33, 33, ink, family, -0.8, true)}
+    ${socialIcon}
+    ${printText(subtitleLines, subtitleLines.length > 1 ? 169 : 178, 12, 15, ink, family, 0, false, platform ? 264 : 330, platform && design.subtitle ? 222 : 200)}
     ${inner}
-    <text x="200" y="509" text-anchor="middle" font-family="Arial,sans-serif" font-size="10" font-weight="700" letter-spacing="2.2" fill="${footerInk}">${kind === "wifi" ? "SCAN TO JOIN WI-FI" : kind === "social" ? "SCAN TO CONNECT" : "SCAN TO VIEW OUR MENU"}</text>
-    <text x="200" y="536" text-anchor="middle" font-family="Arial,sans-serif" font-size="10" fill="${footerInk}" opacity="0.65">${kind === "menu" ? "Menu by Foleoo" : "Made with Foleoo"}</text>
+    <text x="200" y="509" text-anchor="middle" font-family="${family}" font-size="10" font-weight="600" letter-spacing="1.8" fill="${footerInk}">${kind === "wifi" ? "SCAN TO JOIN WI-FI" : kind === "social" ? "SCAN TO CONNECT" : "SCAN TO VIEW OUR MENU"}</text>
+    <text x="200" y="536" text-anchor="middle" font-family="${family}" font-size="10" fill="${footerInk}" opacity="0.65">${kind === "menu" ? "Menu by Foleoo" : "Made with Foleoo"}</text>
   </svg>`;
 }
 

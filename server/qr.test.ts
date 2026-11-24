@@ -7,6 +7,7 @@ import type { QrDesign } from "../shared/menu.js";
 import { createTestMenu } from "../tests/fixtures/menu.js";
 import { qrSchema } from "../shared/menu.js";
 import { qrTemplates } from "../shared/qr-templates.js";
+import { socialPlatforms } from "../shared/social.js";
 
 const testMenu = createTestMenu();
 import {
@@ -15,6 +16,7 @@ import {
   makeSocialPrintSvg,
   menuUrl,
   wifiPayload,
+  qrPrintInk,
 } from "../src/qr.js";
 
 const menu = structuredClone(testMenu);
@@ -163,21 +165,28 @@ for (const { id: template } of qrTemplates) {
 
 for (const { id: template } of qrTemplates) {
   test(`${template} social cards open the selected platform link`, async () => {
-    for (const url of [
+    const urls = [
       "https://www.instagram.com/venue",
       "https://www.facebook.com/venue",
       "https://www.tiktok.com/@venue",
       "https://www.youtube.com/@venue",
       "https://wa.me/9779800000000",
       "https://example.com/?source=qr&venue=cafe",
-    ]) {
+    ];
+    for (const [index, { id: platform }] of socialPlatforms.entries()) {
+      const url = urls[index]!;
       const design = {
         ...menu.qr,
         template,
         heading: "Follow Us",
         subtitle: "Find Your Next Favourite",
       };
-      const svg = await makeSocialPrintSvg(menu.restaurant.name, design, url);
+      const svg = await makeSocialPrintSvg(
+        menu.restaurant.name,
+        design,
+        url,
+        platform,
+      );
       const { data, info } = await sharp(Buffer.from(svg))
         .ensureAlpha()
         .raw()
@@ -188,6 +197,11 @@ for (const { id: template } of qrTemplates) {
       );
       assert.ok(svg.includes("SCAN TO CONNECT"));
       assert.ok(!svg.includes("SCAN TO VIEW OUR MENU"));
+      assert.ok(svg.includes(`data-platform="${platform}"`));
+      assert.ok(
+        svg.includes("Find Your Next Favourite"),
+        "Custom supporting text stays visible beside the icon",
+      );
     }
     await assert.rejects(
       makeSocialPrintSvg(menu.restaurant.name, menu.qr, "javascript:alert(1)"),
@@ -195,3 +209,75 @@ for (const { id: template } of qrTemplates) {
     );
   });
 }
+
+test("custom colours keep all card types readable and scannable", async () => {
+  for (const color of ["#ffffff", "#fff0aa", "#73f2d1", "#ff46c0", "#000000"]) {
+    const channels = qrPrintInk(color)
+      .slice(1)
+      .match(/../g)!
+      .map((hex) => {
+        const value = parseInt(hex, 16) / 255;
+        return value <= 0.04045
+          ? value / 12.92
+          : ((value + 0.055) / 1.055) ** 2.4;
+      });
+    const luminance =
+      channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
+    assert.ok(
+      1.05 / (luminance + 0.05) >= 5,
+      "QR ink has at least 5:1 contrast on white",
+    );
+    for (const { id: template } of qrTemplates) {
+      const design = { ...menu.qr, color, template };
+      const network = {
+        name: menu.restaurant.name,
+        wifi: "Guest Network",
+        wifiPassword: "guest;password",
+      };
+      for (const [svg, destination] of [
+        [await makePrintSvg(menu, design), menuUrl(menu)],
+        [await makeWifiPrintSvg(network, design), wifiPayload(network)],
+        [
+          await makeSocialPrintSvg(
+            menu.restaurant.name,
+            design,
+            "https://instagram.com/cafe",
+            "instagram",
+          ),
+          "https://instagram.com/cafe",
+        ],
+      ]) {
+        const { data, info } = await sharp(Buffer.from(svg))
+          .ensureAlpha()
+          .raw()
+          .toBuffer({ resolveWithObject: true });
+        assert.equal(
+          jsQR(new Uint8ClampedArray(data), info.width, info.height)?.data,
+          destination,
+          `${template} in ${color} scans at native card size`,
+        );
+      }
+    }
+  }
+});
+
+test("downloaded cards embed their font and replace redundant social names with icons", async () => {
+  const svg = await makeSocialPrintSvg(
+    menu.restaurant.name,
+    { ...menu.qr, heading: "Find Your Next Favourite", subtitle: "Instagram" },
+    "https://instagram.com/cafe",
+    "instagram",
+  );
+  assert.ok(svg.includes("data:font/woff2;base64,"));
+  assert.ok(
+    !/url\(https?:/.test(svg),
+    "Exported artwork never depends on remote fonts",
+  );
+  assert.ok(!svg.includes("Georgia"));
+  assert.ok(!svg.includes(">Instagram</text>"));
+  assert.ok(svg.includes('data-platform="instagram"'));
+  assert.ok(
+    svg.includes(">Find Your</text>") && svg.includes(">Next Favourite</text>"),
+    "Long headings use two readable lines",
+  );
+});

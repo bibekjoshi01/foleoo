@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { ExternalLink, QrCode, Share2, Wifi } from "lucide-react";
+import { QrCode, Share2, Wifi } from "lucide-react";
 import { MenuQrEditor, SocialQrEditor, WifiQrEditor } from "./QrEditors.js";
 import type { EditorProps } from "./types.js";
 
@@ -26,6 +26,7 @@ export default function QrStudio({
     wifi: false,
     social: false,
   });
+  const [saveTarget, setSaveTarget] = useState<HTMLDivElement | null>(null);
   const id = useId();
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const menuDirty = useCallback(
@@ -50,7 +51,7 @@ export default function QrStudio({
     url.searchParams.set("qrTab", tab);
     window.history.replaceState(null, "", url);
   }
-  const props = { menu, save, notify };
+  const props = { menu, save, notify, saveTarget };
   return (
     <>
       <div className="ws-page-heading">
@@ -58,17 +59,7 @@ export default function QrStudio({
           <h1>QR Code</h1>
           <p>Create QR cards for your menu, Wi-Fi and social pages.</p>
         </div>
-        {active === "menu" && published && (
-          <a
-            href={`/m/${menu.id}`}
-            className="button secondary"
-            target="_blank"
-            rel="noreferrer"
-          >
-            <ExternalLink size={16} />
-            Open Guest Menu
-          </a>
-        )}
+        <div className="ws-qr-heading-actions" ref={setSaveTarget} />
       </div>
       <div className="ws-qr-tabs" role="tablist" aria-label="QR Type">
         {tabs.map((tab, index) => (

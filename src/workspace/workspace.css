@@ -690,6 +690,11 @@
 .ws-form-section .field:last-child {
   margin-bottom: 0;
 }
+.ws-qr-controls .ws-form-section:last-of-type {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
 .ws-qr-templates {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -769,8 +774,9 @@
   outline: 1px solid #6b8559;
   outline-offset: 4px;
 }
-.ws-save-design {
-  width: 100%;
+.ws-qr-heading-actions {
+  display: flex;
+  flex-shrink: 0;
 }
 .ws-qr-preview {
   position: sticky;
@@ -1673,13 +1679,15 @@
     margin-top: 5px;
     max-width: 240px;
   }
-  .ws-page-heading > .button {
+  .ws-page-heading > .button,
+  .ws-qr-heading-actions > .button {
     font-size: 12px;
     padding: 10px 12px;
     gap: 5px;
     margin-top: 5px;
   }
-  .ws-page-heading > .button > svg {
+  .ws-page-heading > .button > svg,
+  .ws-qr-heading-actions > .button > svg {
     width: 16px;
     height: 16px;
   }
@@ -1972,7 +1980,8 @@
   .ws-page-heading p {
     font-size: 13px;
   }
-  .ws-page-heading > .button {
+  .ws-page-heading > .button,
+  .ws-qr-heading-actions > .button {
     font-size: 11px;
     padding: 10px;
   }

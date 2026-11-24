@@ -12,7 +12,10 @@ import { Field } from "../ui/common.js";
 import QrCardEditor from "./QrCardEditor.js";
 import type { EditorProps } from "./types.js";
 
-type QrEditorProps = EditorProps & { active: boolean };
+type QrEditorProps = EditorProps & {
+  active: boolean;
+  saveTarget: HTMLDivElement | null;
+};
 function useDirty(dirty: boolean, onDirtyChange: EditorProps["onDirtyChange"]) {
   useEffect(() => {
     onDirtyChange(dirty);
@@ -25,6 +28,7 @@ export function MenuQrEditor({
   notify,
   onDirtyChange,
   active,
+  saveTarget,
   published,
   onGoMenu,
 }: QrEditorProps & { published: boolean; onGoMenu: () => void }) {
@@ -51,6 +55,8 @@ export function MenuQrEditor({
       )}
       <QrCardEditor
         active={active}
+        saveTarget={saveTarget}
+        guestMenuUrl={published ? `/m/${menu.id}` : undefined}
         design={design}
         onChange={setDesign}
         generate={generate}
@@ -72,6 +78,7 @@ export function WifiQrEditor({
   notify,
   onDirtyChange,
   active,
+  saveTarget,
 }: QrEditorProps) {
   const [initialDesign] = useState<QrDesign>(() => ({
     ...menu.qr,
@@ -96,6 +103,7 @@ export function WifiQrEditor({
   return (
     <QrCardEditor
       active={active}
+      saveTarget={saveTarget}
       design={design}
       onChange={setDesign}
       generate={generate}
@@ -151,6 +159,7 @@ export function SocialQrEditor({
   notify,
   onDirtyChange,
   active,
+  saveTarget,
 }: QrEditorProps) {
   const [initialConfig] = useState<SocialQr>(() => ({
     platform: "instagram",
@@ -183,6 +192,7 @@ export function SocialQrEditor({
   return (
     <QrCardEditor
       active={active}
+      saveTarget={saveTarget}
       design={config.design}
       onChange={(design) => setConfig({ ...config, design })}
       generate={generate}

@@ -1,5 +1,13 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { Check, Download, LoaderCircle, Printer, ScanLine } from "lucide-react";
+import { useEffect, useId, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import {
+  Check,
+  Download,
+  ExternalLink,
+  LoaderCircle,
+  Printer,
+  ScanLine,
+} from "lucide-react";
 import type { QrDesign } from "../../shared/menu.js";
 import { qrTemplates } from "../../shared/qr-templates.js";
 import { downloadQrCard } from "../qr.js";
@@ -8,6 +16,8 @@ import type { Notify, SaveResult } from "./types.js";
 
 export default function QrCardEditor({
   active,
+  saveTarget,
+  guestMenuUrl,
   design,
   onChange,
   generate,
@@ -23,6 +33,8 @@ export default function QrCardEditor({
   children,
 }: {
   active: boolean;
+  saveTarget: HTMLDivElement | null;
+  guestMenuUrl?: string;
   design: QrDesign;
   onChange: (design: QrDesign) => void;
   generate: (design: QrDesign) => Promise<string>;
@@ -37,6 +49,7 @@ export default function QrCardEditor({
   notify: Notify;
   children?: ReactNode;
 }) {
+  const formId = useId();
   const [previews, setPreviews] = useState<
     Partial<Record<QrDesign["template"], string>>
   >({});
@@ -123,7 +136,26 @@ export default function QrCardEditor({
   }
   return (
     <div className="ws-qr-layout">
+      {active &&
+        saveTarget &&
+        createPortal(
+          <button
+            type="submit"
+            form={formId}
+            className="button primary"
+            disabled={!dirty || saving || exporting}
+          >
+            {saving ? (
+              <LoaderCircle size={17} className="spin" />
+            ) : (
+              <Check size={17} />
+            )}
+            Save Changes
+          </button>,
+          saveTarget,
+        )}
       <form
+        id={formId}
         className="ws-panel ws-qr-controls"
         onSubmit={async (event) => {
           event.preventDefault();
@@ -222,17 +254,6 @@ export default function QrCardEditor({
               {saveError}
             </p>
           )}
-          <button
-            className="button primary ws-save-design"
-            disabled={!dirty || saving}
-          >
-            {saving ? (
-              <LoaderCircle size={17} className="spin" />
-            ) : (
-              <Check size={17} />
-            )}
-            Save Changes
-          </button>
         </fieldset>
       </form>
       <section className="ws-qr-preview" aria-label={`${label} Print Preview`}>
@@ -304,6 +325,17 @@ export default function QrCardEditor({
             <Printer size={17} />
             Print
           </button>
+          {guestMenuUrl && (
+            <a
+              href={guestMenuUrl}
+              className="button secondary"
+              target="_blank"
+              rel="noreferrer"
+            >
+              <ExternalLink size={16} />
+              Open Guest Menu
+            </a>
+          )}
         </div>
         <p className="ws-field-hint">
           PNG: high-resolution image. SVG: scalable vector artwork.

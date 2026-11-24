@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useId, useRef, useState, lazy, Suspense } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -9,17 +9,11 @@ import {
   Layers3,
   LoaderCircle,
   MoveHorizontal,
-  QrCode,
   RotateCcw,
-  Share2,
   ShoppingBag,
-  Wifi,
 } from "lucide-react";
 import type { Menu } from "../../shared/menu.js";
-import {
-  makeTableDisplayArtwork,
-  type DisplayFaceKind,
-} from "./table-display-artwork.js";
+import { makeTableDisplayArtwork } from "./table-display-artwork.js";
 import { Dialog, Field } from "../ui/common.js";
 import "./table-displays.css";
 
@@ -29,9 +23,11 @@ const displays = [
     label: "One-Sided",
     title: "A Clear First Impression.",
     description:
-      "Your menu QR on one printed face. A simple display for tables and counters.",
+      "Your menu in a clear, slanted acrylic holder. A low-profile stand with a folded acrylic foot.",
     detail: "Menu",
-    shape: "Single-Face Display",
+    shape: "Slanted Acrylic Display",
+    material: "Clear Acrylic",
+    specification: "5 × 7 in Insert",
     faces: ["menu"],
   },
   {
@@ -39,9 +35,11 @@ const displays = [
     label: "Two-Sided",
     title: "Both Sides of the Table.",
     description:
-      "Your menu on one side, guest Wi-Fi on the other. Two useful QRs in one table display.",
+      "Clear acrylic in a slotted beech wood base. Your menu on the front and guest Wi-Fi on the back.",
     detail: "Menu + Wi-Fi",
-    shape: "Two-Sided Table Tent",
+    shape: "Acrylic Display with Wood Base",
+    material: "Acrylic + Beech Wood",
+    specification: "5 × 7 in Inserts",
     faces: ["menu", "wifi"],
   },
   {
@@ -49,14 +47,16 @@ const displays = [
     label: "Three-Sided",
     title: "More Ways to Connect.",
     description:
-      "Your menu, guest Wi-Fi and social page, each on its own side. Everything customers need in one display.",
+      "Three clear acrylic pockets on a hand-turn swivel base. Menu, Wi-Fi and social QRs, each on its own side.",
     detail: "Menu + Wi-Fi + Social Media",
-    shape: "Three-Sided Table Display",
+    shape: "Three-Sided Swivel Display",
+    material: "Clear Acrylic · Black Base",
+    specification: "Hand-Turn 360° Swivel",
     faces: ["menu", "wifi", "social"],
   },
 ] as const;
 
-const faceIcons = { menu: QrCode, wifi: Wifi, social: Share2 };
+const ProductModel = lazy(() => import("./TableDisplayModel.js"));
 
 export default function TableDisplays({
   menu,
@@ -161,7 +161,6 @@ export default function TableDisplays({
                 <Layers3 size={14} aria-hidden="true" />
                 3D Preview
               </span>
-              <div className="td-ground" aria-hidden="true" />
               {artwork ? (
                 <div
                   className="td-interaction"
@@ -198,51 +197,19 @@ export default function TableDisplays({
                     drag.current = null;
                   }}
                 >
-                  <div
-                    className={`td-model td-model--${display.id}`}
-                    style={
-                      { "--td-rotation": `${rotation}deg` } as CSSProperties
+                  <Suspense
+                    fallback={
+                      <span className="td-model-status" role="status">
+                        Loading 3D Model…
+                      </span>
                     }
-                    aria-hidden="true"
                   >
-                    {display.faces.map((kind: DisplayFaceKind, index) => {
-                      const face = artwork[kind];
-                      const FaceIcon = faceIcons[kind];
-                      return (
-                        <div
-                          key={`${display.id}-${index}`}
-                          className={`td-face td-face--${index}`}
-                        >
-                          <div className="td-face-back" />
-                          <div className="td-face-print">
-                            {face.svg ? (
-                              <img
-                                src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(face.svg)}`}
-                                alt=""
-                                draggable={false}
-                                width={400}
-                                height={560}
-                              />
-                            ) : (
-                              <div className="td-face-placeholder">
-                                <strong>{menu.restaurant.name}</strong>
-                                <FaceIcon size={36} />
-                                <b>{face.label}</b>
-                                <span>{face.unavailable}</span>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                    {display.id === "single" && (
-                      <>
-                        <div className="td-support" />
-                        <div className="td-base" />
-                      </>
-                    )}
-                    {display.id === "triple" && <div className="td-top" />}
-                  </div>
+                    <ProductModel
+                      variant={display.id}
+                      artwork={artwork}
+                      rotation={rotation}
+                    />
+                  </Suspense>
                 </div>
               ) : (
                 <div className="td-loading" role="status">
@@ -285,7 +252,7 @@ export default function TableDisplays({
             </div>
             <div className="td-model-caption">
               <strong>{display.shape}</strong>
-              <span>{display.detail} · Illustrative Model</span>
+              <span>{display.detail}</span>
             </div>
           </div>
         </section>
@@ -379,6 +346,10 @@ export default function TableDisplays({
               <span className="td-eyebrow">MADE FOR YOUR TABLES</span>
               <h3>{display.title}</h3>
               <p className="td-description">{display.description}</p>
+              <div className="td-product-specs">
+                <span>{display.material}</span>
+                <span>{display.specification}</span>
+              </div>
               <ul className="td-benefits">
                 <li>
                   <Check size={17} aria-hidden="true" />

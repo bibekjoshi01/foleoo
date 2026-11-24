@@ -337,7 +337,7 @@ export default function GuestMenu({
             <footer className="gm-footer">
               <p>Questions about ingredients? Ask a member of staff.</p>
               <span>
-                Menu by <strong>folio.</strong>
+                Menu by <strong>Foleoo.</strong>
               </span>
               {preview && (
                 <span className="gm-preview-note">

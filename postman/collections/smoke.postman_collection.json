@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "Folio local production smoke",
+    "name": "Foleoo local production smoke",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "description": "Read-only smoke checks. Point at an isolated local compiled server and supply a published menuId. Integration tests exercise authenticated writes separately."
   },

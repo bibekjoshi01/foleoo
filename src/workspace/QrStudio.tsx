@@ -59,7 +59,7 @@ export default function QrStudio({
     try {
       const content = await makePrintSvg(menu, design);
       if (format === "svg")
-        download(content, `folio-${menu.id}.svg`, "image/svg+xml");
+        download(content, `foleoo-${menu.id}.svg`, "image/svg+xml");
       else {
         const objectUrl = URL.createObjectURL(
           new Blob([content], { type: "image/svg+xml" }),
@@ -79,7 +79,7 @@ export default function QrStudio({
           context.drawImage(image, 0, 0, 1600, 2240);
           const link = document.createElement("a");
           link.href = canvas.toDataURL("image/png");
-          link.download = `folio-${menu.id}.png`;
+          link.download = `foleoo-${menu.id}.png`;
           link.click();
         } finally {
           URL.revokeObjectURL(objectUrl);

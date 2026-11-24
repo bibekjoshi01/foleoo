@@ -9,7 +9,7 @@ const directory = path.resolve(process.env.BACKUP_DIR || "backups");
 fs.mkdirSync(directory, { recursive: true, mode: 0o700 });
 const filename = path.join(
   directory,
-  `folio-${new Date().toISOString().replace(/[:.]/g, "-")}.dump`,
+  `foleoo-${new Date().toISOString().replace(/[:.]/g, "-")}.dump`,
 );
 const env = {
   ...process.env,

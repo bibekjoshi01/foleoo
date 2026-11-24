@@ -123,7 +123,7 @@ export default function Workspace() {
     return () => clearTimeout(timer);
   }, [toast]);
   useEffect(() => {
-    document.title = `${pages.find((item) => item.id === page)!.label} — ${venue.name} | Folio`;
+    document.title = `${pages.find((item) => item.id === page)!.label} — ${venue.name} | Foleoo`;
   }, [page, venue.name]);
   function navigate(next: Page) {
     if (
@@ -351,7 +351,7 @@ export default function Workspace() {
                     onClick={() =>
                       download(
                         JSON.stringify(menu, null, 2),
-                        "folio-draft.json",
+                        "foleoo-draft.json",
                         "application/json",
                       )
                     }

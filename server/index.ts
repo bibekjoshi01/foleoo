@@ -41,7 +41,7 @@ if (config.production) {
 }
 app.use(handleError);
 const server = app.listen(config.PORT, config.HOST, () =>
-  logger.info({ port: config.PORT }, "Folio ready"),
+  logger.info({ port: config.PORT }, "Foleoo ready"),
 );
 server.requestTimeout = 30000;
 server.headersTimeout = 15000;

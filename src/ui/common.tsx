@@ -9,7 +9,7 @@ export function Brand({ small = false }: { small?: boolean }) {
         <i />
         <i />
       </span>
-      folio<span className="folio-period">.</span>
+      Foleoo<span className="folio-period">.</span>
     </span>
   );
 }

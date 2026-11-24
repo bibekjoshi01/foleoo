@@ -46,7 +46,7 @@ function VenueOnboarding({
     <main className="onboarding">
       <div className="onboarding-top">
         <span className="auth-logo">
-          folio<span>.</span>
+          Foleoo<span>.</span>
         </span>
         <button className="text-button" onClick={() => void logout()}>
           <LogOut size={15} />

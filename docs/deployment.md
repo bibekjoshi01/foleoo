@@ -41,14 +41,14 @@ With the bundled stack, an alternative consistent backup is:
 ```sh
 mkdir -p backups
 umask 077
-docker compose exec -T postgres pg_dump -U folio -d folio -Fc --no-owner --no-acl > backups/folio.dump
+docker compose exec -T postgres pg_dump -U folio -d folio -Fc --no-owner --no-acl > backups/foleoo.dump
 ```
 
 Schedule encrypted offsite backups in your deployment provider, define retention and recovery objectives, and restore to an isolated database regularly. Do not treat a successful backup command as evidence that restore works.
 
 ## Restore
 
-Stop the application or switch maintenance traffic off. Create a new empty database, then restore with `pg_restore --no-owner --no-acl --dbname=RESTORE_DATABASE backups/folio.dump` using PostgreSQL client environment variables for credentials. Point the app at the restored database and run migrations/readiness checks before restoring traffic. Keep the same `PUBLIC_URL` and venue IDs. Revoke sessions after disaster recovery with `DELETE FROM sessions; DELETE FROM auth_flows;` in the restored database.
+Stop the application or switch maintenance traffic off. Create a new empty database, then restore with `pg_restore --no-owner --no-acl --dbname=RESTORE_DATABASE backups/foleoo.dump` using PostgreSQL client environment variables for credentials. Point the app at the restored database and run migrations/readiness checks before restoring traffic. Keep the same `PUBLIC_URL` and venue IDs. Revoke sessions after disaster recovery with `DELETE FROM sessions; DELETE FROM auth_flows;` in the restored database.
 
 ## Legacy JSON import
 

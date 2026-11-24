@@ -6,7 +6,7 @@ export default function Login() {
   const failed = new URLSearchParams(window.location.search).has("error");
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = "Sign In to Folio";
+    document.title = "Sign In to Foleoo";
     return () => {
       document.title = previousTitle;
     };
@@ -29,13 +29,13 @@ export default function Login() {
           />
         </picture>
 
-        <a className="login-brand" href="/" aria-label="Folio Home">
+        <a className="login-brand" href="/" aria-label="Foleoo Home">
           <span className="login-brand-symbol" aria-hidden="true">
             <span />
             <span />
             <span />
           </span>
-          folio<span className="login-brand-period">.</span>
+          Foleoo<span className="login-brand-period">.</span>
         </a>
 
         <div className="login-product-copy">
@@ -62,7 +62,7 @@ export default function Login() {
             <Store size={25} strokeWidth={1.6} />
           </div>
           <span className="login-eyebrow">OWNER WORKSPACE</span>
-          <h2 id="login-title">Sign In to Folio</h2>
+          <h2 id="login-title">Sign In to Foleoo</h2>
           <p className="login-description">
             Create or manage your venue’s digital menu.
           </p>
@@ -100,7 +100,7 @@ export default function Login() {
               <ChevronDown size={15} aria-hidden="true" />
             </summary>
             <p>
-              Folio requests your basic Google profile and email address to
+              Foleoo requests your basic Google profile and email address to
               create your account. This does not grant access to Gmail or Google
               Drive.
             </p>

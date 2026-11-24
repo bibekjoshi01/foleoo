@@ -1,4 +1,4 @@
-# Folio
+# Foleoo
 
 A TypeScript QR-menu application for restaurants, cafés, and small hotels. React frontend, Express server, PostgreSQL storage, and Google-only sign-in. Guest menus are public; owner workspaces are authenticated and isolated by venue.
 

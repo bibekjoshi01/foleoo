@@ -30,4 +30,4 @@ jobs:
       - run: npm run check
       - run: npm audit --omit=dev --audit-level=high
       - name: Check production image
-        run: docker build -t folio:ci .
+        run: docker build -t foleoo:ci .

@@ -1,0 +1,550 @@
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import {
+  Check,
+  CheckCircle2,
+  CircleHelp,
+  ExternalLink,
+  Eye,
+  FileText,
+  Info,
+  LayoutList,
+  LoaderCircle,
+  Menu as MenuIcon,
+  QrCode,
+  Settings2,
+  X,
+} from "lucide-react";
+import { AccountControls, useOwner, VenuePicker } from "../auth.js";
+import { Brand, Dialog } from "../ui/common.js";
+import GuestMenu from "../guest/GuestMenu.js";
+import { download } from "../qr.js";
+import { guestContent } from "../menu-utils.js";
+import MenuEditor from "./MenuEditor.js";
+import QrStudio from "./QrStudio.js";
+import VenueSettings from "./VenueSettings.js";
+import { useMenu } from "./useMenu.js";
+import type { Notify, SaveMenu } from "./types.js";
+import "./workspace.css";
+
+type Page = "menu" | "qr" | "settings";
+const pages = [
+  { id: "menu", label: "Menu", icon: LayoutList },
+  { id: "qr", label: "QR code", icon: QrCode },
+  { id: "settings", label: "Venue details", icon: Settings2 },
+] as const;
+function Drawer({
+  children,
+  onClose,
+}: {
+  children: ReactNode;
+  onClose: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current!;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      className="ws-drawer"
+      aria-label="Workspace navigation"
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div className="ws-drawer-content">{children}</div>
+    </dialog>
+  );
+}
+export default function Workspace() {
+  const { venue, markDirty, refresh } = useOwner();
+  const model = useMenu(venue.id);
+  const save: SaveMenu = useCallback(
+    async (next) => {
+      const result = await model.save(next);
+      if (result.ok && next.restaurant.name !== venue.name) {
+        void refresh().catch(() => {});
+      }
+      return result;
+    },
+    [model.save, venue.name, refresh],
+  );
+  const [page, setPage] = useState<Page>(() => {
+    const value = new URLSearchParams(window.location.search).get("view");
+    return value === "qr" || value === "settings" ? value : "menu";
+  });
+  const [formDirty, setFormDirty] = useState(false);
+  const [navOpen, setNavOpen] = useState(false);
+  const [preview, setPreview] = useState(false);
+  const [previewSize, setPreviewSize] = useState<"phone" | "desktop">("phone");
+  const [help, setHelp] = useState(false);
+  const [toast, setToast] = useState<{
+    message: string;
+    kind: "success" | "error";
+  } | null>(null);
+  const onDirtyChange = useCallback(
+    (value: boolean) => setFormDirty(value),
+    [],
+  );
+  const notify: Notify = useCallback(
+    (message, kind = "success") => setToast({ message, kind }),
+    [],
+  );
+  useEffect(() => {
+    markDirty(model.unsaved || formDirty);
+    return () => markDirty(false);
+  }, [model.unsaved, formDirty, markDirty]);
+  useEffect(() => {
+    const guard = (event: BeforeUnloadEvent) => {
+      if (model.unsaved || formDirty) {
+        event.preventDefault();
+      }
+    };
+    window.addEventListener("beforeunload", guard);
+    return () => window.removeEventListener("beforeunload", guard);
+  }, [model.unsaved, formDirty]);
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 5000);
+    return () => clearTimeout(timer);
+  }, [toast]);
+  useEffect(() => {
+    document.title = `${pages.find((item) => item.id === page)!.label} — ${venue.name} | Folio`;
+  }, [page, venue.name]);
+  function navigate(next: Page) {
+    if (
+      next !== page &&
+      formDirty &&
+      !window.confirm("Discard unsaved changes on this page?")
+    )
+      return;
+    setPage(next);
+    setNavOpen(false);
+    if (next !== page) setFormDirty(false);
+    const url = new URL(window.location.href);
+    if (next === "menu") url.searchParams.delete("view");
+    else url.searchParams.set("view", next);
+    window.history.replaceState(null, "", url);
+    window.scrollTo({ top: 0 });
+  }
+  const sidebar = (drawer = false) => (
+    <>
+      <div className="ws-logo-row">
+        <Brand />
+        {drawer && (
+          <button
+            className="icon-button"
+            aria-label="Close navigation"
+            onClick={() => setNavOpen(false)}
+          >
+            <X size={21} />
+          </button>
+        )}
+      </div>
+      <VenuePicker />
+      <nav className="ws-navigation" aria-label="Workspace pages">
+        {pages.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            aria-current={page === item.id ? "page" : undefined}
+            className={page === item.id ? "is-active" : ""}
+            onClick={() => navigate(item.id)}
+          >
+            <item.icon size={20} strokeWidth={1.7} />
+            {item.label}
+          </button>
+        ))}
+      </nav>
+      <div className="ws-sidebar-bottom">
+        {model.state?.published && (
+          <a
+            href={`/m/${venue.id}`}
+            target="_blank"
+            rel="noreferrer"
+            className="ws-guest-link"
+          >
+            <ExternalLink size={17} />
+            Open guest menu
+          </a>
+        )}
+        <button
+          type="button"
+          className="ws-help-link"
+          onClick={() => {
+            setHelp(true);
+            setNavOpen(false);
+          }}
+        >
+          <CircleHelp size={18} />
+          How publishing works
+        </button>
+        <AccountControls />
+      </div>
+    </>
+  );
+  if (model.loading || !model.state)
+    return (
+      <div className="loading-page">
+        {model.loadError ? (
+          <>
+            <Info size={27} />
+            <h1>Unable to load workspace</h1>
+            <p role="alert">{model.loadError}</p>
+            <button
+              className="button primary"
+              onClick={() => window.location.reload()}
+            >
+              Try again
+            </button>
+          </>
+        ) : (
+          <>
+            <LoaderCircle size={26} className="spin" />
+            <p>Loading workspace…</p>
+          </>
+        )}
+      </div>
+    );
+  const state = model.state;
+  const menu = state.draft;
+  const changed =
+    !state.published || guestContent(menu) !== guestContent(state.published);
+  const available = menu.items.filter((item) => item.available).length;
+  const canPublish =
+    changed &&
+    Boolean(state.published || available > 0) &&
+    !model.saving &&
+    !model.publishing &&
+    !model.saveError &&
+    !model.conflict &&
+    !formDirty;
+  const publishedTime = state.publishedAt
+    ? new Intl.DateTimeFormat(undefined, {
+        day: "numeric",
+        month: "short",
+        hour: "numeric",
+        minute: "2-digit",
+      }).format(new Date(state.publishedAt))
+    : "";
+  return (
+    <div className="owner-app">
+      <aside className="ws-sidebar">{sidebar()}</aside>
+      {navOpen && (
+        <Drawer onClose={() => setNavOpen(false)}>{sidebar(true)}</Drawer>
+      )}
+      <div className="ws-workspace">
+        <header className="ws-topbar">
+          <div className="ws-topbar-location">
+            <button
+              className="icon-button ws-menu-toggle"
+              aria-label="Open navigation"
+              aria-expanded={navOpen}
+              onClick={() => setNavOpen(true)}
+            >
+              <MenuIcon size={22} />
+            </button>
+            <span>{venue.name}</span>
+            <i />
+            <strong>{pages.find((item) => item.id === page)!.label}</strong>
+          </div>
+          <div className="ws-topbar-actions">
+            <span
+              className={`ws-save-state${model.saveError ? " is-error" : ""}`}
+              role="status"
+            >
+              {model.saving ? (
+                <LoaderCircle size={16} className="spin" />
+              ) : model.saveError || formDirty ? (
+                <Info size={16} />
+              ) : (
+                <Check size={16} />
+              )}
+              <span>
+                {model.saving
+                  ? "Saving draft…"
+                  : model.saveError
+                    ? "Save failed"
+                    : formDirty
+                      ? "Unsaved changes"
+                      : "Draft saved"}
+              </span>
+            </span>
+            <button
+              type="button"
+              className="button secondary ws-preview-button"
+              disabled={formDirty || model.saving || Boolean(model.saveError)}
+              title={
+                formDirty
+                  ? "Save changes before previewing."
+                  : "Preview saved draft"
+              }
+              onClick={() => setPreview(true)}
+            >
+              <Eye size={18} />
+              <span>Preview draft</span>
+            </button>
+            <button
+              type="button"
+              className="button primary ws-publish-button"
+              disabled={!canPublish}
+              title={
+                !state.published && !available
+                  ? "Add at least one available item before publishing."
+                  : formDirty
+                    ? "Save changes on this page before publishing."
+                    : undefined
+              }
+              onClick={async () => {
+                const result = await model.publish();
+                notify(
+                  result.ok
+                    ? "Menu published. Customers now see these changes."
+                    : result.message,
+                  result.ok ? "success" : "error",
+                );
+              }}
+            >
+              {model.publishing ? (
+                <LoaderCircle size={17} className="spin" />
+              ) : null}
+              <span>
+                {model.publishing
+                  ? "Publishing…"
+                  : state.published
+                    ? "Publish changes"
+                    : "Publish menu"}
+              </span>
+            </button>
+          </div>
+        </header>
+        <div className="ws-content-layout">
+          <main className="ws-main-content">
+            {(model.saveError || model.conflict) && (
+              <div className="ws-notice ws-notice--error" role="alert">
+                <Info size={20} />
+                <div>
+                  <strong>
+                    {model.conflict
+                      ? "A newer menu exists"
+                      : "Your changes have not been saved"}
+                  </strong>
+                  <p>{model.saveError}</p>
+                </div>
+                <div className="ws-notice-actions">
+                  <button
+                    className="button secondary"
+                    onClick={() =>
+                      download(
+                        JSON.stringify(menu, null, 2),
+                        "folio-draft.json",
+                        "application/json",
+                      )
+                    }
+                  >
+                    Download draft
+                  </button>
+                  {model.conflict ? (
+                    <button
+                      className="button primary"
+                      onClick={() => window.location.reload()}
+                    >
+                      Reload latest
+                    </button>
+                  ) : (
+                    <button
+                      className="button primary"
+                      onClick={async () => {
+                        const result = await model.save(menu);
+                        if (result.ok) notify("Draft saved.");
+                      }}
+                    >
+                      Retry save
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+            <section
+              className={`ws-publication${!state.published ? " is-draft" : changed ? " has-changes" : " is-published"}`}
+              aria-label="Publication status"
+            >
+              {!state.published ? (
+                <FileText size={19} />
+              ) : changed ? (
+                <Info size={19} />
+              ) : (
+                <CheckCircle2 size={19} />
+              )}
+              <div>
+                <strong>
+                  {!state.published
+                    ? "Not published"
+                    : changed
+                      ? "Unpublished changes"
+                      : "Published"}
+                </strong>
+                <span>
+                  {!state.published
+                    ? "Customers can view your menu after you publish."
+                    : changed
+                      ? "Customers still see the last published menu."
+                      : `Updated ${publishedTime}`}
+                </span>
+              </div>
+              {state.published && (
+                <a
+                  href={`/m/${menu.id}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="Open published guest menu"
+                >
+                  <ExternalLink size={17} />
+                </a>
+              )}
+            </section>
+            <fieldset className="ws-page-controls" disabled={model.publishing}>
+              <legend className="sr-only">Workspace controls</legend>
+              {page === "menu" ? (
+                <MenuEditor
+                  menu={menu}
+                  save={save}
+                  notify={notify}
+                  onDirtyChange={onDirtyChange}
+                />
+              ) : page === "qr" ? (
+                <QrStudio
+                  menu={menu}
+                  save={save}
+                  notify={notify}
+                  onDirtyChange={onDirtyChange}
+                  published={Boolean(state.published)}
+                  onGoMenu={() => navigate("menu")}
+                />
+              ) : (
+                <VenueSettings
+                  menu={menu}
+                  save={save}
+                  notify={notify}
+                  onDirtyChange={onDirtyChange}
+                />
+              )}
+            </fieldset>
+          </main>
+          {page === "menu" && (
+            <aside className="ws-draft-aside">
+              <div>
+                <h2>Draft preview</h2>
+                <button
+                  className="icon-button"
+                  aria-label="Expand draft preview"
+                  onClick={() => setPreview(true)}
+                >
+                  <Eye size={18} />
+                </button>
+              </div>
+              <p>Your saved draft, as customers will see it.</p>
+              <div className="ws-mini-preview">
+                <GuestMenu menu={menu} preview />
+              </div>
+            </aside>
+          )}
+        </div>
+      </div>
+      {toast && (
+        <div
+          className={`ws-toast${toast.kind === "error" ? " is-error" : ""}`}
+          role={toast.kind === "error" ? "alert" : "status"}
+        >
+          {toast.kind === "error" ? (
+            <Info size={19} />
+          ) : (
+            <CheckCircle2 size={19} />
+          )}
+          <span>{toast.message}</span>
+          <button
+            type="button"
+            aria-label="Dismiss notification"
+            onClick={() => setToast(null)}
+          >
+            <X size={17} />
+          </button>
+        </div>
+      )}
+      {preview && (
+        <Dialog
+          title="Draft preview"
+          description="Customers see this version after you publish."
+          onClose={() => setPreview(false)}
+          wide={previewSize === "desktop"}
+        >
+          <div className="ws-preview-controls">
+            <div className="ws-segmented">
+              <button
+                type="button"
+                className={previewSize === "phone" ? "is-active" : ""}
+                aria-pressed={previewSize === "phone"}
+                onClick={() => setPreviewSize("phone")}
+              >
+                Phone
+              </button>
+              <button
+                type="button"
+                className={`ws-desktop-preview-button${previewSize === "desktop" ? " is-active" : ""}`}
+                aria-pressed={previewSize === "desktop"}
+                onClick={() => setPreviewSize("desktop")}
+              >
+                Laptop
+              </button>
+            </div>
+            <span>Saved draft</span>
+          </div>
+          <div
+            className={`ws-full-preview${previewSize === "desktop" ? " is-desktop" : ""}`}
+          >
+            <GuestMenu menu={menu} preview />
+          </div>
+        </Dialog>
+      )}
+      {help && (
+        <Dialog title="How publishing works" onClose={() => setHelp(false)}>
+          <ol className="ws-help-steps">
+            <li>
+              <strong>Edit your draft</strong>
+              <p>
+                Item, availability, and venue changes are saved to your
+                workspace.
+              </p>
+            </li>
+            <li>
+              <strong>Preview your menu</strong>
+              <p>Check the saved draft on phone and laptop layouts.</p>
+            </li>
+            <li>
+              <strong>Publish changes</strong>
+              <p>
+                Your existing QR opens the updated menu. You do not need to
+                reprint it.
+              </p>
+            </li>
+          </ol>
+          <button className="button primary" onClick={() => setHelp(false)}>
+            Close
+          </button>
+        </Dialog>
+      )}
+    </div>
+  );
+}

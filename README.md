@@ -32,6 +32,8 @@ Only `openid`, `email`, and `profile` scopes are requested. No Gmail, Drive, or 
 - Google sign-in, session rotation, sign-out, automatic session expiry, and first-venue onboarding.
 - Multiple private venues per owner, immutable public menu IDs, tenant-scoped authorization on every owner endpoint.
 - Menu categories, dishes, prices, availability, photo uploads, draft preview, and atomic publication.
+- Responsive guest menus with category filters, accent-insensitive search, visible prices, optional venue information, and graceful missing-photo handling. The same menu component powers phone and laptop draft previews.
+- Clear saved/published status, unsaved-form protection, and mobile workspace navigation. First publication requires an available dish; published menus can subsequently hide every sold-out dish.
 - Three QR card templates, five high-contrast colours, custom text, SVG/PNG exports, and print layout.
 - Server-managed permanent QR origin. Clients cannot change the domain or venue ID.
 - Re-encoded, metadata-stripped WebP photos in PostgreSQL; draft photos are owner-only until referenced in a published menu.
@@ -52,6 +54,8 @@ npm run check
 ```
 
 The integration suite creates and drops a uniquely named schema in that database; the test role needs CREATE permission there. It exercises the real Express app and PostgreSQL. Google's boundary is substituted in integration tests, so no real Google account or external Google calls are used by the suite. Live Google login requires your configured OAuth client.
+
+The guest and workspace redesign was also checked in Chrome at a laptop viewport and emulated iPhone SE (375 × 667) and iPhone 16 (393 × 852) sizes. Manual checks covered item creation/editing, category ordering, venue renaming, draft privacy, publication, search recovery, QR PNG export, long text, light accent colours, missing photos, and unpublished guest links. Physical-device camera scanning and Safari still need verification before release.
 
 `npm run check` runs strict type checking, tests, production builds, and formatting checks. CI additionally audits production dependencies and builds the Docker image. Tests do not silently skip when PostgreSQL is missing.
 

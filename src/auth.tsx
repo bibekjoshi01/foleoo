@@ -75,15 +75,9 @@ function VenueOnboarding({
         <span className="auth-icon">
           <Coffee size={27} />
         </span>
-        <div className="eyebrow">
-          HELLO, {session.user.name.split(" ")[0]?.toUpperCase()}
-        </div>
-        <h1>Tell us about your place.</h1>
-        <p>
-          We’ll give it a menu and a permanent QR link.
-          <br />
-          You bring the good food.
-        </p>
+        <div className="eyebrow">VENUE SETUP</div>
+        <h1>Create a venue</h1>
+        <p>Add your business name and menu currency.</p>
         <label className="field">
           Venue name
           <input
@@ -125,7 +119,7 @@ function VenueOnboarding({
           ) : (
             <Plus size={17} />
           )}
-          Create my venue
+          Create venue
         </button>
         {onCancel && (
           <button

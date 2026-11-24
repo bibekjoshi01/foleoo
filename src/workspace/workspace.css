@@ -1062,17 +1062,176 @@
   color: #3c6031;
   box-shadow: 0 1px 3px #223a190d;
 }
-.ws-full-preview {
-  max-width: 393px;
+.ws-device {
+  position: relative;
+  min-width: 0;
   margin: auto;
-  border: 1px solid #dce6d2;
-  border-radius: 9px;
-  overflow: auto;
-  max-height: 68dvh;
-  overscroll-behavior: contain;
 }
-.ws-full-preview.is-desktop {
-  max-width: none;
+.ws-device-shell {
+  height: 100%;
+  background: #141715;
+}
+.ws-device-display {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #fbfcfa;
+  isolation: isolate;
+}
+.ws-device-top,
+.ws-device-home {
+  flex-shrink: 0;
+  position: relative;
+}
+.ws-device-screen {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  background: #fbfcfa;
+}
+.ws-device-screen::-webkit-scrollbar {
+  display: none;
+}
+.ws-device-screen:focus-visible {
+  outline: 2px solid #829a74;
+  outline-offset: -2px;
+}
+.ws-device--phone {
+  --device-height: min(68dvh, 780px);
+  width: min(100%, calc(var(--device-height) * 0.49));
+  max-width: 411px;
+  height: var(--device-height);
+  padding: 2px;
+  border: 1px solid #7b847d;
+  border-radius: 46px;
+  background: linear-gradient(
+    135deg,
+    #aab1ab,
+    #4e5650 28%,
+    #a1a9a2 65%,
+    #555e57
+  );
+  box-shadow:
+    0 18px 38px #1d30251c,
+    0 2px 5px #1d30251f;
+}
+.ws-device--phone::before,
+.ws-device--phone::after {
+  content: "";
+  position: absolute;
+  width: 3px;
+  background: #747e76;
+  border-radius: 2px;
+}
+.ws-device--phone::before {
+  left: -4px;
+  top: 100px;
+  height: 32px;
+  box-shadow: 0 43px #747e76;
+}
+.ws-device--phone::after {
+  right: -4px;
+  top: 126px;
+  height: 57px;
+}
+.ws-device--phone .ws-device-shell {
+  padding: 7px;
+  border-radius: 43px;
+}
+.ws-device--phone .ws-device-display {
+  border-radius: 36px;
+}
+.ws-device--phone .ws-device-top {
+  height: 33px;
+  background: var(--device-accent);
+}
+.ws-device--phone .ws-device-top > span {
+  position: absolute;
+  width: 85px;
+  height: 22px;
+  border-radius: 20px;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #101211;
+  box-shadow: inset 0 0 0 1px #202722;
+}
+.ws-device--phone .ws-device-top > span::after {
+  content: "";
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  right: 10px;
+  top: 7px;
+  border-radius: 50%;
+  background: #17252b;
+  box-shadow: inset 0 0 0 2px #1e3036;
+}
+.ws-device--phone .ws-device-home {
+  height: 20px;
+  background: #fbfcfa;
+}
+.ws-device-home > span {
+  display: block;
+  height: 4px;
+  width: 100px;
+  margin: 9px auto 0;
+  border-radius: 5px;
+  background: #26352d;
+}
+.ws-device--laptop {
+  width: calc(100% - 24px);
+  padding-bottom: 18px;
+  margin-bottom: 10px;
+}
+.ws-device--laptop .ws-device-shell {
+  height: min(59dvh, 680px);
+  padding: 5px 9px 12px;
+  border: 2px solid #87918a;
+  border-radius: 18px 18px 5px 5px;
+  box-shadow: 0 15px 35px #1d30251a;
+}
+.ws-device--laptop .ws-device-display {
+  border-radius: 9px 9px 1px 1px;
+}
+.ws-device--laptop .ws-device-top {
+  height: 12px;
+  background: #141715;
+}
+.ws-device--laptop .ws-device-top > span {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  top: 1px;
+  left: 50%;
+  border-radius: 50%;
+  background: #283c40;
+}
+.ws-device--laptop .ws-device-home {
+  display: none;
+}
+.ws-device-base {
+  position: absolute;
+  left: -12px;
+  right: -12px;
+  bottom: 1px;
+  height: 18px;
+  border: 1px solid #a3ada6;
+  border-radius: 2px 2px 50% 50% / 2px 2px 12px 12px;
+  background: linear-gradient(#e2e6e3, #bbc3bd 65%, #959f97);
+  box-shadow: 0 9px 15px #1d302516;
+}
+.ws-device-base::before {
+  content: "";
+  display: block;
+  width: 15%;
+  height: 5px;
+  margin: -1px auto 0;
+  border-radius: 0 0 5px 5px;
+  background: #a6b0a9;
 }
 .ws-help-steps {
   list-style: none;
@@ -1206,37 +1365,8 @@
     color: #6e875d;
     margin: 2px 0 17px;
   }
-  .ws-phone-frame {
-    position: relative;
-    height: clamp(360px, calc(100svh - 235px), 690px);
-    padding: 23px 7px 9px;
-    border: 1px solid #cdd9c7;
-    border-radius: 33px;
-    background: #fff;
-    box-shadow:
-      0 15px 35px #263b2310,
-      0 2px 5px #263b2309;
-  }
-  .ws-phone-frame::before {
-    content: "";
-    position: absolute;
-    top: 10px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 53px;
-    height: 4px;
-    border-radius: 4px;
-    background: #c4cfbe;
-  }
-  .ws-mini-preview {
-    border: 1px solid #e2e8de;
-    border-radius: 25px;
-    height: 100%;
-    overflow: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
-    scrollbar-color: #cdd8c5 transparent;
-    background: #fff;
+  .ws-sidebar-device {
+    --device-height: clamp(360px, calc(100svh - 235px), 690px);
   }
   .ws-preview-save-state {
     display: flex;
@@ -1812,8 +1942,8 @@
   .ws-desktop-preview-button {
     display: none;
   }
-  .ws-full-preview {
-    max-height: 70dvh;
+  .ws-device--phone.ws-dialog-device {
+    --device-height: min(65dvh, 740px);
   }
   .ws-help-steps p {
     font-size: 14px;

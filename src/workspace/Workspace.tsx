@@ -29,6 +29,7 @@ import { guestContent } from "../menu-utils.js";
 import MenuEditor from "./MenuEditor.js";
 import QrStudio from "./QrStudio.js";
 import VenueSettings from "./VenueSettings.js";
+import DevicePreview from "./DevicePreview.js";
 import { useMenu } from "./useMenu.js";
 import type { Notify, SaveMenu } from "./types.js";
 import "./workspace.css";
@@ -460,16 +461,13 @@ export default function Workspace() {
                 </button>
               </div>
               <p>Updates with your draft. Publish to go live.</p>
-              <div className="ws-phone-frame">
-                <div
-                  className="ws-mini-preview"
-                  tabIndex={0}
-                  role="region"
-                  aria-label="Guest Menu Phone Preview"
-                >
-                  <GuestMenu menu={menu} preview />
-                </div>
-              </div>
+              <DevicePreview
+                device="phone"
+                accent={menu.restaurant.accent}
+                className="ws-sidebar-device"
+              >
+                <GuestMenu menu={menu} preview />
+              </DevicePreview>
               <div
                 className={`ws-preview-save-state${model.unsaved ? " is-unsaved" : ""}`}
                 role="status"
@@ -539,11 +537,13 @@ export default function Workspace() {
             </div>
             <span>Saved Draft</span>
           </div>
-          <div
-            className={`ws-full-preview${previewSize === "desktop" ? " is-desktop" : ""}`}
+          <DevicePreview
+            device={previewSize === "desktop" ? "laptop" : "phone"}
+            accent={menu.restaurant.accent}
+            className="ws-dialog-device"
           >
             <GuestMenu menu={menu} preview />
-          </div>
+          </DevicePreview>
         </Dialog>
       )}
       {help && (

@@ -14,7 +14,7 @@ docker compose -f compose.dev.yml up -d
 npm run dev
 ```
 
-For the development compose file, use its database password in `DATABASE_URL` (the value of `POSTGRES_PASSWORD`, or `development-only` when unset). The server applies versioned migrations before accepting requests. Existing PostgreSQL installations work as well. Do not point test configuration at a production database.
+For the development compose file, set `POSTGRES_PASSWORD` and use the same password in `DATABASE_URL` for the `folio` role and database. No database password is supplied by default. The server applies versioned migrations before accepting requests. Existing PostgreSQL installations work as well. Do not point test configuration at a production database.
 
 Open http://localhost:3000, continue with Google, and create your first venue. New venues start as private, empty drafts. There are no demo credentials or authentication bypasses.
 
@@ -57,7 +57,7 @@ The integration suite creates and drops a uniquely named schema in that database
 
 The guest and workspace redesign was also checked in Chrome at a laptop viewport and emulated iPhone SE (375 × 667) and iPhone 16 (393 × 852) sizes. Manual checks covered item creation/editing, category ordering, venue renaming, draft privacy, publication, search recovery, QR PNG export, long text, light accent colours, missing photos, and unpublished guest links. Physical-device camera scanning and Safari still need verification before release.
 
-`npm run check` runs strict type checking, tests, production builds, and formatting checks. CI additionally audits production dependencies and builds the Docker image. Tests do not silently skip when PostgreSQL is missing.
+`npm run check` runs strict type checking, tests, production builds, and formatting checks. Each build cleans previous output and runs `check:production` to reject test fixtures, seed modules, local data, and environment files in the production artifacts. Test inputs live only in `tests/fixtures/` and are excluded from the server build. CI additionally audits production dependencies and builds the Docker image. Tests do not silently skip when PostgreSQL is missing.
 
 ## Production deployment
 
@@ -73,18 +73,18 @@ For managed PostgreSQL, use `DATABASE_SSL=verify-full` and the provider's truste
 
 To run a build outside Docker: `npm run build`, then `NODE_ENV=production npm start` with an HTTPS `PUBLIC_URL`, `HOST`, credentials, and `TRUST_PROXY` configured for your TLS reverse proxy. Compiled JavaScript is emitted to `dist-server/`; source code and tests are TypeScript.
 
-## Existing prototype data
+## Import existing menu data
 
-The original `data/menu.json` is preserved and is never assigned to a new user automatically. After the intended owner signs in with Google, import explicitly:
+There is no bundled sample menu or automatic seed. Your PostgreSQL database contains only venues created by signed-in owners. To import a menu from an earlier installation, sign in as the intended owner and explicitly supply the source file:
 
 ```sh
-npm run migrate:legacy -- owner@example.com data/menu.json
+npm run migrate:legacy -- owner@example.com /path/to/menu.json
 ```
 
-The importer preserves the menu ID and original file. It fails if that venue ID already exists. See the runbook for image migration details. Back up both the legacy file and the database before importing.
+The importer preserves the menu ID and original file. It fails if that venue ID already exists. Embedded JPG/PNG/WebP photos are migrated to venue-owned uploads; bundled sample-photo paths and remote images are rejected. See the runbook for image migration details. Back up both the source file and the database before importing.
 
 ## Backups and API
 
 `npm run backup` uses `pg_dump` to save a consistent custom-format dump including images. Install a `pg_dump` client matching your PostgreSQL major version, store backups encrypted offsite, and test restores. See [deployment and recovery](docs/deployment.md) and [the API contract](docs/api.md). A read-only Postman smoke collection is included at `postman/collections/smoke.postman_collection.json`; provide the compiled server base URL and a published menu ID when running it.
 
-Sample photos are from Unsplash. Google Fonts have system-font fallbacks.
+Menu photos come from venue uploads. Login-page photography and icon attribution are listed in [assets](docs/assets.md). Google Fonts have system-font fallbacks.

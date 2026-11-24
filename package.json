@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch --env-file-if-exists=.env server/index.ts",
-    "build": "npm run typecheck && NODE_ENV=production vite build && tsc -p tsconfig.server.json",
+    "build": "npm run typecheck && node --import tsx scripts/clean-build.ts && NODE_ENV=production vite build && tsc -p tsconfig.server.json && npm run check:production",
+    "check:production": "node --import tsx scripts/check-production.ts",
     "start": "node --env-file-if-exists=.env dist-server/server/index.js",
     "migrate": "node --env-file-if-exists=.env --import tsx scripts/migrate.ts",
     "migrate:legacy": "node --env-file-if-exists=.env --import tsx scripts/import-legacy.ts",
@@ -13,8 +14,8 @@
     "check": "npm run typecheck && npm test && npm run build && npm run format:check",
     "typecheck": "tsc --noEmit",
     "test": "node --env-file-if-exists=.env --import tsx --test server/*.test.ts",
-    "format": "prettier --write src server shared scripts docs *.json *.ts *.html *.md .github/workflows/*.yml",
-    "format:check": "prettier --check src server shared scripts docs *.json *.ts *.html *.md .github/workflows/*.yml"
+    "format": "prettier --write src server shared scripts tests docs *.json *.ts *.html *.md .github/workflows/*.yml",
+    "format:check": "prettier --check src server shared scripts tests docs *.json *.ts *.html *.md .github/workflows/*.yml"
   },
   "dependencies": {
     "cookie": "^2.0.2",

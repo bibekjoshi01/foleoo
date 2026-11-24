@@ -601,6 +601,16 @@ textarea {
   min-width: 32px;
   padding: 6px;
 }
+.logout-button {
+  color: #b83232;
+}
+.logout-button:hover:enabled {
+  color: #9e2525;
+  background: #fff0ee;
+}
+.logout-button:focus-visible {
+  outline-color: #b83232;
+}
 @media (max-width: 680px) {
   .button {
     min-height: 44px;

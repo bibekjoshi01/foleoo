@@ -48,7 +48,13 @@ function VenueOnboarding({
         <span className="auth-logo">
           Foleoo<span>.</span>
         </span>
-        <button className="text-button" onClick={() => void logout()}>
+        <button
+          type="button"
+          className="text-button logout-button"
+          title="LogOut"
+          aria-label="LogOut"
+          onClick={() => void logout()}
+        >
           <LogOut size={15} />
           Sign Out
         </button>
@@ -278,8 +284,10 @@ export function AccountControls() {
         <span title={session.user.email}>{session.user.email}</span>
       </div>
       <button
-        className="icon-button"
-        aria-label="Sign Out"
+        type="button"
+        className="icon-button logout-button"
+        aria-label="LogOut"
+        title="LogOut"
         onClick={() => void logout()}
       >
         <LogOut size={17} />

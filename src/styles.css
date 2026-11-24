@@ -353,6 +353,9 @@ textarea {
 .ui-dialog-header > div {
   min-width: 0;
 }
+.ui-dialog-header-custom {
+  flex: 1;
+}
 .ui-dialog-header h2 {
   font-size: 23px;
   font-weight: 650;

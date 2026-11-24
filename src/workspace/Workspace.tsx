@@ -512,31 +512,32 @@ export default function Workspace() {
       {preview && (
         <Dialog
           title="Draft Preview"
-          description="Customers see this version after you publish."
           onClose={() => setPreview(false)}
           wide={previewSize === "desktop"}
-        >
-          <div className="ws-preview-controls">
-            <div className="ws-segmented">
-              <button
-                type="button"
-                className={previewSize === "phone" ? "is-active" : ""}
-                aria-pressed={previewSize === "phone"}
-                onClick={() => setPreviewSize("phone")}
-              >
-                Phone
-              </button>
-              <button
-                type="button"
-                className={`ws-desktop-preview-button${previewSize === "desktop" ? " is-active" : ""}`}
-                aria-pressed={previewSize === "desktop"}
-                onClick={() => setPreviewSize("desktop")}
-              >
-                Laptop
-              </button>
+          headerContent={
+            <div className="ws-preview-controls">
+              <div className="ws-segmented">
+                <button
+                  type="button"
+                  className={previewSize === "phone" ? "is-active" : ""}
+                  aria-pressed={previewSize === "phone"}
+                  onClick={() => setPreviewSize("phone")}
+                >
+                  Phone
+                </button>
+                <button
+                  type="button"
+                  className={`ws-desktop-preview-button${previewSize === "desktop" ? " is-active" : ""}`}
+                  aria-pressed={previewSize === "desktop"}
+                  onClick={() => setPreviewSize("desktop")}
+                >
+                  Laptop
+                </button>
+              </div>
+              <span>Saved Draft</span>
             </div>
-            <span>Saved Draft</span>
-          </div>
+          }
+        >
           <DevicePreview
             device={previewSize === "desktop" ? "laptop" : "phone"}
             accent={menu.restaurant.accent}

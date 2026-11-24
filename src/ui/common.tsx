@@ -16,12 +16,14 @@ export function Brand({ small = false }: { small?: boolean }) {
 export function Dialog({
   title,
   description,
+  headerContent,
   children,
   onClose,
   wide = false,
 }: {
   title: string;
   description?: string;
+  headerContent?: ReactNode;
   children: ReactNode;
   onClose: () => void;
   wide?: boolean;
@@ -48,8 +50,13 @@ export function Dialog({
     >
       <div className="ui-dialog-content">
         <header className="ui-dialog-header">
-          <div>
-            <h2 id={id}>{title}</h2>
+          <div
+            className={headerContent ? "ui-dialog-header-custom" : undefined}
+          >
+            <h2 id={id} className={headerContent ? "sr-only" : undefined}>
+              {title}
+            </h2>
+            {headerContent}
             {description && <p>{description}</p>}
           </div>
           <button

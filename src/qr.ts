@@ -152,6 +152,7 @@ async function makeQrCard(
   kind: "menu" | "wifi" | "social",
   platform?: SocialPlatform,
 ) {
+  const hasBadge = kind === "wifi" || Boolean(platform);
   const readableColor = qrPrintInk(design.color);
   const qr = await QRCode.toString(payload, {
     type: "svg",
@@ -159,52 +160,64 @@ async function makeQrCard(
     margin: 4,
     color: { dark: readableColor, light: "#ffffff" },
   });
-  // Every layout keeps the same large QR and four-module white quiet zone.
+  // The badge overlaps the panel, outside the QR's four-module quiet zone.
+  const qrPosition = hasBadge
+    ? 'x="77" y="238" width="246" height="246"'
+    : 'x="61" y="201" width="278" height="278"';
   const inner = qr
     .replace(/<\?xml[^>]*>/, "")
-    .replace("<svg ", '<svg x="61" y="201" width="278" height="278" ');
+    .replace("<svg ", `<svg ${qrPosition} `);
   const color = escape(design.color);
   const { template } = design;
   const darkHeader = template === "bold" || template === "split";
   const ink = darkHeader ? contrastText(design.color) : readableColor;
   const restaurantLines = twoLines(venueName.toUpperCase(), 29);
   const headingLines = twoLines(design.heading, 20);
-  const subtitleLines = twoLines(design.subtitle, platform ? 36 : 48);
+  const subtitleLines = twoLines(design.subtitle, 48);
+  const panelTop = hasBadge ? 204 : 188;
+  const panelHeight = 492 - panelTop;
   const backgrounds: Record<QrDesign["template"], string> = {
     classic: `<rect width="400" height="560" fill="#faf9f5"/>
       <path d="M180 44H220" stroke="${color}" stroke-width="2"/>
-      <rect x="45" y="187" width="310" height="306" rx="20" fill="#fff"/>
-      <path d="M44 219V188H75M325 188H356V219M44 461V492H75M325 492H356V461" fill="none" stroke="${color}" stroke-width="1.5" opacity="0.35"/>`,
+      <rect x="45" y="${panelTop}" width="310" height="${panelHeight}" rx="20" fill="#fff"/>
+      <path d="M44 ${panelTop + 31}V${panelTop}H75M325 ${panelTop}H356V${panelTop + 31}M44 461V492H75M325 492H356V461" fill="none" stroke="${color}" stroke-width="1.5" opacity="0.35"/>`,
     arch: `<rect width="400" height="560" fill="${color}"/>
       <path d="M18 542V200a182 182 0 0 1 364 0v342Z" fill="#fff8ec"/>
       <path d="M28 532V200a172 172 0 0 1 344 0v332" fill="none" stroke="${color}" opacity="0.15"/>
-      <rect x="49" y="189" width="302" height="302" rx="18" fill="#fff"/>`,
+      <rect x="49" y="${panelTop}" width="302" height="${panelHeight}" rx="18" fill="#fff"/>`,
     editorial: `<rect width="400" height="560" fill="#fbf8f0"/>
       <rect x="14" y="14" width="372" height="532" fill="none" stroke="${color}"/>
       <rect x="20" y="20" width="360" height="520" fill="none" stroke="${color}" stroke-width="0.5" opacity="0.4"/>
-      <path d="M38 94H362M38 521H134M266 521H362" stroke="${color}" stroke-width="0.7"/>
+      <path d="M38 84H362M38 521H134M266 521H362" stroke="${color}" stroke-width="0.7"/>
       <path d="m200 25 5 5-5 5-5-5Z" fill="${color}"/>
-      <rect x="49" y="189" width="302" height="302" rx="2" fill="#fff" stroke="${color}" stroke-width="0.5"/>`,
+      <rect x="49" y="${panelTop}" width="302" height="${panelHeight}" rx="2" fill="#fff" stroke="${color}" stroke-width="0.5"/>`,
     bold: `<rect width="400" height="560" fill="${color}"/>
       <g fill="none" stroke="#fffaf2" opacity="0.12"><circle cx="388" cy="12" r="96"/><circle cx="388" cy="12" r="117"/><circle cx="12" cy="550" r="90"/></g>
-      <rect x="48" y="188" width="304" height="304" rx="22" fill="#fff"/>`,
+      <rect x="48" y="${panelTop}" width="304" height="${panelHeight}" rx="22" fill="#fff"/>`,
     split: `<rect width="400" height="560" fill="#f8f6ef"/>
       <path d="M0 0H400V213Q200 247 0 213Z" fill="${color}"/>
-      <rect x="48" y="192" width="304" height="304" rx="20" fill="${color}" opacity="0.08"/>
-      <rect x="48" y="186" width="304" height="304" rx="20" fill="#fff"/>
+      <rect x="48" y="${panelTop + 6}" width="304" height="${panelHeight}" rx="20" fill="${color}" opacity="0.08"/>
+      <rect x="48" y="${panelTop}" width="304" height="${panelHeight}" rx="20" fill="#fff"/>
       <path d="M32 530H100M300 530H368" stroke="${color}" opacity="0.25"/>`,
     orbit: `<rect width="400" height="560" fill="#faf6ed"/>
       <g fill="none" stroke="${color}" opacity="0.16"><circle cx="-30" cy="-15" r="100"/><circle cx="-30" cy="-15" r="121"/><circle cx="410" cy="560" r="85"/><circle cx="410" cy="560" r="108"/></g>
       <circle cx="350" cy="48" r="8" fill="${color}" opacity="0.65"/>
       <path d="m37 129 5-10 5 10-5 10Z" fill="${color}" opacity="0.5"/>
-      <rect x="48" y="188" width="304" height="304" rx="32" fill="#fff" stroke="${color}" stroke-width="0.7"/>`,
+      <rect x="48" y="${panelTop}" width="304" height="${panelHeight}" rx="32" fill="#fff" stroke="${color}" stroke-width="0.7"/>`,
   };
   const footerInk = template === "bold" ? ink : readableColor;
   const family = "Manrope,Arial,sans-serif";
-  const socialIcon = platform
-    ? `<g data-platform="${platform}" transform="translate(${design.subtitle ? 44 : 184} 156)" color="${ink}">
-    <rect width="32" height="32" rx="10" fill="currentColor" opacity="0.1"/>
-    <svg x="5" y="5" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${socialIcons[platform]}</svg>
+  const iconPaths =
+    kind === "wifi"
+      ? '<path d="M2 8.8a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1" fill="currentColor" stroke="none"/>'
+      : platform
+        ? socialIcons[platform]
+        : "";
+  const iconBadge = hasBadge
+    ? `<g ${platform ? `data-platform="${platform}"` : 'data-icon="wifi"'} transform="translate(178 182)" color="${readableColor}">
+    <rect width="44" height="44" rx="14" fill="#fff" stroke="${readableColor}" stroke-opacity="0.18"/>
+    <rect x="3" y="3" width="38" height="38" rx="11" fill="currentColor" opacity="0.07"/>
+    <svg x="6" y="6" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${iconPaths}</svg>
   </g>`
     : "";
   return `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="560" viewBox="0 0 400 560">
@@ -212,10 +225,10 @@ async function makeQrCard(
     ${backgrounds[template]}
     ${template === "editorial" ? "" : `<text x="200" y="32" text-anchor="middle" font-family="${family}" font-size="9" font-weight="500" letter-spacing="2.5" fill="${ink}" opacity="0.7">${kind === "wifi" ? "WELCOME" : kind === "social" ? "LET’S CONNECT" : "THE MENU"}</text>`}
     ${printText(restaurantLines, restaurantLines.length > 1 && template !== "arch" ? 61 : 72, 14, 18, ink, family, 1.3, true, template === "arch" ? 220 : 330)}
-    ${printText(headingLines, headingLines.length > 1 ? 115 : 132, 33, 33, ink, family, -0.8, true)}
-    ${socialIcon}
-    ${printText(subtitleLines, subtitleLines.length > 1 ? 169 : 178, 12, 15, ink, family, 0, false, platform ? 264 : 330, platform && design.subtitle ? 222 : 200)}
+    ${printText(headingLines, headingLines.length > 1 ? (hasBadge ? 110 : 115) : 132, hasBadge && headingLines.length > 1 ? 30 : 33, hasBadge ? 29 : 33, ink, family, -0.8, true)}
+    ${printText(subtitleLines, hasBadge ? (subtitleLines.length > 1 ? 157 : 169) : subtitleLines.length > 1 ? 169 : 178, hasBadge && subtitleLines.length > 1 ? 11 : 12, 14, ink, family)}
     ${inner}
+    ${iconBadge}
     <text x="200" y="509" text-anchor="middle" font-family="${family}" font-size="10" font-weight="600" letter-spacing="1.8" fill="${footerInk}">${kind === "wifi" ? "SCAN TO JOIN WI-FI" : kind === "social" ? "SCAN TO CONNECT" : "SCAN TO VIEW OUR MENU"}</text>
     <text x="200" y="536" text-anchor="middle" font-family="${family}" font-size="10" fill="${footerInk}" opacity="0.65">${kind === "menu" ? "Menu by Foleoo" : "Made with Foleoo"}</text>
   </svg>`;

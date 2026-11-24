@@ -152,6 +152,7 @@ for (const { id: template } of qrTemplates) {
         );
         assert.deepEqual({ restaurant, design }, before);
         assert.ok(svg.includes("SCAN TO JOIN WI-FI"));
+        assert.ok(svg.includes('data-icon="wifi"'));
         assert.ok(svg.includes("Café; Guest &quot;Wi-Fi&quot;"));
         assert.ok(!svg.includes("SCAN TO VIEW OUR MENU"));
         assert.ok(
@@ -200,7 +201,7 @@ for (const { id: template } of qrTemplates) {
       assert.ok(svg.includes(`data-platform="${platform}"`));
       assert.ok(
         svg.includes("Find Your Next Favourite"),
-        "Custom supporting text stays visible beside the icon",
+        "Custom supporting text stays visible above the badge",
       );
     }
     await assert.rejects(

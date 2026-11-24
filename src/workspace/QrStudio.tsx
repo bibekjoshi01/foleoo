@@ -6,9 +6,10 @@ import {
   Info,
   LoaderCircle,
   Printer,
-  QrCode,
+  ScanLine,
 } from "lucide-react";
 import type { QrDesign } from "../../shared/menu.js";
+import { qrTemplates } from "../../shared/qr-templates.js";
 import { makePrintSvg, menuUrl, download } from "../qr.js";
 import { CopyLink, Field } from "../ui/common.js";
 import type { EditorProps } from "./types.js";
@@ -22,7 +23,9 @@ export default function QrStudio({
   onGoMenu,
 }: EditorProps & { published: boolean; onGoMenu: () => void }) {
   const [design, setDesign] = useState(menu.qr);
-  const [svg, setSvg] = useState("");
+  const [previews, setPreviews] = useState<
+    Partial<Record<QrDesign["template"], string>>
+  >({});
   const [error, setError] = useState("");
   const [exporting, setExporting] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -33,10 +36,15 @@ export default function QrStudio({
   }, [dirty, onDirtyChange]);
   useEffect(() => {
     let active = true;
-    void makePrintSvg(menu, design)
-      .then((value) => {
+    void Promise.all(
+      qrTemplates.map(
+        async ({ id }) =>
+          [id, await makePrintSvg(menu, { ...design, template: id })] as const,
+      ),
+    )
+      .then((values) => {
         if (active) {
-          setSvg(value);
+          setPreviews(Object.fromEntries(values));
           setError("");
         }
       })
@@ -48,6 +56,10 @@ export default function QrStudio({
       active = false;
     };
   }, [menu, design]);
+  const svg = previews[design.template] || "";
+  const selectedTemplate = qrTemplates.find(
+    ({ id }) => id === design.template,
+  )!;
   const set = <K extends keyof QrDesign>(key: K, value: QrDesign[K]) =>
     setDesign((current) => ({ ...current, [key]: value }));
   const url = menuUrl(menu);
@@ -169,28 +181,31 @@ export default function QrStudio({
           <fieldset className="ui-form-fields" disabled={saving || exporting}>
             <legend className="sr-only">QR Design</legend>
             <section className="ws-form-section">
-              <h2>Design</h2>
+              <h2>Choose a Style</h2>
               <div className="ws-qr-templates">
-                {(
-                  [
-                    { id: "classic", name: "Classic" },
-                    { id: "arch", name: "Arch" },
-                    { id: "editorial", name: "Bordered" },
-                  ] as const
-                ).map((template) => (
+                {qrTemplates.map((template) => (
                   <button
                     type="button"
                     key={template.id}
                     className={`ws-qr-template${design.template === template.id ? " is-selected" : ""}`}
+                    aria-label={`${template.name} Style`}
                     aria-pressed={design.template === template.id}
                     onClick={() => set("template", template.id)}
                   >
-                    <span className={`ws-qr-mini ws-qr-mini--${template.id}`}>
-                      <span>MENU</span>
-                      <QrCode size={31} />
-                      <i />
+                    <span className="ws-qr-mini" aria-hidden="true">
+                      {previews[template.id] ? (
+                        <img
+                          src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(previews[template.id]!)}`}
+                          alt=""
+                          width={400}
+                          height={560}
+                        />
+                      ) : (
+                        <ScanLine size={28} />
+                      )}
                     </span>
                     <strong>{template.name}</strong>
+                    <small>{template.description}</small>
                     {design.template === template.id && (
                       <Check className="ws-template-check" size={15} />
                     )}
@@ -256,20 +271,27 @@ export default function QrStudio({
         </form>
         <section className="ws-qr-preview" aria-label="Printable QR Preview">
           <header>
-            <span>Print Preview</span>
-            <span>100 × 140 mm</span>
+            <span>
+              <ScanLine size={16} aria-hidden="true" />
+              Print Preview
+            </span>
+            <span className="ws-qr-size">100 × 140 mm</span>
           </header>
           <div className="ws-qr-stage">
             {svg ? (
               <img
                 src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`}
-                alt="Your printable menu QR card"
+                alt={`${selectedTemplate.name} menu QR card for ${menu.restaurant.name}`}
                 width={400}
                 height={560}
               />
             ) : (
               <LoaderCircle className="spin" size={28} />
             )}
+          </div>
+          <div className="ws-qr-design-caption">
+            <strong>{selectedTemplate.name}</strong>
+            <span>Table Card · Portrait</span>
           </div>
           {error && (
             <p role="alert" className="form-error">

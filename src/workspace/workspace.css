@@ -741,61 +741,59 @@
   margin-bottom: 0;
 }
 .ws-qr-templates {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
 .ws-qr-template {
-  flex: 1;
   min-width: 0;
   position: relative;
-  background: #fafcf7;
-  border: 1px solid #d9e4ce;
-  border-radius: 7px;
-  padding: 16px 5px 13px;
+  background: #f8faf6;
+  border: 1px solid #dfe6d9;
+  border-radius: 10px;
+  padding: 16px 8px 13px;
   text-align: center;
+  transition:
+    border-color 150ms,
+    background 150ms;
+}
+.ws-qr-template:hover {
+  border-color: #9caf92;
+  background: #f2f6ec;
 }
 .ws-qr-template.is-selected {
-  border-color: #73945c;
-  background: #f1f6e9;
-  box-shadow: 0 0 0 1px #73945c;
+  border-color: #567446;
+  background: #edf3e7;
+  box-shadow: 0 0 0 1px #567446;
 }
 .ws-qr-template > strong {
   font-size: 12px;
   line-height: 1.5;
-  font-weight: 500;
+  font-weight: 650;
   display: block;
-  margin-top: 13px;
+  margin-top: 12px;
+}
+.ws-qr-template > small {
+  display: block;
+  margin-top: 2px;
+  color: #73816b;
+  font-size: 10px;
+  line-height: 1.5;
 }
 .ws-qr-mini {
-  width: 54px;
-  height: 75px;
-  border: 1px solid #d1ddc4;
-  background: #fff;
-  color: #5f7d46;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  gap: 5px;
+  width: 68px;
+  max-width: calc(100% - 12px);
+  aspect-ratio: 5 / 7;
+  display: grid;
+  place-items: center;
   margin: auto;
-  box-shadow: 0 2px 3px #24401d06;
+  color: #6a7d5f;
+  box-shadow: 0 3px 9px #243e3717;
 }
-.ws-qr-mini > span {
-  font-size: 5px;
-  letter-spacing: 1px;
-}
-.ws-qr-mini > i {
-  width: 22px;
-  height: 2px;
-  background: #c9d7bb;
-}
-.ws-qr-mini--arch {
-  border: 4px solid #567741;
-  border-radius: 26px 26px 0 0;
-  background: #f6f7eb;
-}
-.ws-qr-mini--editorial {
-  border: 3px double #9db38a;
+.ws-qr-mini img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 .ws-template-check {
   position: absolute;
@@ -825,11 +823,14 @@
   width: 100%;
 }
 .ws-qr-preview {
-  background: #eef2e8;
-  border: 1px solid #e0e7d7;
-  border-radius: 9px;
-  padding: 25px;
+  position: sticky;
+  top: 104px;
+  background: #f2f3ee;
+  border: 1px solid #dfe5d9;
+  border-radius: 14px;
+  padding: 24px;
   min-width: 0;
+  overflow: hidden;
 }
 .ws-qr-preview > header {
   display: flex;
@@ -838,26 +839,61 @@
   gap: 10px;
   font-size: 12px;
   line-height: 1.7;
-  color: #687f56;
+  color: #617257;
 }
 .ws-qr-preview > header > span:first-child {
-  font-weight: 550;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 650;
+}
+.ws-qr-size {
+  padding: 4px 9px;
+  border: 1px solid #dfe5d9;
+  border-radius: 6px;
+  background: #ffffffa8;
+  font-size: 11px;
+  white-space: nowrap;
 }
 .ws-qr-stage {
-  min-height: 405px;
+  min-height: 440px;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 32px 0;
+  padding: 32px 16px 24px;
+  margin-top: 16px;
+  border-radius: 9px;
+  background:
+    radial-gradient(ellipse at 50% 35%, #ffffffd9, #ffffff00 72%),
+    radial-gradient(#9ba88b36 0.7px, transparent 0.7px);
+  background-size:
+    auto,
+    12px 12px;
 }
 .ws-qr-stage img {
-  width: 260px;
+  width: 280px;
   max-width: 100%;
   height: auto;
   box-shadow:
-    0 12px 24px #334a2619,
-    0 1px 4px #334a2610;
-  border-radius: 3px;
+    0 20px 30px -12px #243e3740,
+    0 2px 5px #243e3712;
+}
+.ws-qr-design-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 0 20px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid #dce3d5;
+}
+.ws-qr-design-caption strong {
+  font-size: 14px;
+  font-weight: 650;
+}
+.ws-qr-design-caption > span {
+  font-size: 11px;
+  color: #73816b;
 }
 .ws-qr-downloads {
   display: flex;
@@ -1471,6 +1507,9 @@
   .ws-qr-layout {
     grid-template-columns: 1fr;
   }
+  .ws-qr-preview {
+    position: static;
+  }
   .ws-qr-controls {
     padding: 27px;
   }
@@ -1557,6 +1596,9 @@
   }
   .ws-qr-layout {
     grid-template-columns: 1fr 1fr;
+  }
+  .ws-qr-preview {
+    position: static;
   }
   .ws-qr-controls {
     padding: 23px;
@@ -1829,6 +1871,9 @@
   .ws-qr-layout {
     grid-template-columns: 1fr;
     gap: 20px;
+  }
+  .ws-qr-preview {
+    position: static;
   }
   .ws-qr-controls {
     padding: 23px;

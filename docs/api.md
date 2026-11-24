@@ -9,7 +9,7 @@ All owner APIs require an opaque HttpOnly session cookie. Every mutation also re
 - `POST /api/venues` `{name, currency}`: create an isolated blank venue; 201 `{id,name}`. Up to 10 venues per owner.
 - `GET /api/venues/:id/menu`: `{draft, published, publishedAt, revision}`; `published` and `publishedAt` start as null.
 - `PUT /api/venues/:id/menu` `{menu, revision}`: transactionally save draft and increment revision. Immutable menu ID and canonical base URL must match the venue/server. Images must belong to this venue.
-- `POST /api/venues/:id/publish` `{revision}`: atomically publish the saved draft and increment revision. The permanent guest URL is unchanged.
+- `POST /api/venues/:id/publish` `{revision}`: atomically publish the saved draft and increment revision. The first publication requires at least one available item; otherwise returns 400 `EMPTY_MENU`. Published venues may subsequently mark all items sold out. The permanent guest URL is unchanged.
 - `POST /api/venues/:id/images`: raw JPG/PNG/WebP bytes with the matching Content-Type, maximum 2 MB. Decode, strip metadata, resize, re-encode WebP, store in PostgreSQL; 201 `{url}`. Limit 500 images/50 MB per venue.
 - `GET /uploads/:id.webp`: image available to its owner or guests if referenced in the published menu. Owner-only drafts use private/no-store; published images use immutable cache headers.
 - `GET /api/public/:id`: `{menu:{id, restaurant, categories, items}, publishedAt}`. Only available items in a published venue. No login needed. No-store ensures the next scan sees current content.

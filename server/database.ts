@@ -211,6 +211,13 @@ export class Database {
   async publish(venueId: string, userId: string, revision: number) {
     return this.transaction(async (client) => {
       const row = await this.lockVenue(client, venueId, userId, revision);
+      if (!row.published && !row.draft.items.some((item) => item.available)) {
+        throw new AppError(
+          400,
+          "Add at least one available item before publishing.",
+          "EMPTY_MENU",
+        );
+      }
       const result = await client.query<MenuRow>(
         "UPDATE venues SET published=draft,published_at=now(),revision=revision+1 WHERE id=$1 RETURNING draft,published,published_at,revision",
         [venueId],

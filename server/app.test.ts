@@ -137,6 +137,12 @@ test("owner routes require authentication; guest route does not expose a draft",
   assert.equal(state.published, null);
   assert.equal(state.draft.items.length, 0);
 });
+test("a venue needs an available item before its first publication", async () => {
+  const empty = await read(ownerA, venueA);
+  const result = await publish(ownerA, venueA, empty.revision).expect(400);
+  assert.equal(result.body.code, "EMPTY_MENU");
+  assert.equal((await read(ownerA, venueA)).published, null);
+});
 test("sessions use HttpOnly SameSite cookies; production adds Secure and __Host prefix", async () => {
   const start = await supertest(app).get("/api/auth/google").expect(302);
   const cookie = String(start.headers["set-cookie"]);
@@ -448,6 +454,20 @@ test("venue quotas are enforced transactionally", async () => {
     .set("X-CSRF-Token", ownerB.session.csrfToken)
     .send({ name: "One too many" })
     .expect(429);
+});
+test("a published venue can hide every item without exposing stale availability", async () => {
+  const state = await read(ownerA, venueA);
+  state.draft.items = state.draft.items.map((item) => ({
+    ...item,
+    available: false,
+  }));
+  const saved = await put(ownerA, venueA, state.draft, state.revision).expect(
+    200,
+  );
+  await publish(ownerA, venueA, saved.body.revision as number).expect(200);
+  const guest = await supertest(app).get(`/api/public/${venueA}`).expect(200);
+  assert.equal(guest.body.menu.items.length, 0);
+  assert.equal(guest.body.menu.id, venueA);
 });
 test("logout revokes the server session and returning Google users keep their venues", async () => {
   await ownerB.agent

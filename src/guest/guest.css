@@ -370,6 +370,21 @@
   min-width: 0;
   flex: 1;
 }
+.gm-item--offer {
+  border-color: #e7c99a;
+  background: linear-gradient(110deg, #fffaf0, #fff 65%);
+}
+.gm-item-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 7px 10px;
+}
+.gm-item-heading h3 {
+  flex: 1 1 120px;
+  min-width: 0;
+}
 .gm-item h3 {
   font:
     650 17px/1.5 "Manrope",
@@ -397,6 +412,9 @@
   font-weight: 650;
   line-height: 1.5;
   color: #203b2a;
+}
+.gm-item-meta .menu-item-prices--offer strong {
+  color: #99460f;
 }
 .gm-label {
   font-size: 12px;

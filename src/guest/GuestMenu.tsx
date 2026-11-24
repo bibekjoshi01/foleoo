@@ -14,11 +14,12 @@ import {
 import type { Menu, MenuItem, PublicMenu } from "../../shared/menu.js";
 import {
   contrastText,
-  formatPrice,
+  getItemOffer,
   plural,
   visibleMenuItems,
 } from "../menu-utils.js";
 import "./guest.css";
+import { ItemPrice, OfferBadge } from "../ui/ItemPricing.js";
 
 function ItemPhoto({ item }: { item: MenuItem }) {
   const [failed, setFailed] = useState(false);
@@ -280,13 +281,20 @@ export default function GuestMenu({
                       </header>
                       <div className="gm-items">
                         {items.map((item) => (
-                          <article className="gm-item" key={item.id}>
+                          <article
+                            className={`gm-item${getItemOffer(item) ? " gm-item--offer" : ""}`}
+                            key={item.id}
+                          >
                             <div className="gm-item-copy">
-                              <h3>{item.name}</h3>
+                              <div className="gm-item-heading">
+                                <h3>{item.name}</h3>
+                                <OfferBadge item={item} />
+                              </div>
                               <div className="gm-item-meta">
-                                <strong>
-                                  {formatPrice(item.price, restaurant.currency)}
-                                </strong>
+                                <ItemPrice
+                                  item={item}
+                                  currency={restaurant.currency}
+                                />
                                 {item.label && (
                                   <span
                                     className={`gm-label ${["Vegetarian", "Vegan"].includes(item.label) ? "gm-label--diet" : ""}`}

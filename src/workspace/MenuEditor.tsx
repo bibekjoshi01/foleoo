@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useId, useRef, useState, type ChangeEvent } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -15,12 +15,18 @@ import {
   X,
 } from "lucide-react";
 import type { Category, Menu, MenuItem } from "../../shared/menu.js";
+import { itemPriceSchema, menuItemSchema } from "../../shared/menu.js";
 import { uploadImage, errorMessage } from "../api.js";
-import { formatPrice, normalizeSearch, plural } from "../menu-utils.js";
+import { getItemOffer, normalizeSearch, plural } from "../menu-utils.js";
 import { Dialog, Field } from "../ui/common.js";
+import { ItemPrice, OfferBadge } from "../ui/ItemPricing.js";
 import type { EditorProps, SaveResult } from "./types.js";
 
-type ItemDraft = Omit<MenuItem, "price"> & { price: number | string };
+type ItemDraft = Omit<MenuItem, "price" | "offerPrice"> & {
+  price: number | string;
+  offer: boolean;
+  offerPrice: number | string;
+};
 function ItemDialog({
   item,
   menu,
@@ -39,13 +45,21 @@ function ItemDialog({
   const [form, setForm] = useState<ItemDraft>({
     ...item,
     price: isNew ? "" : item.price,
+    offer: item.offer ?? false,
+    offerPrice: item.offerPrice ?? "",
   });
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const [deleting, setDeleting] = useState(false);
   const uploadRef = useRef<HTMLInputElement>(null);
-  const original = JSON.stringify({ ...item, price: isNew ? "" : item.price });
+  const offerId = useId();
+  const original = JSON.stringify({
+    ...item,
+    price: isNew ? "" : item.price,
+    offer: item.offer ?? false,
+    offerPrice: item.offerPrice ?? "",
+  });
   const close = () => {
     if (busy || uploading) return;
     if (
@@ -101,12 +115,25 @@ function ItemDialog({
             );
             return;
           }
-          setBusy(true);
-          const result = await onSave({
+          const candidateOffer =
+            form.offerPrice === "" ? undefined : Number(form.offerPrice);
+          const parsed = menuItemSchema.safeParse({
             ...form,
             name: form.name.trim(),
             price,
+            offerPrice:
+              !form.offer && !itemPriceSchema.safeParse(candidateOffer).success
+                ? undefined
+                : candidateOffer,
           });
+          if (!parsed.success) {
+            setError(
+              parsed.error.issues[0]?.message ?? "Check the item details.",
+            );
+            return;
+          }
+          setBusy(true);
+          const result = await onSave(parsed.data);
           if (!result.ok) setError(result.message);
           setBusy(false);
         }}
@@ -207,6 +234,52 @@ function ItemDialog({
               </select>
             </Field>
           </div>
+          <section
+            className={`ws-item-offer${form.offer ? " is-enabled" : ""}`}
+          >
+            <div className="ws-offer-heading">
+              <span>
+                <strong>Offer</strong>
+                <small>Show a discounted price for this item.</small>
+              </span>
+              <button
+                type="button"
+                role="switch"
+                aria-label="Offer"
+                aria-checked={form.offer}
+                aria-controls={form.offer ? offerId : undefined}
+                onClick={() => set("offer", !form.offer)}
+              >
+                <span
+                  className={`ui-switch${form.offer ? " is-on" : ""}`}
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
+            {form.offer && (
+              <Field
+                label={`Offer Price (${menu.restaurant.currency})`}
+                hint="Lower than the regular price. Publish to show the offer to customers."
+              >
+                <input
+                  id={offerId}
+                  type="number"
+                  min={0}
+                  max={
+                    Number(form.price) > 0
+                      ? Number((Number(form.price) - 0.01).toFixed(2))
+                      : undefined
+                  }
+                  step="0.01"
+                  inputMode="decimal"
+                  required
+                  value={form.offerPrice}
+                  onChange={(event) => set("offerPrice", event.target.value)}
+                  placeholder="0.00"
+                />
+              </Field>
+            )}
+          </section>
           <Field label="Label (Optional)">
             <select
               value={form.label}
@@ -552,7 +625,9 @@ export default function MenuEditor({
     (item) =>
       (category === "all" || item.category === category) &&
       (!search ||
-        normalizeSearch(`${item.name} ${item.description}`).includes(search)),
+        normalizeSearch(
+          `${item.name} ${item.description} ${item.label} ${getItemOffer(item) ? "offer" : ""}`,
+        ).includes(search)),
   );
   const selected = menu.categories.find((item) => item.id === category);
   function addItem() {
@@ -668,19 +743,22 @@ export default function MenuEditor({
         >
           {items.map((item) => (
             <article
-              className={`ws-item-card${!item.available ? " ws-item-card--unavailable" : ""}`}
+              className={`ws-item-card${!item.available ? " ws-item-card--unavailable" : ""}${getItemOffer(item) ? " ws-item-card--offer" : ""}`}
               key={item.id}
             >
               <ItemPhoto item={item} />
               <div className="ws-item-content">
                 <div className="ws-item-title">
                   <h3>{item.name}</h3>
-                  <strong>
-                    {formatPrice(item.price, menu.restaurant.currency)}
-                  </strong>
+                  <ItemPrice item={item} currency={menu.restaurant.currency} />
                 </div>
-                {item.label && (
-                  <span className="ws-item-label">{item.label}</span>
+                {(item.label || getItemOffer(item)) && (
+                  <div className="ws-item-badges">
+                    <OfferBadge item={item} />
+                    {item.label && (
+                      <span className="ws-item-label">{item.label}</span>
+                    )}
+                  </div>
                 )}
                 <p>{item.description || "No description"}</p>
                 <span className="ws-item-category">

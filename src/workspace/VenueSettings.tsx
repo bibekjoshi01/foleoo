@@ -4,6 +4,7 @@ import type { Currency, Restaurant } from "../../shared/menu.js";
 import { CopyLink, Field } from "../ui/common.js";
 import { menuUrl } from "../qr.js";
 import type { EditorProps } from "./types.js";
+import WifiQrDownload from "./WifiQrDownload.js";
 
 export default function VenueSettings({
   menu,
@@ -150,7 +151,10 @@ export default function VenueSettings({
                   placeholder="Leave blank to hide Wi-Fi"
                 />
               </Field>
-              <Field label="Guest Password">
+              <Field
+                label="Guest Password"
+                hint="Leave blank for an open network."
+              >
                 <input
                   type="text"
                   autoComplete="off"
@@ -161,6 +165,14 @@ export default function VenueSettings({
                 />
               </Field>
             </div>
+            {form.wifi.trim() && (
+              <WifiQrDownload
+                restaurant={form}
+                design={menu.qr}
+                venueId={menu.id}
+                notify={notify}
+              />
+            )}
           </section>
           {error && (
             <p className="form-error" role="alert">

@@ -1065,6 +1065,55 @@
 .ws-draft-aside {
   display: none;
 }
+.ws-wifi-qr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 18px;
+  border-top: 1px solid #e4ecdc;
+  padding-top: 22px;
+  margin-top: 22px;
+}
+.ws-wifi-qr-copy {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex: 1 1 230px;
+}
+.ws-wifi-qr-copy > svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: #617b50;
+}
+.ws-wifi-qr-copy h3 {
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.6;
+}
+.ws-wifi-qr-copy p {
+  font-size: 13px;
+  color: #6b8259;
+  line-height: 1.7;
+  margin-top: 3px;
+}
+.ws-wifi-qr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.ws-wifi-qr-actions .button {
+  font-size: 13px;
+  padding: 11px 14px;
+}
+.ws-wifi-qr-preview {
+  position: static;
+  padding: 18px;
+}
+.ws-wifi-qr-preview .ws-qr-stage {
+  min-height: 0;
+  padding: 20px 8px;
+}
 .ws-preview-controls {
   display: flex;
   align-items: center;

@@ -1,8 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Check, LoaderCircle } from "lucide-react";
 import type { Currency, Restaurant } from "../../shared/menu.js";
-import { CopyLink, Field } from "../ui/common.js";
-import { menuUrl } from "../qr.js";
+import { Field } from "../ui/common.js";
 import type { EditorProps } from "./types.js";
 
 export default function VenueSettings({
@@ -11,6 +10,7 @@ export default function VenueSettings({
   notify,
   onDirtyChange,
 }: EditorProps) {
+  const formId = useId();
   const [form, setForm] = useState(menu.restaurant);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -23,13 +23,27 @@ export default function VenueSettings({
     setForm((current) => ({ ...current, [key]: value }));
   return (
     <>
-      <div className="ws-page-heading">
+      <div className="ws-page-heading ws-settings-heading">
         <div>
           <h1>Venue Details</h1>
           <p>Information shown on your guest menu.</p>
         </div>
+        <button
+          type="submit"
+          form={formId}
+          className="button primary"
+          disabled={!dirty || busy}
+        >
+          {busy ? (
+            <LoaderCircle size={17} className="spin" />
+          ) : (
+            <Check size={17} />
+          )}
+          Save Details
+        </button>
       </div>
       <form
+        id={formId}
         className="ws-settings-form"
         onSubmit={async (event) => {
           event.preventDefault();
@@ -44,7 +58,7 @@ export default function VenueSettings({
           setBusy(false);
         }}
       >
-        <fieldset className="ui-form-fields" disabled={busy}>
+        <fieldset className="ui-form-fields ws-settings-grid" disabled={busy}>
           <legend className="sr-only">Venue Details</legend>
           <section className="ws-panel ws-settings-section">
             <header>
@@ -99,7 +113,7 @@ export default function VenueSettings({
             <header>
               <h2>Menu Appearance</h2>
             </header>
-            <div className="form-row">
+            <div className="ws-appearance-fields">
               <Field
                 label="Currency"
                 hint="Prices are not converted when the currency changes."
@@ -138,27 +152,8 @@ export default function VenueSettings({
               {error}
             </p>
           )}
-          <footer className="ws-settings-save">
-            <span>
-              {dirty ? "Unsaved Changes" : "Saved to Draft"} · Publish to update
-              the guest menu.
-            </span>
-            <button className="button primary" disabled={!dirty || busy}>
-              {busy ? (
-                <LoaderCircle size={17} className="spin" />
-              ) : (
-                <Check size={17} />
-              )}
-              Save Details
-            </button>
-          </footer>
         </fieldset>
       </form>
-      <section className="ws-panel ws-permanent-link">
-        <h2>Guest Menu Link</h2>
-        <p>This address stays fixed when you update your venue or menu.</p>
-        <CopyLink value={menuUrl(menu)} />
-      </section>
     </>
   );
 }

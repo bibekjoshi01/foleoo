@@ -11,7 +11,6 @@ import {
   CircleHelp,
   ExternalLink,
   Eye,
-  FileText,
   Info,
   LayoutList,
   LoaderCircle,
@@ -233,14 +232,6 @@ export default function Workspace() {
     !model.saveError &&
     !model.conflict &&
     !formDirty;
-  const publishedTime = state.publishedAt
-    ? new Intl.DateTimeFormat(undefined, {
-        day: "numeric",
-        month: "short",
-        hour: "numeric",
-        minute: "2-digit",
-      }).format(new Date(state.publishedAt))
-    : "";
   return (
     <div className="owner-app">
       <aside className="ws-sidebar">{sidebar()}</aside>
@@ -379,44 +370,6 @@ export default function Workspace() {
                 </div>
               </div>
             )}
-            <section
-              className={`ws-publication${!state.published ? " is-draft" : changed ? " has-changes" : " is-published"}`}
-              aria-label="Publication Status"
-            >
-              {!state.published ? (
-                <FileText size={19} />
-              ) : changed ? (
-                <Info size={19} />
-              ) : (
-                <CheckCircle2 size={19} />
-              )}
-              <div>
-                <strong>
-                  {!state.published
-                    ? "Not Published"
-                    : changed
-                      ? "Unpublished Changes"
-                      : "Published"}
-                </strong>
-                <span>
-                  {!state.published
-                    ? "Customers can view your menu after you publish."
-                    : changed
-                      ? "Customers still see the last published menu."
-                      : `Updated ${publishedTime}`}
-                </span>
-              </div>
-              {state.published && (
-                <a
-                  href={`/m/${menu.id}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label="Open Published Guest Menu"
-                >
-                  <ExternalLink size={17} />
-                </a>
-              )}
-            </section>
             <fieldset className="ws-page-controls" disabled={model.publishing}>
               <legend className="sr-only">Workspace Controls</legend>
               {page === "menu" ? (
@@ -569,9 +522,6 @@ export default function Workspace() {
               </p>
             </li>
           </ol>
-          <button className="button primary" onClick={() => setHelp(false)}>
-            Close
-          </button>
         </Dialog>
       )}
     </div>

@@ -1,0 +1,470 @@
+@import url("https://fonts.googleapis.com/css2?family=Google+Sans:wght@500&display=swap");
+
+.login-page {
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  min-height: 100svh;
+  padding: 16px;
+  background: #fff;
+  color: #233b33;
+}
+
+.login-visual {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 680px;
+  padding: clamp(32px, 4.5vw, 72px);
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 12px;
+  background: #253d31;
+  color: #fff;
+}
+
+.login-photo,
+.login-photo::after,
+.login-photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.login-photo {
+  z-index: -1;
+}
+
+.login-photo img {
+  object-fit: cover;
+  object-position: 48% center;
+}
+
+.login-photo::after {
+  content: "";
+  background: linear-gradient(
+    180deg,
+    rgb(13 28 22 / 40%) 0%,
+    rgb(13 28 22 / 10%) 30%,
+    rgb(13 28 22 / 66%) 67%,
+    rgb(13 28 22 / 94%) 100%
+  );
+}
+
+.login-brand {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  font-family: "Manrope", sans-serif;
+  font-size: 39px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -2px;
+}
+
+.login-brand-period {
+  color: #bbd4af;
+}
+
+.login-brand-symbol {
+  position: relative;
+  width: 23px;
+  height: 29px;
+  margin-right: 11px;
+  transform: rotate(-10deg);
+}
+
+.login-brand-symbol span {
+  position: absolute;
+  left: 0;
+  border-radius: 2px;
+  background: #fff;
+}
+
+.login-brand-symbol span:nth-child(1) {
+  width: 8px;
+  height: 29px;
+}
+
+.login-brand-symbol span:nth-child(2) {
+  width: 23px;
+  height: 8px;
+}
+
+.login-brand-symbol span:nth-child(3) {
+  top: 13px;
+  width: 18px;
+  height: 7px;
+  background: #bbd4af;
+}
+
+.login-product-copy {
+  padding-top: 220px;
+}
+
+.login-product-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.6;
+  letter-spacing: 1.8px;
+  color: #e4eadd;
+}
+
+.login-product-copy h1 {
+  margin-top: 24px;
+  font-size: clamp(40px, 4.1vw, 66px);
+  font-weight: 550;
+  line-height: 1.13;
+  letter-spacing: -2.6px;
+}
+
+.login-product-copy p {
+  margin-top: 25px;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.85;
+  color: #e1e5de;
+}
+
+.login-entry {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 68px 44px;
+}
+
+.login-form {
+  width: 100%;
+  max-width: 384px;
+}
+
+.login-workspace-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 30px;
+  border: 1px solid #dee6db;
+  border-radius: 13px;
+  background: #f2f5ef;
+  color: #527053;
+}
+
+.login-eyebrow {
+  display: block;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.6;
+  letter-spacing: 1.9px;
+  color: #6c7c6d;
+}
+
+.login-form h2 {
+  margin-top: 11px;
+  font-size: 33px;
+  font-weight: 650;
+  line-height: 1.4;
+  letter-spacing: -1.3px;
+}
+
+.login-description {
+  margin-top: 11px;
+  margin-bottom: 34px;
+  font-size: 16px;
+  line-height: 1.8;
+  color: #68766e;
+}
+
+.login-google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 12px;
+  border: 1px solid #747775;
+  border-radius: 6px;
+  background: #fff;
+  color: #1f1f1f;
+  font-family: "Google Sans", Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  transition:
+    background-color 150ms,
+    box-shadow 150ms;
+}
+
+.login-google img {
+  flex: 0 0 20px;
+  object-fit: contain;
+}
+
+.login-google:hover {
+  background: #f8fafb;
+  box-shadow: 0 1px 3px rgb(27 39 33 / 8%);
+}
+
+.login-google:focus-visible,
+.login-brand:focus-visible,
+.login-google-details summary:focus-visible {
+  outline: 3px solid #5c8064;
+  outline-offset: 5px;
+}
+
+.login-first-visit {
+  margin-top: 16px;
+  font-size: 13px;
+  line-height: 1.7;
+  text-align: center;
+  color: #68766e;
+}
+
+.login-access-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-top: 34px;
+  padding-top: 24px;
+  border-top: 1px solid #e7ebe5;
+  color: #637367;
+}
+
+.login-access-note svg {
+  margin-top: 2px;
+}
+
+.login-access-note p {
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.login-google-details {
+  margin-top: 15px;
+  font-size: 14px;
+  line-height: 1.8;
+  color: #637367;
+}
+
+.login-google-details summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  gap: 7px;
+  cursor: pointer;
+  list-style: none;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: #c7d0c4;
+}
+
+.login-google-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.login-google-details[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.login-google-details > p {
+  max-width: 370px;
+  margin-top: 9px;
+  font-size: 14px;
+  line-height: 1.85;
+}
+
+.login-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 23px;
+  padding: 14px;
+  border: 1px solid #e9d0c5;
+  border-radius: 6px;
+  background: #fff6f1;
+  color: #94523e;
+}
+
+.login-error svg {
+  margin-top: 2px;
+}
+
+.login-error p {
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+@media (min-width: 1700px) {
+  .login-page {
+    padding: 24px;
+  }
+
+  .login-visual {
+    border-radius: 16px;
+  }
+
+  .login-entry {
+    padding: 80px;
+  }
+}
+
+@media (max-width: 1000px) {
+  .login-page {
+    padding: 12px;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .login-visual {
+    min-height: 660px;
+    padding: 34px;
+  }
+
+  .login-product-copy h1 {
+    font-size: 44px;
+    letter-spacing: -1.8px;
+  }
+
+  .login-product-label {
+    font-size: 9px;
+    letter-spacing: 1.3px;
+  }
+
+  .login-product-copy p {
+    font-size: 16px;
+  }
+
+  .login-entry {
+    padding: 46px 30px;
+  }
+
+  .login-form h2 {
+    font-size: 29px;
+  }
+
+  .login-description {
+    font-size: 16px;
+  }
+
+  .login-desktop-break {
+    display: none;
+  }
+}
+
+@media (max-width: 680px) {
+  .login-page {
+    display: flex;
+    flex-direction: column;
+    min-height: 100svh;
+    padding: 0;
+  }
+
+  .login-visual {
+    min-height: 0;
+    padding: 27px 26px 31px;
+    border-radius: 0;
+  }
+
+  .login-photo img {
+    object-position: 50% 43%;
+  }
+
+  .login-photo::after {
+    background: linear-gradient(
+      180deg,
+      rgb(13 28 22 / 50%),
+      rgb(13 28 22 / 91%)
+    );
+  }
+
+  .login-brand {
+    font-size: 32px;
+  }
+
+  .login-brand-symbol {
+    transform: rotate(-10deg) scale(0.83);
+    transform-origin: left center;
+    margin-right: 5px;
+  }
+
+  .login-product-copy {
+    padding-top: 43px;
+  }
+
+  .login-product-label {
+    font-size: 9px;
+    letter-spacing: 1.4px;
+  }
+
+  .login-product-label svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .login-product-copy h1 {
+    margin-top: 14px;
+    font-size: 39px;
+    letter-spacing: -1.5px;
+  }
+
+  .login-product-copy p {
+    max-width: 310px;
+    margin-top: 15px;
+    font-size: 16px;
+    line-height: 1.75;
+  }
+
+  .login-entry {
+    flex: 1;
+    align-items: flex-start;
+    padding: 37px 26px 32px;
+  }
+
+  .login-form {
+    max-width: 400px;
+  }
+
+  .login-workspace-icon {
+    display: none;
+  }
+
+  .login-eyebrow {
+    font-size: 9px;
+    letter-spacing: 1.6px;
+  }
+
+  .login-form h2 {
+    margin-top: 8px;
+    font-size: 28px;
+    letter-spacing: -0.9px;
+  }
+
+  .login-description {
+    margin-top: 8px;
+    margin-bottom: 25px;
+    font-size: 16px;
+  }
+
+  .login-google {
+    min-height: 50px;
+  }
+
+  .login-first-visit {
+    font-size: 13px;
+  }
+
+  .login-access-note {
+    margin-top: 27px;
+    padding-top: 21px;
+  }
+
+  .login-access-note p,
+  .login-google-details,
+  .login-google-details > p {
+    font-size: 14px;
+  }
+}

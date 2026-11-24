@@ -7,16 +7,11 @@ import {
   useRef,
   type ReactNode,
 } from "react";
-import {
-  Coffee,
-  LoaderCircle,
-  LogOut,
-  Plus,
-  ShieldCheck,
-  Store,
-} from "lucide-react";
+import { Coffee, LoaderCircle, LogOut, Plus } from "lucide-react";
 import { request, setCsrfToken, errorMessage, ApiError } from "./api.js";
 import type { AuthSession, Currency, Venue } from "../shared/menu.js";
+import Login from "./login.js";
+
 interface OwnerContext {
   session: AuthSession;
   venue: Venue;
@@ -31,89 +26,6 @@ export function useOwner() {
   const context = useContext(Context);
   if (!context) throw new Error("Owner context is unavailable.");
   return context;
-}
-function GoogleMark() {
-  return (
-    <svg width="19" height="19" viewBox="0 0 48 48" aria-hidden="true">
-      <path
-        fill="#4285F4"
-        d="M43.6 24.5c0-1.4-.1-2.7-.4-4H24v7.6h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.7c3.9-3.6 6-8.8 6-14.9Z"
-      />
-      <path
-        fill="#34A853"
-        d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.7-5.1c-1.8 1.2-4.1 1.9-6.8 1.9-5.3 0-9.9-3.6-11.5-8.5H5.6v5.3A20.4 20.4 0 0 0 24 44Z"
-      />
-      <path
-        fill="#FBBC05"
-        d="M12.5 27.4a12.2 12.2 0 0 1 0-7.8v-5.3H5.6a20 20 0 0 0 0 18.4l6.9-5.3Z"
-      />
-      <path
-        fill="#EA4335"
-        d="M24 11.1c3 0 5.5 1 7.5 2.9l5.6-5.6A19.7 19.7 0 0 0 24 3a20.4 20.4 0 0 0-18.4 11.3l6.9 5.3c1.6-4.9 6.2-8.5 11.5-8.5Z"
-      />
-    </svg>
-  );
-}
-function Login() {
-  const failed = new URLSearchParams(window.location.search).has("error");
-  return (
-    <main className="auth-layout">
-      <section className="auth-story">
-        <a href="/" className="auth-logo">
-          folio<span>.</span>
-        </a>
-        <div>
-          <span className="auth-eyebrow">A FRESH MENU. A FOREVER QR.</span>
-          <h1>
-            A little less paper.
-            <br />A lot more possibility.
-          </h1>
-          <p>
-            A beautiful menu for your kind of place. Update your dishes, design
-            your QR, and make every first impression a good one.
-          </p>
-          <div className="auth-proof">
-            <Coffee size={18} />
-            Made for cafés, restaurants, and small hotels.
-          </div>
-        </div>
-        <small>Good food deserves a good first impression.</small>
-      </section>
-      <section className="auth-form-panel">
-        <div className="auth-card">
-          <span className="auth-icon">
-            <Store size={27} />
-          </span>
-          <h2>Welcome to your table.</h2>
-          <p>
-            Sign in to create or manage your venue.
-            <br />
-            Your next fresh chapter starts here.
-          </p>
-          {failed && (
-            <div className="auth-error" role="alert">
-              Google sign-in could not be completed. Please try again.
-            </div>
-          )}
-          <a className="google-button" href="/api/auth/google">
-            <GoogleMark />
-            Continue with Google
-          </a>
-          <div className="auth-privacy">
-            <ShieldCheck size={16} />
-            <span>
-              We only use your name and email to create your account. We never
-              request access to your Google files or inbox.
-            </span>
-          </div>
-          <div className="auth-free">
-            <span />
-            Free menus. Beautiful QR designs. No card needed.
-          </div>
-        </div>
-      </section>
-    </main>
-  );
 }
 function VenueOnboarding({
   session,

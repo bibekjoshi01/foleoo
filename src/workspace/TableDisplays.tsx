@@ -9,11 +9,17 @@ import {
   Layers3,
   LoaderCircle,
   MoveHorizontal,
+  QrCode,
   RotateCcw,
+  Share2,
   ShoppingBag,
+  Wifi,
 } from "lucide-react";
 import type { Menu } from "../../shared/menu.js";
-import { makePrintSvg } from "../qr.js";
+import {
+  makeTableDisplayArtwork,
+  type DisplayFaceKind,
+} from "./table-display-artwork.js";
 import { Dialog, Field } from "../ui/common.js";
 import "./table-displays.css";
 
@@ -23,32 +29,34 @@ const displays = [
     label: "One-Sided",
     title: "A Clear First Impression.",
     description:
-      "One printed face. A simple display for tables or counters where customers approach from one direction.",
-    detail: "1 printed face",
+      "Your menu QR on one printed face. A simple display for tables and counters.",
+    detail: "Menu",
     shape: "Single-Face Display",
-    faces: 1,
+    faces: ["menu"],
   },
   {
     id: "double",
     label: "Two-Sided",
     title: "Both Sides of the Table.",
     description:
-      "Two printed faces in a tent-style display. Keep your QR visible to customers sitting opposite each other.",
-    detail: "2 printed faces",
+      "Your menu on one side, guest Wi-Fi on the other. Two useful QRs in one table display.",
+    detail: "Menu + Wi-Fi",
     shape: "Two-Sided Table Tent",
-    faces: 2,
+    faces: ["menu", "wifi"],
   },
   {
     id: "triple",
     label: "Three-Sided",
     title: "More Ways to Connect.",
     description:
-      "Three printed faces in a triangular display. Give customers around the table a side to scan.",
-    detail: "3 printed faces",
+      "Your menu, guest Wi-Fi and social page, each on its own side. Everything customers need in one display.",
+    detail: "Menu + Wi-Fi + Social Media",
     shape: "Three-Sided Table Display",
-    faces: 3,
+    faces: ["menu", "wifi", "social"],
   },
 ] as const;
+
+const faceIcons = { menu: QrCode, wifi: Wifi, social: Share2 };
 
 export default function TableDisplays({
   menu,
@@ -62,8 +70,9 @@ export default function TableDisplays({
   const [review, setReview] = useState(false);
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState(false);
-  const [artwork, setArtwork] = useState("");
-  const [artworkError, setArtworkError] = useState(false);
+  const [artwork, setArtwork] = useState<Awaited<
+    ReturnType<typeof makeTableDisplayArtwork>
+  > | null>(null);
   const [rotation, setRotation] = useState(-24);
   const drag = useRef<{ x: number; angle: number } | null>(null);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -73,20 +82,14 @@ export default function TableDisplays({
   const display = displays[selected]!;
   const validQuantity =
     /^\d+$/.test(quantity) && Number(quantity) >= 1 && Number(quantity) <= 500;
-  const orderSummary = `Foleoo Table Display Enquiry\nVenue: ${menu.restaurant.name}\nDisplay: ${display.shape}\nQuantity: ${quantity}\n\nPlease share pricing, print specifications and delivery options.\nThis is an enquiry, not a confirmed order.`;
+  const orderSummary = `Foleoo Table Display Enquiry\nVenue: ${menu.restaurant.name}\nDisplay: ${display.shape}\nQR Faces: ${display.detail}\nQuantity: ${quantity}\n\nPlease share pricing, print specifications and delivery options.\nThis is an enquiry, not a confirmed order.`;
 
   useEffect(() => {
     let live = true;
-    void makePrintSvg(menu, menu.qr)
-      .then((svg) => {
-        if (live)
-          setArtwork(
-            `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`,
-          );
-      })
-      .catch(() => {
-        if (live) setArtworkError(true);
-      });
+    setArtwork(null);
+    void makeTableDisplayArtwork(menu).then((faces) => {
+      if (live) setArtwork(faces);
+    });
     return () => {
       live = false;
     };
@@ -164,7 +167,7 @@ export default function TableDisplays({
                   className="td-interaction"
                   role="group"
                   tabIndex={0}
-                  aria-label={`${display.shape} 3D preview. Drag horizontally or use Left and Right arrow keys to rotate.`}
+                  aria-label={`${display.shape}: ${display.detail}. Drag horizontally or use Left and Right arrow keys to rotate.`}
                   onKeyDown={(event) => {
                     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight")
                       return;
@@ -202,23 +205,36 @@ export default function TableDisplays({
                     }
                     aria-hidden="true"
                   >
-                    {Array.from({ length: display.faces }, (_, index) => (
-                      <div
-                        key={`${display.id}-${index}`}
-                        className={`td-face td-face--${index}`}
-                      >
-                        <div className="td-face-back" />
-                        <div className="td-face-print">
-                          <img
-                            src={artwork}
-                            alt=""
-                            draggable={false}
-                            width={400}
-                            height={560}
-                          />
+                    {display.faces.map((kind: DisplayFaceKind, index) => {
+                      const face = artwork[kind];
+                      const FaceIcon = faceIcons[kind];
+                      return (
+                        <div
+                          key={`${display.id}-${index}`}
+                          className={`td-face td-face--${index}`}
+                        >
+                          <div className="td-face-back" />
+                          <div className="td-face-print">
+                            {face.svg ? (
+                              <img
+                                src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(face.svg)}`}
+                                alt=""
+                                draggable={false}
+                                width={400}
+                                height={560}
+                              />
+                            ) : (
+                              <div className="td-face-placeholder">
+                                <strong>{menu.restaurant.name}</strong>
+                                <FaceIcon size={36} />
+                                <b>{face.label}</b>
+                                <span>{face.unavailable}</span>
+                              </div>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                     {display.id === "single" && (
                       <>
                         <div className="td-support" />
@@ -230,18 +246,11 @@ export default function TableDisplays({
                 </div>
               ) : (
                 <div className="td-loading" role="status">
-                  {artworkError ? (
-                    <p>
-                      Preview unavailable. Your display selection is still
-                      available.
-                    </p>
-                  ) : (
-                    <LoaderCircle
-                      className="spin"
-                      size={25}
-                      aria-label="Loading Display Preview"
-                    />
-                  )}
+                  <LoaderCircle
+                    className="spin"
+                    size={25}
+                    aria-label="Loading Display Preview"
+                  />
                 </div>
               )}
               <div className="td-rotate-controls">
@@ -279,10 +288,6 @@ export default function TableDisplays({
               <span>{display.detail} · Illustrative Model</span>
             </div>
           </div>
-          <p className="td-artwork-note">
-            Preview uses your saved menu design. Final artwork and
-            specifications are confirmed before printing.
-          </p>
         </section>
         <section
           className="td-details"
@@ -310,6 +315,10 @@ export default function TableDisplays({
                 <div>
                   <dt>Display</dt>
                   <dd>{display.label}</dd>
+                </div>
+                <div>
+                  <dt>QR Faces</dt>
+                  <dd>{display.detail}</dd>
                 </div>
                 <div>
                   <dt>Quantity</dt>
@@ -377,7 +386,7 @@ export default function TableDisplays({
                 </li>
                 <li>
                   <Check size={17} aria-hidden="true" />
-                  Menu, Wi-Fi or social QR options.
+                  {display.detail}
                 </li>
                 <li>
                   <Check size={17} aria-hidden="true" />
@@ -415,18 +424,6 @@ export default function TableDisplays({
                   Preview your selection. Ordering and pricing are coming soon.
                 </p>
               </form>
-              <div className="td-free-note">
-                <span className="td-free-icon">
-                  <Check size={16} aria-hidden="true" />
-                </span>
-                <div>
-                  <strong>The Software Stays Free</strong>
-                  <p>
-                    Printed displays are optional. You can always download and
-                    print your QR cards yourself.
-                  </p>
-                </div>
-              </div>
             </>
           )}
         </section>

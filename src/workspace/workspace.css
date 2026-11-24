@@ -1065,54 +1065,74 @@
 .ws-draft-aside {
   display: none;
 }
-.ws-wifi-qr {
+.ws-qr-tabs {
   display: flex;
+  gap: 6px;
+  padding: 5px;
+  margin-bottom: 24px;
+  border: 1px solid #dde5d6;
+  border-radius: 11px;
+  background: #edf2e8;
+  width: fit-content;
+  max-width: 100%;
+}
+.ws-qr-tabs > button {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 18px;
-  border-top: 1px solid #e4ecdc;
-  padding-top: 22px;
-  margin-top: 22px;
-}
-.ws-wifi-qr-copy {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  flex: 1 1 230px;
-}
-.ws-wifi-qr-copy > svg {
-  flex-shrink: 0;
-  margin-top: 3px;
-  color: #617b50;
-}
-.ws-wifi-qr-copy h3 {
-  font-size: 15px;
-  font-weight: 650;
-  line-height: 1.6;
-}
-.ws-wifi-qr-copy p {
-  font-size: 13px;
-  color: #6b8259;
-  line-height: 1.7;
-  margin-top: 3px;
-}
-.ws-wifi-qr-actions {
-  display: flex;
-  flex-wrap: wrap;
+  justify-content: center;
   gap: 9px;
+  padding: 12px 22px;
+  min-height: 44px;
+  border-radius: 7px;
+  color: #677a5e;
+  font-size: 14px;
+  font-weight: 550;
+  white-space: nowrap;
 }
-.ws-wifi-qr-actions .button {
-  font-size: 13px;
-  padding: 11px 14px;
+.ws-qr-tabs > button[aria-selected="true"] {
+  color: #284f46;
+  background: #fff;
+  box-shadow: 0 1px 4px #253d2412;
 }
-.ws-wifi-qr-preview {
-  position: static;
-  padding: 18px;
+.ws-qr-tab-dirty {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #9a773e;
 }
-.ws-wifi-qr-preview .ws-qr-stage {
-  min-height: 0;
-  padding: 20px 8px;
+.ws-qr-setup .ws-field-hint {
+  margin-bottom: 0;
+}
+.ws-qr-empty {
+  max-width: 240px;
+  text-align: center;
+  color: #718568;
+  padding: 30px 12px;
+}
+.ws-qr-empty > svg {
+  margin-bottom: 14px;
+  opacity: 0.65;
+}
+.ws-qr-empty p {
+  font-size: 14px;
+  line-height: 1.8;
+}
+@media (max-width: 680px) {
+  .ws-qr-tabs {
+    width: 100%;
+    gap: 3px;
+  }
+  .ws-qr-tabs > button {
+    flex: 1;
+    padding: 11px 8px;
+    gap: 6px;
+    font-size: 12px;
+  }
+  .ws-qr-tabs > button > svg {
+    width: 15px;
+    height: 15px;
+  }
 }
 .ws-preview-controls {
   display: flex;

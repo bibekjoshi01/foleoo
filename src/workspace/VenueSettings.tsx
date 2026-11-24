@@ -4,7 +4,6 @@ import type { Currency, Restaurant } from "../../shared/menu.js";
 import { CopyLink, Field } from "../ui/common.js";
 import { menuUrl } from "../qr.js";
 import type { EditorProps } from "./types.js";
-import WifiQrDownload from "./WifiQrDownload.js";
 
 export default function VenueSettings({
   menu,
@@ -133,46 +132,6 @@ export default function VenueSettings({
                 </span>
               </Field>
             </div>
-          </section>
-          <section className="ws-panel ws-settings-section">
-            <header>
-              <h2>
-                Guest Wi-Fi <span>Optional</span>
-              </h2>
-              <p>These details appear on your published menu.</p>
-            </header>
-            <div className="form-row">
-              <Field label="Network Name">
-                <input
-                  autoComplete="off"
-                  maxLength={100}
-                  value={form.wifi}
-                  onChange={(event) => set("wifi", event.target.value)}
-                  placeholder="Leave blank to hide Wi-Fi"
-                />
-              </Field>
-              <Field
-                label="Guest Password"
-                hint="Leave blank for an open network."
-              >
-                <input
-                  type="text"
-                  autoComplete="off"
-                  maxLength={100}
-                  value={form.wifiPassword}
-                  onChange={(event) => set("wifiPassword", event.target.value)}
-                  placeholder="Guest network password"
-                />
-              </Field>
-            </div>
-            {form.wifi.trim() && (
-              <WifiQrDownload
-                restaurant={form}
-                design={menu.qr}
-                venueId={menu.id}
-                notify={notify}
-              />
-            )}
           </section>
           {error && (
             <p className="form-error" role="alert">

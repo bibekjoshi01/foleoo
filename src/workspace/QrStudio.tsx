@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { QrCode, Share2, Wifi } from "lucide-react";
+import { QrCode, Share2, ShoppingBag, Wifi } from "lucide-react";
 import { MenuQrEditor, SocialQrEditor, WifiQrEditor } from "./QrEditors.js";
+import TableDisplays from "./TableDisplays.js";
 import type { EditorProps } from "./types.js";
 
 const tabs = [
@@ -27,6 +28,7 @@ export default function QrStudio({
     social: false,
   });
   const [saveTarget, setSaveTarget] = useState<HTMLDivElement | null>(null);
+  const [showDisplays, setShowDisplays] = useState(false);
   const id = useId();
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const menuDirty = useCallback(
@@ -59,46 +61,57 @@ export default function QrStudio({
           <h1>QR Code</h1>
           <p>Create QR cards for your menu, Wi-Fi and social pages.</p>
         </div>
-        <div className="ws-qr-heading-actions" ref={setSaveTarget} />
+        <button
+          type="button"
+          className="button primary ws-order-displays"
+          onClick={() => setShowDisplays(true)}
+        >
+          <ShoppingBag size={17} aria-hidden="true" />
+          Order Table Displays
+        </button>
       </div>
-      <div className="ws-qr-tabs" role="tablist" aria-label="QR Type">
-        {tabs.map((tab, index) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            id={`${id}-${tab.id}-tab`}
-            aria-controls={`${id}-${tab.id}-panel`}
-            aria-selected={active === tab.id}
-            tabIndex={active === tab.id ? 0 : -1}
-            ref={(button) => {
-              buttons.current[index] = button;
-            }}
-            onClick={() => select(tab.id)}
-            onKeyDown={(event) => {
-              let next = index;
-              if (event.key === "ArrowRight") next = (index + 1) % tabs.length;
-              else if (event.key === "ArrowLeft")
-                next = (index + tabs.length - 1) % tabs.length;
-              else if (event.key === "Home") next = 0;
-              else if (event.key === "End") next = tabs.length - 1;
-              else return;
-              event.preventDefault();
-              select(tabs[next]!.id);
-              buttons.current[next]?.focus();
-            }}
-          >
-            <tab.icon size={17} aria-hidden="true" />
-            <span>{tab.label}</span>
-            {dirty[tab.id] && (
-              <span
-                className="ws-qr-tab-dirty"
-                role="img"
-                aria-label="Unsaved Changes"
-              />
-            )}
-          </button>
-        ))}
+      <div className="ws-qr-toolbar">
+        <div className="ws-qr-tabs" role="tablist" aria-label="QR Type">
+          {tabs.map((tab, index) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              id={`${id}-${tab.id}-tab`}
+              aria-controls={`${id}-${tab.id}-panel`}
+              aria-selected={active === tab.id}
+              tabIndex={active === tab.id ? 0 : -1}
+              ref={(button) => {
+                buttons.current[index] = button;
+              }}
+              onClick={() => select(tab.id)}
+              onKeyDown={(event) => {
+                let next = index;
+                if (event.key === "ArrowRight")
+                  next = (index + 1) % tabs.length;
+                else if (event.key === "ArrowLeft")
+                  next = (index + tabs.length - 1) % tabs.length;
+                else if (event.key === "Home") next = 0;
+                else if (event.key === "End") next = tabs.length - 1;
+                else return;
+                event.preventDefault();
+                select(tabs[next]!.id);
+                buttons.current[next]?.focus();
+              }}
+            >
+              <tab.icon size={17} aria-hidden="true" />
+              <span>{tab.label}</span>
+              {dirty[tab.id] && (
+                <span
+                  className="ws-qr-tab-dirty"
+                  role="img"
+                  aria-label="Unsaved Changes"
+                />
+              )}
+            </button>
+          ))}
+        </div>
+        <div className="ws-qr-heading-actions" ref={setSaveTarget} />
       </div>
       {tabs.map((tab) => (
         <div
@@ -131,6 +144,9 @@ export default function QrStudio({
           )}
         </div>
       ))}
+      {showDisplays && (
+        <TableDisplays menu={menu} onClose={() => setShowDisplays(false)} />
+      )}
     </>
   );
 }

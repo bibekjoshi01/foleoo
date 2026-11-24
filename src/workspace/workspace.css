@@ -1043,6 +1043,16 @@
 .ws-draft-aside {
   display: none;
 }
+.ws-qr-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 24px;
+}
+.ws-qr-toolbar .ws-qr-tabs {
+  margin-bottom: 0;
+}
 .ws-qr-tabs {
   display: flex;
   gap: 6px;
@@ -1097,6 +1107,20 @@
   line-height: 1.8;
 }
 @media (max-width: 680px) {
+  .ws-qr-toolbar {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .ws-qr-toolbar .ws-qr-heading-actions {
+    margin-left: auto;
+  }
+  .ws-page-heading:has(.ws-order-displays) {
+    flex-wrap: wrap;
+  }
+  .ws-page-heading > .ws-order-displays {
+    margin-top: 0;
+    margin-left: auto;
+  }
   .ws-qr-tabs {
     width: 100%;
     gap: 3px;

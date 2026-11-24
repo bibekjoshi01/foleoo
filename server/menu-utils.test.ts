@@ -9,30 +9,34 @@ import {
   visibleMenuItems,
 } from "../src/menu-utils.js";
 import { emptyMenu, menuSchema } from "../shared/menu.js";
-import { initialMenu } from "./seed.js";
+import { createTestMenu } from "../tests/fixtures/menu.js";
+
+const testMenu = createTestMenu();
 
 test("guest search ignores accents, casing, and incidental whitespace", () => {
   assert.equal(normalizeSearch("  Café   LATTE  "), "cafe latte");
-  assert.equal(visibleMenuItems(initialMenu, "cafe latte")[0]?.id, "latte");
-  assert.equal(visibleMenuItems(initialMenu, "VEGAN").length, 2);
+  assert.equal(visibleMenuItems(testMenu, "cafe latte")[0]?.id, "latte");
+  assert.equal(visibleMenuItems(testMenu, "VEGAN").length, 2);
 });
 test("guest results never include sold-out dishes and never change the underlying menu", () => {
-  const before = JSON.stringify(initialMenu);
-  assert.equal(visibleMenuItems(initialMenu).length, 13);
-  assert.ok(!visibleMenuItems(initialMenu).some((item) => item.id === "eggs"));
-  assert.equal(visibleMenuItems(initialMenu, "no-matching-item").length, 0);
-  assert.equal(JSON.stringify(initialMenu), before);
+  const before = JSON.stringify(testMenu);
+  assert.equal(visibleMenuItems(testMenu).length, 3);
+  assert.ok(
+    !visibleMenuItems(testMenu).some((item) => item.id === "unavailable"),
+  );
+  assert.equal(visibleMenuItems(testMenu, "no-matching-item").length, 0);
+  assert.equal(JSON.stringify(testMenu), before);
 });
 test("QR artwork changes do not mark customer content as unpublished", () => {
-  const menu = structuredClone(initialMenu);
+  const menu = structuredClone(testMenu);
   menu.qr.template = "arch";
   menu.qr.heading = "A different heading";
-  assert.equal(guestContent(menu), guestContent(initialMenu));
+  assert.equal(guestContent(menu), guestContent(testMenu));
   menu.items[0]!.price = 100;
-  assert.notEqual(guestContent(menu), guestContent(initialMenu));
+  assert.notEqual(guestContent(menu), guestContent(testMenu));
 });
 test("saved menu comparison ignores server field ordering but preserves item and category ordering", () => {
-  const menu = structuredClone(initialMenu);
+  const menu = structuredClone(testMenu);
   const { price, ...first } = menu.items[0]!;
   menu.items[0] = { price, ...first };
   const saved = menuSchema.parse(menu);

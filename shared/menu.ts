@@ -76,7 +76,7 @@ export const menuSchema = z
               .string()
               .max(200)
               .regex(
-                /^$|^\/images\/(avocado|pancakes|bowl|eggs|latte|coffee|sandwich|croissant)\.jpg$|^\/uploads\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.webp$/,
+                /^$|^\/uploads\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.webp$/,
               ),
             available: z.boolean(),
             label: z.enum(["", "Popular", "Vegetarian", "Vegan", "New"]),

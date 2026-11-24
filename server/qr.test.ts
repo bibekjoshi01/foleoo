@@ -4,10 +4,12 @@ import sharp from "sharp";
 import jsQRModule from "jsqr";
 const jsQR = jsQRModule as unknown as typeof import("jsqr").default;
 import type { QrDesign } from "../shared/menu.js";
-import { initialMenu } from "./seed.js";
+import { createTestMenu } from "../tests/fixtures/menu.js";
+
+const testMenu = createTestMenu();
 import { makePrintSvg, menuUrl } from "../src/qr.js";
 
-const menu = structuredClone(initialMenu);
+const menu = structuredClone(testMenu);
 menu.qr.baseUrl = "https://menu.example.com";
 
 for (const template of ["classic", "arch", "editorial"] as const) {
@@ -20,7 +22,7 @@ for (const template of ["classic", "arch", "editorial"] as const) {
       .toBuffer({ resolveWithObject: true });
     const decoded = jsQR(new Uint8ClampedArray(data), info.width, info.height);
     assert.ok(decoded, "QR must be decodable within the complete printed card");
-    assert.equal(decoded.data, "https://menu.example.com/m/the-daily-grind");
+    assert.equal(decoded.data, "https://menu.example.com/m/test-venue");
   });
 }
 

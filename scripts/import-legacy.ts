@@ -7,19 +7,17 @@ import { loadConfig } from "../server/config.js";
 import { menuSchema, type Menu } from "../shared/menu.js";
 // Explicit operator action: legacy data is never assigned to an arbitrary signup.
 const email = process.argv[2]?.trim().toLowerCase();
-if (!email)
+const sourceFile = process.argv[3];
+if (!email || !sourceFile)
   throw new Error(
-    "Usage: npm run migrate:legacy -- owner@example.com [path/to/menu.json]. Sign in with Google first.",
+    "Usage: npm run migrate:legacy -- owner@example.com path/to/menu.json. Sign in with Google first.",
   );
 const config = loadConfig();
 const db = new Database(config);
 try {
   await db.migrate();
   const raw: unknown = JSON.parse(
-    await fs.readFile(
-      path.resolve(process.argv[3] || "data/menu.json"),
-      "utf8",
-    ),
+    await fs.readFile(path.resolve(sourceFile), "utf8"),
   );
   if (
     typeof raw !== "object" ||
@@ -38,6 +36,14 @@ try {
     for (const item of menu.items) {
       if (typeof item.image !== "string")
         throw new Error("Invalid legacy photo.");
+      if (
+        item.image &&
+        !item.image.startsWith("data:") &&
+        !item.image.startsWith("/uploads/")
+      )
+        throw new Error(
+          "Import photos as embedded JPG, PNG, or WebP data. Bundled and remote image paths are not supported.",
+        );
       if (item.image.startsWith("/uploads/"))
         throw new Error(
           "The legacy file refers to uploads from another database. Use the original JSON export.",

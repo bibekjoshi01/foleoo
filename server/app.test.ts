@@ -14,7 +14,9 @@ import { Database } from "./database.js";
 import { loadConfig } from "./config.js";
 import type { GoogleProvider } from "./google.js";
 import type { AuthSession, MenuState, Menu } from "../shared/menu.js";
-import { initialMenu } from "./seed.js";
+import { createTestMenu } from "../tests/fixtures/menu.js";
+
+const testMenu = createTestMenu();
 
 const url = process.env.TEST_DATABASE_URL;
 if (!url)
@@ -79,11 +81,11 @@ async function read(owner: typeof ownerA, id: string) {
 }
 function draftFor(state: MenuState): Menu {
   return {
-    ...structuredClone(initialMenu),
+    ...structuredClone(testMenu),
     id: state.draft.id,
     qr: state.draft.qr,
     restaurant: {
-      ...initialMenu.restaurant,
+      ...testMenu.restaurant,
       name: state.draft.restaurant.name,
     },
   };
@@ -136,6 +138,16 @@ test("owner routes require authentication; guest route does not expose a draft",
   const state = await read(ownerA, venueA);
   assert.equal(state.published, null);
   assert.equal(state.draft.items.length, 0);
+  assert.equal(state.draft.restaurant.name, "Venue A");
+  for (const field of [
+    "tagline",
+    "description",
+    "address",
+    "wifi",
+    "wifiPassword",
+    "hours",
+  ] as const)
+    assert.equal(state.draft.restaurant[field], "");
 });
 test("a venue needs an available item before its first publication", async () => {
   const empty = await read(ownerA, venueA);
@@ -264,14 +276,14 @@ test("publishing exposes available dishes only, and draft changes do not leak", 
       (item: Menu["items"][number]) => item.available,
     ),
   );
-  assert.equal(before.body.menu.items.length, 13);
+  assert.equal(before.body.menu.items.length, 3);
   assert.equal(before.headers["cache-control"], "no-store");
   const state = await read(ownerA, venueA);
   menu.items[0]!.price = 777;
   menu.restaurant.name = "A renamed venue";
   await put(ownerA, venueA, menu, state.revision).expect(200);
   const after = await supertest(app).get(`/api/public/${venueA}`).expect(200);
-  assert.equal(after.body.menu.items[0].price, 480);
+  assert.equal(after.body.menu.items[0].price, 250);
   assert.equal(after.body.menu.restaurant.name, "Venue A");
 });
 test("concurrent stale edits cannot silently overwrite each other", async () => {
@@ -307,6 +319,8 @@ test("permanent links and schema constraints cannot be changed by clients", asyn
   await put(ownerA, venueA, menu, state.revision).expect(400);
   menu.items[0]!.price = 10;
   menu.items[0]!.image = "javascript:alert(1)";
+  await put(ownerA, venueA, menu, state.revision).expect(400);
+  menu.items[0]!.image = "/images/removed-demo.jpg";
   await put(ownerA, venueA, menu, state.revision).expect(400);
 });
 test("uploads reject spoofed and oversized files, strip metadata, and keep drafts private", async () => {
@@ -387,7 +401,7 @@ test("unknown endpoints and malformed JSON return safe errors with request IDs",
 test("legacy migration preserves the original file and imports photos atomically", async (t) => {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "folio-import-"));
   t.after(() => fs.rm(directory, { recursive: true, force: true }));
-  const menu = structuredClone(initialMenu);
+  const menu = structuredClone(testMenu);
   menu.id = "legacy-import-fixture";
   const photo = await sharp({
     create: { width: 5, height: 5, channels: 3, background: "#00ff00" },
@@ -425,7 +439,7 @@ test("legacy migration preserves the original file and imports photos atomically
     );
   await run();
   const imported = await db.menu(menu.id, ownerA.session.user.id);
-  assert.equal(imported.draft.items[0]!.price, 480);
+  assert.equal(imported.draft.items[0]!.price, 250);
   assert.match(imported.draft.items[0]!.image, /^\/uploads\//);
   assert.equal(await fs.readFile(file, "utf8"), original);
   const photos = await db.pool.query(

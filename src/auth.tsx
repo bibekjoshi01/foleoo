@@ -86,7 +86,7 @@ function VenueOnboarding({
             maxLength={80}
             value={name}
             onChange={(event) => setName(event.target.value)}
-            placeholder="e.g. The Daily Grind"
+            placeholder="Enter Your Venue Name"
           />
         </label>
         <label className="field">

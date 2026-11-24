@@ -165,7 +165,7 @@ function ItemDialog({
               maxLength={100}
               value={form.name}
               onChange={(event) => set("name", event.target.value)}
-              placeholder="e.g. Avocado toast"
+              placeholder="Enter Item Name"
             />
           </Field>
           <Field
@@ -177,7 +177,7 @@ function ItemDialog({
               maxLength={500}
               value={form.description}
               onChange={(event) => set("description", event.target.value)}
-              placeholder="e.g. Sourdough, avocado, and a poached egg"
+              placeholder="Ingredients or additional details"
             />
           </Field>
           <div className="form-row">

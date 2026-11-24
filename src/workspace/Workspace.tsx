@@ -18,6 +18,7 @@ import {
   Menu as MenuIcon,
   QrCode,
   Settings2,
+  Smartphone,
   X,
 } from "lucide-react";
 import { AccountControls, useOwner, VenuePicker } from "../auth.js";
@@ -444,9 +445,12 @@ export default function Workspace() {
             </fieldset>
           </main>
           {page === "menu" && (
-            <aside className="ws-draft-aside">
-              <div>
-                <h2>Draft Preview</h2>
+            <aside className="ws-draft-aside" aria-label="Draft Phone Preview">
+              <div className="ws-draft-heading">
+                <h2>
+                  <Smartphone size={17} aria-hidden="true" />
+                  Draft Preview
+                </h2>
                 <button
                   className="icon-button"
                   aria-label="Expand Draft Preview"
@@ -455,9 +459,33 @@ export default function Workspace() {
                   <Eye size={18} />
                 </button>
               </div>
-              <p>Your saved draft, as customers will see it.</p>
-              <div className="ws-mini-preview">
-                <GuestMenu menu={menu} preview />
+              <p>Updates with your draft. Publish to go live.</p>
+              <div className="ws-phone-frame">
+                <div
+                  className="ws-mini-preview"
+                  tabIndex={0}
+                  role="region"
+                  aria-label="Guest Menu Phone Preview"
+                >
+                  <GuestMenu menu={menu} preview />
+                </div>
+              </div>
+              <div
+                className={`ws-preview-save-state${model.unsaved ? " is-unsaved" : ""}`}
+                role="status"
+              >
+                {model.saving ? (
+                  <LoaderCircle size={13} className="spin" aria-hidden="true" />
+                ) : model.unsaved ? (
+                  <Info size={13} aria-hidden="true" />
+                ) : (
+                  <CheckCircle2 size={13} aria-hidden="true" />
+                )}
+                {model.saving
+                  ? "Updating Preview…"
+                  : model.unsaved
+                    ? "Unsaved Draft"
+                    : "Saved Draft"}
               </div>
             </aside>
           )}

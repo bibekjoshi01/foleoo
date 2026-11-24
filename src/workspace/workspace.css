@@ -1173,27 +1173,30 @@
 .ws-drawer-content > .ws-sidebar-bottom {
   padding-top: 40px;
 }
-@media (min-width: 1700px) {
+@media (min-width: 1280px) {
   .ws-content-layout {
-    gap: 30px;
+    gap: 24px;
     max-width: 1650px;
-    padding-left: 40px;
-    padding-right: 40px;
+    padding-left: 28px;
+    padding-right: 28px;
   }
   .ws-draft-aside {
     display: block;
-    width: 350px;
+    width: clamp(320px, 24vw, 375px);
     flex-shrink: 0;
     align-self: start;
     position: sticky;
     top: 108px;
   }
-  .ws-draft-aside > div:first-child {
+  .ws-draft-heading {
     display: flex;
     align-items: center;
     justify-content: space-between;
   }
   .ws-draft-aside h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     font-size: 15px;
     font-weight: 600;
   }
@@ -1201,15 +1204,52 @@
     font-size: 13px;
     line-height: 1.7;
     color: #6e875d;
-    margin: 2px 0 18px;
+    margin: 2px 0 17px;
+  }
+  .ws-phone-frame {
+    position: relative;
+    height: clamp(360px, calc(100svh - 235px), 690px);
+    padding: 23px 7px 9px;
+    border: 1px solid #cdd9c7;
+    border-radius: 33px;
+    background: #fff;
+    box-shadow:
+      0 15px 35px #263b2310,
+      0 2px 5px #263b2309;
+  }
+  .ws-phone-frame::before {
+    content: "";
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 53px;
+    height: 4px;
+    border-radius: 4px;
+    background: #c4cfbe;
   }
   .ws-mini-preview {
-    border: 1px solid #d7e2cc;
-    border-radius: 13px;
-    max-height: 690px;
+    border: 1px solid #e2e8de;
+    border-radius: 25px;
+    height: 100%;
     overflow: auto;
-    box-shadow: 0 6px 20px #31462507;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #cdd8c5 transparent;
     background: #fff;
+  }
+  .ws-preview-save-state {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    margin-top: 14px;
+    color: #657c58;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  .ws-preview-save-state.is-unsaved {
+    color: #94652f;
   }
   .ws-items-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

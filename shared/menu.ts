@@ -1,0 +1,178 @@
+import { z } from "zod";
+
+const id = z
+  .string()
+  .min(1)
+  .max(100)
+  .regex(/^[a-zA-Z0-9_-]+$/);
+const color = z.string().regex(/^#[0-9a-f]{6}$/i);
+export const currencySchema = z.enum(["NPR", "USD", "INR", "EUR", "GBP"]);
+export const restaurantSchema = z
+  .object({
+    name: z.string().trim().min(1).max(80),
+    tagline: z.string().max(160),
+    description: z.string().max(500),
+    address: z.string().max(200),
+    wifi: z.string().max(100),
+    wifiPassword: z.string().max(100),
+    currency: currencySchema,
+    hours: z.string().max(160),
+    accent: color,
+  })
+  .strict();
+export const qrSchema = z
+  .object({
+    template: z.enum(["classic", "arch", "editorial"]),
+    color,
+    heading: z.string().max(60),
+    subtitle: z.string().max(100),
+    baseUrl: z
+      .string()
+      .max(250)
+      .refine((value) => {
+        try {
+          const url = new URL(value);
+          return (
+            ["https:", "http:"].includes(url.protocol) &&
+            url.pathname === "/" &&
+            !url.search &&
+            !url.hash &&
+            !url.username &&
+            !url.password
+          );
+        } catch {
+          return value === "";
+        }
+      }, "Use a base origin without a path."),
+  })
+  .strict();
+export const menuSchema = z
+  .object({
+    id,
+    restaurant: restaurantSchema,
+    categories: z
+      .array(z.object({ id, name: z.string().trim().min(1).max(60) }).strict())
+      .min(1)
+      .max(30),
+    items: z
+      .array(
+        z
+          .object({
+            id,
+            category: id,
+            name: z.string().trim().min(1).max(100),
+            description: z.string().max(500),
+            price: z
+              .number()
+              .finite()
+              .min(0)
+              .max(10000000)
+              .refine(
+                (value) =>
+                  Math.abs(value * 100 - Math.round(value * 100)) < 0.000001,
+                "Prices support two decimal places.",
+              ),
+            image: z
+              .string()
+              .max(200)
+              .regex(
+                /^$|^\/images\/(avocado|pancakes|bowl|eggs|latte|coffee|sandwich|croissant)\.jpg$|^\/uploads\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.webp$/,
+              ),
+            available: z.boolean(),
+            label: z.enum(["", "Popular", "Vegetarian", "Vegan", "New"]),
+          })
+          .strict(),
+      )
+      .max(500),
+    qr: qrSchema,
+  })
+  .strict()
+  .superRefine((menu, context) => {
+    const categories = new Set(menu.categories.map((category) => category.id));
+    if (categories.size !== menu.categories.length)
+      context.addIssue({
+        code: "custom",
+        message: "Category IDs must be unique.",
+      });
+    if (new Set(menu.items.map((item) => item.id)).size !== menu.items.length)
+      context.addIssue({ code: "custom", message: "Item IDs must be unique." });
+    if (menu.items.some((item) => !categories.has(item.category)))
+      context.addIssue({
+        code: "custom",
+        message: "Every item must belong to a category.",
+      });
+  });
+export type Menu = z.infer<typeof menuSchema>;
+export type Restaurant = Menu["restaurant"];
+export type MenuItem = Menu["items"][number];
+export type Category = Menu["categories"][number];
+export type QrDesign = Menu["qr"];
+export type Currency = Restaurant["currency"];
+export type PublicMenu = Omit<Menu, "qr">;
+export interface MenuState {
+  draft: Menu;
+  published: Menu | null;
+  publishedAt: string | null;
+  revision: number;
+}
+export interface PublicMenuResponse {
+  menu: PublicMenu;
+  publishedAt: string;
+}
+export interface Venue {
+  id: string;
+  name: string;
+}
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+}
+export interface AuthSession {
+  user: User;
+  venues: Venue[];
+  csrfToken: string;
+}
+export const createVenueSchema = z
+  .object({
+    name: z.string().trim().min(1).max(80),
+    currency: currencySchema.default("NPR"),
+  })
+  .strict();
+export const revisionSchema = z
+  .object({ revision: z.number().int().positive() })
+  .strict();
+export const saveMenuSchema = revisionSchema.extend({ menu: menuSchema });
+export function emptyMenu(
+  id: string,
+  name: string,
+  currency: Currency,
+  publicUrl: string,
+): Menu {
+  return {
+    id,
+    restaurant: {
+      name,
+      currency,
+      tagline: "Good food. Great company.",
+      description: "",
+      address: "",
+      wifi: "",
+      wifiPassword: "",
+      hours: "",
+      accent: "#284f46",
+    },
+    categories: [
+      { id: "food", name: "Food" },
+      { id: "drinks", name: "Drinks" },
+    ],
+    items: [],
+    qr: {
+      template: "classic",
+      color: "#243e37",
+      heading: "A little hungry?",
+      subtitle: "Scan for the good stuff.",
+      baseUrl: publicUrl,
+    },
+  };
+}

@@ -413,7 +413,7 @@ export default function TableDisplays({
                 </Field>
                 <button
                   type="submit"
-                  className="button primary td-order-button"
+                  className="button primary td-order-button td-order-button--spread"
                   disabled={!validQuantity}
                 >
                   <ShoppingBag size={18} />

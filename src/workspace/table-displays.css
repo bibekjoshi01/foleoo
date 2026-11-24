@@ -295,10 +295,10 @@
   min-height: 47px;
   margin-top: 4px;
 }
-.td-order-button > svg:last-child {
+.td-order-button--spread > svg:last-child {
   margin-left: auto;
 }
-.td-order-button > svg:first-child {
+.td-order-button--spread > svg:first-child {
   margin-right: auto;
 }
 .td-order-hint {

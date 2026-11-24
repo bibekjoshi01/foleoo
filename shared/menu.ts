@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { qrTemplates } from "./qr-templates.js";
 
 const id = z
   .string()
@@ -22,7 +23,7 @@ export const restaurantSchema = z
   .strict();
 export const qrSchema = z
   .object({
-    template: z.enum(["classic", "arch", "editorial"]),
+    template: z.enum(qrTemplates.map((template) => template.id)),
     color,
     heading: z.string().max(60),
     subtitle: z.string().max(100),

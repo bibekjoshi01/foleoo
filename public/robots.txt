@@ -5,4 +5,4 @@ Disallow: /api/venues/
 Disallow: /api/internal/
 Disallow: /health/
 
-Sitemap: https://foleoo.vercel.app/sitemap.xml
+Sitemap: https://foleoo.cloud/sitemap.xml

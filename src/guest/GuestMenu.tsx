@@ -340,6 +340,13 @@ export default function GuestMenu({
               <span>
                 Menu by <strong>Foleoo.</strong>
               </span>
+              {!preview && (
+                <nav className="gm-legal-links" aria-label="Legal information">
+                  <a href="/privacy">Privacy</a>
+                  <span aria-hidden="true">·</span>
+                  <a href="/terms">Terms</a>
+                </nav>
+              )}
               {preview && (
                 <span className="gm-preview-note">
                   Draft Preview · Customers see your published menu.

@@ -89,6 +89,12 @@ export default function Login() {
             First time here? Signing in creates your account.
           </p>
 
+          <p className="login-legal-consent">
+            By continuing with Google, you agree to our{" "}
+            <a href="/terms">Terms</a> and acknowledge our{" "}
+            <a href="/privacy">Privacy Policy</a>.
+          </p>
+
           <div className="login-access-note">
             <LockKeyhole size={16} strokeWidth={1.7} aria-hidden="true" />
             <p>Your menu stays private until you publish it.</p>
@@ -105,6 +111,12 @@ export default function Login() {
               Drive.
             </p>
           </details>
+
+          <nav className="login-legal-links" aria-label="Legal information">
+            <a href="/privacy">Privacy</a>
+            <span aria-hidden="true">·</span>
+            <a href="/terms">Terms</a>
+          </nav>
         </div>
       </section>
     </main>

@@ -559,6 +559,24 @@
   color: #607452;
   margin-left: 3px;
 }
+.gm-legal-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.gm-legal-links a {
+  color: #52684c;
+  text-decoration: underline;
+  text-decoration-color: #c0cbbc;
+  text-underline-offset: 3px;
+}
+.gm-legal-links a:hover {
+  color: #2f503d;
+  text-decoration-color: currentColor;
+}
 .gm-footer .gm-preview-note {
   font-size: 12px;
   background: #f0f4e9;

@@ -21,7 +21,7 @@ export function mountFrontend(
       }),
     );
   }
-  app.get(["/", "/login", "/m/:id"], (_req, res) =>
+  app.get(["/", "/login", "/privacy", "/terms", "/m/:id"], (_req, res) =>
     res
       .set("Cache-Control", "no-store")
       .sendFile("index.html", { root: directory }),

@@ -11,7 +11,7 @@
     }
   },
   "routes": [
-    { "src": "/(?:|login|m/[^/]+)", "dest": "/api/index" },
+    { "src": "/(?:|login|privacy|terms|m/[^/]+)", "dest": "/api/index" },
     {
       "src": "/assets/(.*)",
       "headers": { "Cache-Control": "public, max-age=31536000, immutable" },

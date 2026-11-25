@@ -8,6 +8,9 @@
 .menu-item-prices strong {
   white-space: nowrap;
 }
+.menu-item-prices:not(.menu-item-prices--offer) strong {
+  font-weight: 400;
+}
 .menu-item-prices del {
   color: #6c7569;
   font-size: 13px;

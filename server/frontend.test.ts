@@ -32,7 +32,29 @@ test("Vercel Marketplace connection strings retain strict certificate verificati
   assert.match(env.DATABASE_URL, /sslmode=require/);
   assert.throws(
     () => loadVercelConfig({ ...env, DATABASE_SSL: "disable" }),
-    /TLS/,
+    /DATABASE_SSL=verify-full/,
+  );
+});
+
+test("Vercel functions always use production security settings", () => {
+  const env = {
+    NODE_ENV: "development",
+    DATABASE_URL: "postgresql://test@db.example/test?sslmode=require",
+    DATABASE_SSL: "verify-full",
+    PUBLIC_URL: "https://menu.example.com",
+    TRUST_PROXY: "1",
+    GOOGLE_CLIENT_ID: "test-client",
+    GOOGLE_CLIENT_SECRET: "test-secret",
+  };
+  assert.equal(loadVercelConfig(env).production, true);
+  assert.throws(
+    () =>
+      loadVercelConfig({
+        ...env,
+        DATABASE_URL: "postgresql://test@db.example/test",
+        DATABASE_SSL: "disable",
+      }),
+    /DATABASE_SSL=verify-full/,
   );
 });
 

@@ -1,4 +1,5 @@
 import { useEffect, useId, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import {
   Check,
   ChevronDown,
@@ -342,16 +343,6 @@ export default function GuestMenu({
             </div>
             <footer className="gm-footer">
               <p>Questions about ingredients? Ask a member of staff.</p>
-              {!preview && feedbackEnabled && (
-                <button
-                  type="button"
-                  className="gm-feedback-trigger"
-                  onClick={() => setShowFeedback(true)}
-                >
-                  <MessageCircle size={17} aria-hidden="true" />
-                  Give Feedback
-                </button>
-              )}
               <span>
                 Menu by <strong>Foleoo.</strong>
               </span>
@@ -371,6 +362,26 @@ export default function GuestMenu({
           </div>
         </div>
       </div>
+      {!preview &&
+        feedbackEnabled &&
+        createPortal(
+          <button
+            type="button"
+            className="gm-feedback-fab"
+            aria-haspopup="dialog"
+            style={
+              {
+                "--gm-accent": restaurant.accent,
+                "--gm-on-accent": contrastText(restaurant.accent),
+              } as CSSProperties
+            }
+            onClick={() => setShowFeedback(true)}
+          >
+            <MessageCircle size={19} aria-hidden="true" />
+            <span>Give Feedback</span>
+          </button>,
+          document.body,
+        )}
       {selectedItem && (
         <ItemDetails
           key={`${selectedItem.id}-${selectedItem.image}`}

@@ -1,3 +1,4 @@
+import type { ImageUploadResponse } from "../shared/plan.js";
 let csrfToken = "";
 export function setCsrfToken(value: string) {
   csrfToken = value;
@@ -52,17 +53,31 @@ export async function request<T>(
 export async function uploadImage(
   venueId: string,
   image: Blob,
-): Promise<string> {
+): Promise<ImageUploadResponse> {
   const response = await fetch(`/api/venues/${venueId}/images`, {
     method: "POST",
     credentials: "same-origin",
     headers: { "Content-Type": image.type, "X-CSRF-Token": csrfToken },
     body: image,
   });
-  const data = (await response.json()) as { url?: string; error?: string };
-  if (!response.ok || !data.url)
-    throw new Error(data.error || "Could not upload this photo.");
-  return data.url;
+  const data = (await response.json()) as
+    | (Partial<ImageUploadResponse> & {
+        error?: string;
+        code?: string;
+        requestId?: string;
+      })
+    | null;
+  if (!response.ok || !data?.url || data.imagesUsed === undefined) {
+    if (response.status === 401)
+      window.dispatchEvent(new Event("folio:unauthenticated"));
+    throw new ApiError(
+      data?.error || "Could not upload this photo.",
+      response.status,
+      data?.code || "UPLOAD_FAILED",
+      data?.requestId,
+    );
+  }
+  return data as ImageUploadResponse;
 }
 export function errorMessage(error: unknown) {
   return error instanceof Error

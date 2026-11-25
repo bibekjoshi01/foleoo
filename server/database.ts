@@ -10,6 +10,8 @@ import type {
   VenueFeedbackItem,
   VenueFeedbackResponse,
 } from "../shared/feedback.js";
+import { freePlanLimits } from "../shared/plan.js";
+import type { AccountPlanResponse } from "../shared/plan.js";
 import { emptyMenu } from "../shared/menu.js";
 import { AppError } from "./errors.js";
 
@@ -221,6 +223,26 @@ export class Database {
       totalViews: dailyViews.reduce((sum, day) => sum + day.views, 0),
       todayViews: dailyViews.at(-1)?.views ?? 0,
       dailyViews,
+    };
+  }
+  async accountPlan(userId: string): Promise<AccountPlanResponse> {
+    const result = await this.pool.query<{
+      venues_used: string;
+      images_used: string;
+    }>(
+      `SELECT
+         (SELECT count(*)::text FROM venues WHERE owner_id=$1) AS venues_used,
+         (SELECT count(*)::text FROM uploads
+          JOIN venues ON venues.id=uploads.venue_id
+          WHERE venues.owner_id=$1) AS images_used`,
+      [userId],
+    );
+    return {
+      plan: "free",
+      venuesUsed: Number(result.rows[0]!.venues_used),
+      venuesLimit: freePlanLimits.venues,
+      imagesUsed: Number(result.rows[0]!.images_used),
+      imagesLimit: freePlanLimits.images,
     };
   }
   async venueFeedback(

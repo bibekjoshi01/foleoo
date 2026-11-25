@@ -7,4 +7,5 @@ export interface EditorProps {
   save: SaveMenu;
   notify: Notify;
   onDirtyChange: (value: boolean) => void;
+  onGoPlan?: () => void;
 }

@@ -7,7 +7,7 @@ import {
   useRef,
   type ReactNode,
 } from "react";
-import { Coffee, LoaderCircle, LogOut, Plus } from "lucide-react";
+import { ChevronRight, Coffee, LoaderCircle, LogOut, Plus } from "lucide-react";
 import { request, setCsrfToken, errorMessage, ApiError } from "./api.js";
 import type { AuthSession, Currency, Venue } from "../shared/menu.js";
 import Login from "./login.js";
@@ -272,16 +272,25 @@ export function OwnerGate({ children }: { children: ReactNode }) {
     </Context.Provider>
   );
 }
-export function AccountControls() {
+export function AccountControls({ onPlanClick }: { onPlanClick: () => void }) {
   const { session, logout } = useOwner();
   return (
     <div className="account-controls">
       <div className="owner-avatar">
         {session.user.name.slice(0, 2).toUpperCase()}
       </div>
-      <div>
+      <div className="account-details">
         <strong>{session.user.name}</strong>
         <span title={session.user.email}>{session.user.email}</span>
+        <button
+          type="button"
+          className="account-plan-link"
+          onClick={onPlanClick}
+        >
+          <span>Your Plan</span>
+          <strong>Free</strong>
+          <ChevronRight size={14} aria-hidden="true" />
+        </button>
       </div>
       <button
         type="button"

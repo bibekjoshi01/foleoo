@@ -576,7 +576,7 @@ textarea {
   font-size: 12px;
   flex-shrink: 0;
 }
-.account-controls > div:nth-child(2) {
+.account-controls > .account-details {
   min-width: 0;
   flex: 1;
 }
@@ -601,6 +601,35 @@ textarea {
 .account-controls .icon-button {
   min-width: 32px;
   padding: 6px;
+}
+.account-controls .account-plan-link {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  min-height: 24px;
+  padding: 2px 0 0;
+  color: #5b754d;
+  text-align: left;
+}
+.account-controls .account-plan-link:hover {
+  color: #31552b;
+}
+.account-controls .account-plan-link > span {
+  display: inline;
+  margin: 0;
+  overflow: visible;
+  color: inherit;
+  font-size: 11px;
+}
+.account-controls .account-plan-link > strong {
+  display: inline;
+  color: #3f6135;
+  font-size: 11px;
+  font-weight: 650;
+}
+.account-controls .account-plan-link > svg {
+  margin-left: auto;
 }
 .logout-button {
   color: #b83232;

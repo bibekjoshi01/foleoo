@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import type { Category, Menu, MenuItem } from "../../shared/menu.js";
 import { itemPriceSchema, menuItemSchema } from "../../shared/menu.js";
-import { uploadImage, errorMessage } from "../api.js";
+import { ApiError, uploadImage, errorMessage } from "../api.js";
 import { compressMenuPhoto } from "../image-compression.js";
 import { getItemOffer, normalizeSearch, plural } from "../menu-utils.js";
 import { Dialog, Field } from "../ui/common.js";
@@ -35,6 +35,7 @@ function ItemDialog({
   onSave,
   onDelete,
   onClose,
+  onGoPlan,
 }: {
   item: MenuItem;
   menu: Menu;
@@ -42,6 +43,7 @@ function ItemDialog({
   onSave: (item: MenuItem) => Promise<SaveResult>;
   onDelete: () => Promise<SaveResult>;
   onClose: () => void;
+  onGoPlan: () => void;
 }) {
   const [form, setForm] = useState<ItemDraft>({
     ...item,
@@ -52,6 +54,7 @@ function ItemDialog({
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
+  const [imageLimitHit, setImageLimitHit] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const uploadRef = useRef<HTMLInputElement>(null);
   const offerId = useId();
@@ -83,11 +86,18 @@ function ItemDialog({
     }
     setUploading(true);
     setError("");
+    setImageLimitHit(false);
     try {
       const image = await compressMenuPhoto(file);
-      set("image", await uploadImage(menu.id, image));
+      const result = await uploadImage(menu.id, image);
+      set("image", result.url);
+      setImageLimitHit(result.limitReached);
     } catch (error) {
-      setError(errorMessage(error));
+      if (error instanceof ApiError && error.code === "IMAGE_LIMIT") {
+        setImageLimitHit(true);
+      } else {
+        setError(errorMessage(error));
+      }
     } finally {
       setUploading(false);
       event.target.value = "";
@@ -143,31 +153,33 @@ function ItemDialog({
         <fieldset disabled={busy || uploading} className="ui-form-fields">
           <legend className="sr-only">Menu Item Details</legend>
           <div className="ws-photo-field">
-            {form.image ? (
-              <img
-                src={form.image}
-                alt="Menu item photo"
-                width={84}
-                height={76}
-              />
-            ) : (
-              <span>
-                <ImagePlus size={25} aria-hidden="true" />
+            <button
+              type="button"
+              className="ws-photo-upload-area"
+              aria-label={
+                form.image ? "Change Item Photo" : "Upload Item Photo"
+              }
+              onClick={() => uploadRef.current?.click()}
+            >
+              {form.image ? (
+                <img src={form.image} alt="" width={84} height={76} />
+              ) : (
+                <span className="ws-photo-placeholder">
+                  <ImagePlus size={25} aria-hidden="true" />
+                </span>
+              )}
+              <span className="ws-photo-copy">
+                <strong>
+                  Item Photo <span>(Optional)</span>
+                </strong>
+                <span className="ws-photo-action">
+                  {form.image
+                    ? "Click to change photo"
+                    : "Click anywhere to upload"}
+                </span>
+                <small>JPG, PNG, or WebP · under 20 MB</small>
               </span>
-            )}
-            <div>
-              <strong>
-                Item Photo <span>(Optional)</span>
-              </strong>
-              <button
-                type="button"
-                className="text-button"
-                onClick={() => uploadRef.current?.click()}
-              >
-                {form.image ? "Change Photo" : "Upload Photo"}
-              </button>
-              <small>JPG, PNG, or WebP · under 20 MB</small>
-            </div>
+            </button>
             {form.image && (
               <button
                 className="icon-button"
@@ -187,6 +199,24 @@ function ItemDialog({
               onChange={(event) => void photo(event)}
             />
           </div>
+          {imageLimitHit && (
+            <div className="ws-image-limit-notice" role="status">
+              <div>
+                <strong>Free Photo Limit Reached</strong>
+                <p>
+                  Your account has used all 50 Free photos. Pro is planned to
+                  include more image storage and video uploads.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="button secondary"
+                onClick={onGoPlan}
+              >
+                View Your Plan
+              </button>
+            </div>
+          )}
           <Field label="Item Name">
             <input
               autoFocus
@@ -608,6 +638,7 @@ export default function MenuEditor({
   save,
   notify,
   onDirtyChange,
+  onGoPlan = () => {},
 }: EditorProps) {
   const [category, setCategory] = useState("all");
   const [query, setQuery] = useState("");
@@ -856,6 +887,7 @@ export default function MenuEditor({
           menu={menu}
           isNew={editing.isNew}
           onClose={() => setEditing(null)}
+          onGoPlan={onGoPlan}
           onSave={async (item) => {
             const result = await save({
               ...menu,

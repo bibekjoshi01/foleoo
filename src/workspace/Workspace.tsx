@@ -10,6 +10,7 @@ import {
   Check,
   CheckCircle2,
   CircleHelp,
+  Crown,
   ExternalLink,
   Eye,
   Info,
@@ -32,19 +33,22 @@ import QrStudio from "./QrStudio.js";
 import VenueSettings from "./VenueSettings.js";
 import VenueAnalytics from "./VenueAnalytics.js";
 import VenueFeedback from "./VenueFeedback.js";
+import YourPlan from "./YourPlan.js";
 import DevicePreview from "./DevicePreview.js";
 import { useMenu } from "./useMenu.js";
 import type { Notify, SaveMenu } from "./types.js";
 import "./workspace.css";
 
-type Page = "menu" | "analytics" | "feedbacks" | "qr" | "settings";
+type Page = "menu" | "analytics" | "feedbacks" | "qr" | "settings" | "plan";
 const pages = [
   { id: "menu", label: "Menu", icon: LayoutList },
   { id: "analytics", label: "Analytics", icon: BarChart3 },
   { id: "feedbacks", label: "Feedbacks", icon: MessageSquareText },
   { id: "qr", label: "QR Code", icon: QrCode },
   { id: "settings", label: "Venue Details", icon: Settings2 },
+  { id: "plan", label: "Your Plan", icon: Crown },
 ] as const;
+const navigationPages = pages.filter((item) => item.id !== "plan");
 function Drawer({
   children,
   onClose,
@@ -93,7 +97,8 @@ export default function Workspace() {
     return value === "analytics" ||
       value === "feedbacks" ||
       value === "qr" ||
-      value === "settings"
+      value === "settings" ||
+      value === "plan"
       ? value
       : "menu";
   });
@@ -155,6 +160,15 @@ export default function Workspace() {
     <>
       <div className="ws-logo-row">
         <Brand />
+        <button
+          type="button"
+          className="ws-plan-badge"
+          aria-label="Your Plan: Free"
+          title="View Your Plan"
+          onClick={() => navigate("plan")}
+        >
+          <Crown size={13} aria-hidden="true" /> Free
+        </button>
         {drawer && (
           <button
             className="icon-button"
@@ -167,7 +181,7 @@ export default function Workspace() {
       </div>
       <VenuePicker />
       <nav className="ws-navigation" aria-label="Workspace Pages">
-        {pages.map((item) => (
+        {navigationPages.map((item) => (
           <button
             key={item.id}
             type="button"
@@ -203,7 +217,7 @@ export default function Workspace() {
           <CircleHelp size={18} />
           How Publishing Works
         </button>
-        <AccountControls />
+        <AccountControls onPlanClick={() => navigate("plan")} />
       </div>
     </>
   );
@@ -265,7 +279,8 @@ export default function Workspace() {
             <strong>{pages.find((item) => item.id === page)!.label}</strong>
           </div>
           <div className="ws-topbar-actions">
-            {page === "analytics" || page === "feedbacks" ? (
+            {page === "plan" ? null : page === "analytics" ||
+              page === "feedbacks" ? (
               state.published ? (
                 <a
                   className="button secondary"
@@ -410,6 +425,8 @@ export default function Workspace() {
                 venueId={venue.id}
                 published={Boolean(state.published)}
               />
+            ) : page === "plan" ? (
+              <YourPlan />
             ) : (
               <fieldset
                 className="ws-page-controls"
@@ -422,6 +439,7 @@ export default function Workspace() {
                     save={save}
                     notify={notify}
                     onDirtyChange={onDirtyChange}
+                    onGoPlan={() => navigate("plan")}
                   />
                 ) : page === "qr" ? (
                   <QrStudio

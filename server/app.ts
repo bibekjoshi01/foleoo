@@ -21,6 +21,7 @@ import {
   type Menu,
 } from "../shared/menu.js";
 import { analyticsDaysSchema } from "../shared/analytics.js";
+import { freePlanLimits } from "../shared/plan.js";
 import {
   feedbackEnabledSchema,
   feedbackIdSchema,
@@ -136,6 +137,14 @@ export function createApp(
       next();
     };
   app.use("/api", limit("api", 600, 300000));
+  app.get(
+    "/api/account/plan",
+    auth.requireSession,
+    limit("owner", 180, 60000),
+    async (_req, res) => {
+      res.json(await db.accountPlan(res.locals.session!.user.id));
+    },
+  );
   app.get("/api/auth/google", limit("oauth", 20, 900000), auth.begin);
   app.get(
     "/api/auth/google/callback",
@@ -321,16 +330,30 @@ export function createApp(
         );
       }
       const id = randomUUID();
-      await db.transaction(async (client) => {
+      const imagesUsed = await db.transaction(async (client) => {
         await db.lockVenue(client, venueId, userId);
-        const quota = await client.query<{ count: string; bytes: string }>(
-          "SELECT count(*) AS count,COALESCE(sum(size),0) AS bytes FROM uploads WHERE venue_id=$1",
-          [venueId],
+        await client.query("SELECT id FROM users WHERE id=$1 FOR UPDATE", [
+          userId,
+        ]);
+        const quota = await client.query<{
+          account_images: string;
+          venue_bytes: string;
+        }>(
+          `SELECT
+             (SELECT count(*)::text FROM uploads
+              JOIN venues ON venues.id=uploads.venue_id
+              WHERE venues.owner_id=$2) AS account_images,
+             (SELECT COALESCE(sum(size),0)::text FROM uploads
+              WHERE venue_id=$1) AS venue_bytes`,
+          [venueId, userId],
         );
-        if (
-          Number(quota.rows[0]!.count) >= 500 ||
-          Number(quota.rows[0]!.bytes) + data.length > 50000000
-        )
+        if (Number(quota.rows[0]!.account_images) >= freePlanLimits.images)
+          throw new AppError(
+            429,
+            "Your Free plan includes 50 menu photos across all venues. You have reached this limit. View Your Plan for Pro details.",
+            "IMAGE_LIMIT",
+          );
+        if (Number(quota.rows[0]!.venue_bytes) + data.length > 50000000)
           throw new AppError(
             429,
             "This venue has reached its photo storage limit.",
@@ -340,8 +363,14 @@ export function createApp(
           "INSERT INTO uploads(id,venue_id,data,size) VALUES($1,$2,$3,$4)",
           [id, venueId, data, data.length],
         );
+        return Number(quota.rows[0]!.account_images) + 1;
       });
-      res.status(201).json({ url: `/uploads/${id}.webp` });
+      res.status(201).json({
+        url: `/uploads/${id}.webp`,
+        imagesUsed,
+        imagesLimit: freePlanLimits.images,
+        limitReached: imagesUsed >= freePlanLimits.images,
+      });
     },
   );
   app.use("/api/venues", owner);

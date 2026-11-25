@@ -21,6 +21,31 @@
   justify-content: space-between;
   padding: 0 9px;
 }
+.ws-plan-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 29px;
+  margin-left: auto;
+  padding: 4px 9px;
+  border: 1px solid #d9e5d1;
+  border-radius: 999px;
+  background: #f3f7ef;
+  color: #4c6d40;
+  font-size: 11px;
+  font-weight: 650;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+.ws-plan-badge:hover {
+  border-color: #bdd0b3;
+  background: #eaf2e4;
+}
+.ws-logo-row > .ws-plan-badge + .icon-button {
+  margin-left: 8px;
+}
 .ws-navigation {
   display: flex;
   flex-direction: column;
@@ -569,56 +594,108 @@
 .ws-photo-field {
   display: flex;
   align-items: center;
-  gap: 15px;
+  gap: 9px;
   background: #f7faf3;
   border: 1px dashed #ccdabe;
   border-radius: 8px;
-  padding: 15px;
+  padding: 6px;
   margin-bottom: 24px;
   min-width: 0;
 }
-.ws-photo-field > img {
+.ws-photo-upload-area {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  flex: 1;
+  min-width: 0;
+  padding: 9px;
+  border-radius: 6px;
+  text-align: left;
+  transition: background-color 0.15s ease;
+}
+.ws-photo-upload-area:hover:enabled {
+  background: #edf4e7;
+}
+.ws-photo-upload-area > img {
   object-fit: cover;
   border-radius: 5px;
   flex-shrink: 0;
   width: 84px;
   height: 76px;
 }
-.ws-photo-field > span {
-  width: 62px;
-  min-height: 65px;
+.ws-photo-placeholder {
+  width: 84px;
+  height: 76px;
   display: grid;
   place-items: center;
+  border-radius: 5px;
+  background: #eef3e9;
   color: #87a270;
   flex-shrink: 0;
 }
-.ws-photo-field > div {
+.ws-photo-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
   flex: 1;
   min-width: 0;
 }
-.ws-photo-field strong {
+.ws-photo-copy strong {
   display: block;
   font-size: 14px;
   font-weight: 550;
   line-height: 1.6;
 }
-.ws-photo-field strong > span {
+.ws-photo-copy strong > span {
   font-weight: 400;
   color: #7d936c;
 }
-.ws-photo-field small {
+.ws-photo-action {
+  color: #4e7042;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.ws-photo-copy small {
   display: block;
   font-size: 12px;
   line-height: 1.7;
   color: #71865e;
-  margin-top: 3px;
-}
-.ws-photo-field .text-button {
-  font-size: 13px;
-  min-height: 30px;
 }
 .ws-photo-field > .icon-button {
-  margin-left: auto;
+  margin: 0 5px 0 0;
+  align-self: center;
+  background: #fff;
+  border: 1px solid #e0e8da;
+}
+.ws-image-limit-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: -8px 0 20px;
+  padding: 13px 14px;
+  border: 1px solid #e8d8b4;
+  border-radius: 7px;
+  background: #fffaf0;
+}
+.ws-image-limit-notice strong {
+  display: block;
+  color: #725d35;
+  font-size: 13px;
+  font-weight: 650;
+}
+.ws-image-limit-notice p {
+  margin-top: 4px;
+  color: #806f50;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.ws-image-limit-notice .button {
+  min-height: 37px;
+  padding: 7px 10px;
+  font-size: 12px;
 }
 .ws-check-field {
   display: flex;
@@ -1980,25 +2057,34 @@
     font-size: 15px;
   }
   .ws-photo-field {
-    padding: 12px;
-    gap: 11px;
+    padding: 5px;
+    gap: 7px;
   }
-  .ws-photo-field > img {
+  .ws-photo-upload-area {
+    gap: 10px;
+    padding: 7px;
+  }
+  .ws-photo-upload-area > img,
+  .ws-photo-placeholder {
     width: 66px;
     height: 66px;
   }
-  .ws-photo-field > span {
-    width: 42px;
-  }
-  .ws-photo-field strong {
+  .ws-photo-copy strong {
     font-size: 12px;
   }
-  .ws-photo-field small {
+  .ws-photo-action {
+    font-size: 12px;
+  }
+  .ws-photo-copy small {
     font-size: 11px;
   }
   .ws-photo-field > .icon-button {
     min-width: 30px;
     padding: 4px;
+  }
+  .ws-image-limit-notice {
+    align-items: flex-start;
+    flex-direction: column;
   }
   .ws-check-field {
     padding: 13px;

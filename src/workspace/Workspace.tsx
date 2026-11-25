@@ -162,7 +162,7 @@ export default function Workspace() {
         <Brand />
         <button
           type="button"
-          className="ws-plan-badge"
+          className="ws-plan-badge ws-plan-badge--free"
           aria-label="Your Plan: Free"
           title="View Your Plan"
           onClick={() => navigate("plan")}

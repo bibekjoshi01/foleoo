@@ -1,5 +1,5 @@
 export const freePlanLimits = {
-  venues: 10,
+  venues: 3,
   images: 50,
 } as const;
 

@@ -10,6 +10,7 @@ import {
 import { ChevronRight, Coffee, LoaderCircle, LogOut, Plus } from "lucide-react";
 import { request, setCsrfToken, errorMessage, ApiError } from "./api.js";
 import type { AuthSession, Currency, Venue } from "../shared/menu.js";
+import { freePlanLimits } from "../shared/plan.js";
 import Login from "./login.js";
 
 interface OwnerContext {
@@ -326,8 +327,12 @@ export function VenuePicker() {
               {venue.name}
             </option>
           ))}
-          {session.venues.length < 10 && (
+          {session.venues.length < freePlanLimits.venues ? (
             <option value="__new">+ Add a Venue</option>
+          ) : (
+            <option value="__limit" disabled>
+              Free Limit Reached · {freePlanLimits.venues} Venues
+            </option>
           )}
         </select>
       </label>

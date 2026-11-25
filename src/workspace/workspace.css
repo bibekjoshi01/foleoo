@@ -39,9 +39,23 @@
     background-color 0.15s ease,
     border-color 0.15s ease;
 }
-.ws-plan-badge:hover {
-  border-color: #bdd0b3;
-  background: #eaf2e4;
+.ws-plan-badge--free {
+  border-color: #efcfab;
+  background: #fff4e8;
+  color: #96541b;
+}
+.ws-plan-badge--free:hover {
+  border-color: #e7b77d;
+  background: #ffead3;
+}
+.ws-plan-badge--pro {
+  border-color: #bfd4f5;
+  background: #eff5ff;
+  color: #285ca7;
+}
+.ws-plan-badge--pro:hover {
+  border-color: #96b7eb;
+  background: #e2edff;
 }
 .ws-logo-row > .ws-plan-badge + .icon-button {
   margin-left: 8px;

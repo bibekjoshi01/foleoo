@@ -338,10 +338,10 @@ export class Database {
         "SELECT count(*) FROM venues WHERE owner_id=$1",
         [userId],
       );
-      if (Number(rows[0]!.count) >= 10)
+      if (Number(rows[0]!.count) >= freePlanLimits.venues)
         throw new AppError(
           429,
-          "Each account supports up to ten venues.",
+          `Free accounts can create up to ${freePlanLimits.venues} venues.`,
           "VENUE_LIMIT",
         );
       const id = randomUUID();

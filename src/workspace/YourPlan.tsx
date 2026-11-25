@@ -138,7 +138,7 @@ export default function YourPlan() {
         <ul>
           <li>
             <Check size={17} aria-hidden="true" />
-            <span>Create up to 10 venues</span>
+            <span>Create up to 3 venues</span>
           </li>
           <li>
             <Check size={17} aria-hidden="true" />
@@ -170,7 +170,10 @@ export default function YourPlan() {
         <div className="yp-pro-copy">
           <span className="yp-pro-label">COMING SOON</span>
           <h2 id="yp-pro-title">Need More?</h2>
-          <p>Pro is planned to include more photo storage and video uploads.</p>
+          <p>
+            Pro is planned to include more photo storage, video uploads, and an
+            order system.
+          </p>
         </div>
         <button
           type="button"
@@ -189,8 +192,9 @@ export default function YourPlan() {
         >
           <div className="yp-pro-dialog">
             <p>
-              We’re planning Pro for venues that need more photo storage and
-              video uploads. Your Free plan and existing menus remain available.
+              We’re planning Pro for venues that need more photo storage, video
+              uploads, and an order system. Your Free plan and existing menus
+              remain available.
             </p>
             <button
               type="button"

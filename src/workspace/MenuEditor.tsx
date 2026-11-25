@@ -223,7 +223,8 @@ function ItemDialog({
                 <strong>Free Photo Limit Reached</strong>
                 <p>
                   Your account has used all 50 Free photos. Pro is planned to
-                  include more image storage and video uploads.
+                  include more photo storage, video uploads, and an order
+                  system.
                 </p>
               </div>
               <button

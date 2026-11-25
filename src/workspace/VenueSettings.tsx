@@ -39,7 +39,7 @@ export default function VenueSettings({
           ) : (
             <Check size={17} />
           )}
-          Save Details
+          {busy ? "Saving…" : dirty ? "Save Details" : "Saved"}
         </button>
       </div>
       <form
@@ -49,12 +49,15 @@ export default function VenueSettings({
           event.preventDefault();
           setError("");
           setBusy(true);
+          const normalized = { ...form, name: form.name.trim() };
           const result = await save({
             ...menu,
-            restaurant: { ...form, name: form.name.trim() },
+            restaurant: normalized,
           });
-          if (result.ok) notify("Venue details saved to draft.");
-          else setError(result.message);
+          if (result.ok) {
+            setForm(normalized);
+            notify("Venue details saved to draft.");
+          } else setError(result.message);
           setBusy(false);
         }}
       >

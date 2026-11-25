@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ChangeEvent } from "react";
 import {
   ArrowDown,
   ArrowUp,
+  Eye,
   ImagePlus,
   LayoutGrid,
   List,
@@ -56,7 +57,9 @@ function ItemDialog({
   const [error, setError] = useState("");
   const [imageLimitHit, setImageLimitHit] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [photoPreviewOpen, setPhotoPreviewOpen] = useState(false);
   const uploadRef = useRef<HTMLInputElement>(null);
+  const uploadId = useId();
   const offerId = useId();
   const original = JSON.stringify({
     ...item,
@@ -174,12 +177,26 @@ function ItemDialog({
                 </strong>
                 <span className="ws-photo-action">
                   {form.image
-                    ? "Click to change photo"
+                    ? "Click image to preview · click card to change"
                     : "Click anywhere to upload"}
                 </span>
                 <small>JPG, PNG, or WebP · under 20 MB</small>
               </span>
             </button>
+            {form.image && (
+              <button
+                type="button"
+                className="ws-photo-preview-button"
+                aria-label="View Item Photo"
+                aria-haspopup="dialog"
+                title="View photo"
+                onClick={() => setPhotoPreviewOpen(true)}
+              >
+                <span className="ws-photo-preview-icon">
+                  <Eye size={17} aria-hidden="true" />
+                </span>
+              </button>
+            )}
             {form.image && (
               <button
                 className="icon-button"
@@ -192,6 +209,7 @@ function ItemDialog({
             )}
             <input
               ref={uploadRef}
+              id={uploadId}
               type="file"
               accept="image/jpeg,image/png,image/webp"
               aria-label="Choose Menu Item Photo"
@@ -413,6 +431,17 @@ function ItemDialog({
           </button>
         </footer>
       </form>
+      {photoPreviewOpen && form.image && (
+        <Dialog
+          title="Item Photo"
+          description={form.name || "Preview this menu item photo."}
+          onClose={() => setPhotoPreviewOpen(false)}
+        >
+          <div className="ws-item-photo-preview">
+            <img src={form.image} alt={`${form.name || "Menu item"} photo`} />
+          </div>
+        </Dialog>
+      )}
     </Dialog>
   );
 }

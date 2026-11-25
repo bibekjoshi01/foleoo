@@ -592,6 +592,7 @@
   margin-top: 27px;
 }
 .ws-photo-field {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 9px;
@@ -610,10 +611,11 @@
   min-width: 0;
   padding: 9px;
   border-radius: 6px;
+  cursor: pointer;
   text-align: left;
   transition: background-color 0.15s ease;
 }
-.ws-photo-upload-area:hover:enabled {
+.ws-photo-upload-area:hover {
   background: #edf4e7;
 }
 .ws-photo-upload-area > img {
@@ -668,6 +670,48 @@
   align-self: center;
   background: #fff;
   border: 1px solid #e0e8da;
+}
+.ws-photo-preview-button {
+  position: absolute;
+  z-index: 2;
+  top: 15px;
+  left: 15px;
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 76px;
+  padding: 0;
+  border-radius: 5px;
+  color: white;
+}
+.ws-photo-preview-button:hover {
+  background: #1f362b3d;
+}
+.ws-photo-preview-icon {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #20372dcf;
+  box-shadow: 0 1px 5px #10201855;
+}
+.ws-item-photo-preview {
+  display: grid;
+  place-items: center;
+  min-height: 180px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #f5f7f2;
+}
+.ws-item-photo-preview img {
+  display: block;
+  max-width: 100%;
+  max-height: min(70svh, 650px);
+  object-fit: contain;
 }
 .ws-image-limit-notice {
   display: flex;
@@ -2066,6 +2110,12 @@
   }
   .ws-photo-upload-area > img,
   .ws-photo-placeholder {
+    width: 66px;
+    height: 66px;
+  }
+  .ws-photo-preview-button {
+    top: 12px;
+    left: 12px;
     width: 66px;
     height: 66px;
   }

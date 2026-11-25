@@ -359,7 +359,9 @@ export default function Workspace() {
                     {model.publishing
                       ? "Publishing…"
                       : state.published
-                        ? "Publish Changes"
+                        ? changed
+                          ? "Publish Changes"
+                          : "Published"
                         : "Publish Menu"}
                   </span>
                 </button>

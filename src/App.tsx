@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 const GuestPage = lazy(() => import("./guest/GuestPage.js"));
 const OwnerEntry = lazy(() => import("./workspace/OwnerEntry.js"));
 const LegalPage = lazy(() => import("./legal/LegalPage.js"));
+const VendorAdmin = lazy(() => import("./vendor/VendorAdmin.js"));
 export default function App() {
   const path = window.location.pathname.replace(/\/+$/, "") || "/";
   const legalDocument =
@@ -16,6 +17,8 @@ export default function App() {
     >
       {legalDocument ? (
         <LegalPage document={legalDocument} />
+      ) : path === "/vendor-login" ? (
+        <VendorAdmin />
       ) : path.startsWith("/m/") ? (
         <GuestPage />
       ) : (

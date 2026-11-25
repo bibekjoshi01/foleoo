@@ -14,6 +14,16 @@ import { freePlanLimits } from "../shared/plan.js";
 import type { AccountPlanResponse } from "../shared/plan.js";
 import { emptyMenu } from "../shared/menu.js";
 import { AppError } from "./errors.js";
+import type {
+  VendorAuditItem,
+  VendorAuditResponse,
+  VendorCustomerDetailResponse,
+  VendorCustomerListResponse,
+  VendorCustomerSummary,
+  VendorOverviewResponse,
+  VendorVenueSummary,
+  VendorVenueUpdate,
+} from "../shared/vendor.js";
 
 const migrations = [
   {
@@ -59,7 +69,119 @@ const migrations = [
       CREATE INDEX venue_feedback_inbox ON venue_feedback(venue_id, created_at DESC, id DESC);
     `,
   },
+  {
+    version: 4,
+    sql: `
+      ALTER TABLE users
+        ADD COLUMN display_name_override text CHECK (display_name_override IS NULL OR char_length(btrim(display_name_override)) BETWEEN 1 AND 80),
+        ADD COLUMN banned_at timestamptz,
+        ADD COLUMN ban_reason text CHECK (ban_reason IS NULL OR char_length(btrim(ban_reason)) BETWEEN 1 AND 500);
+      CREATE TABLE vendor_audit_events (
+        id bigserial PRIMARY KEY,
+        action text NOT NULL CHECK (char_length(action) BETWEEN 1 AND 80),
+        target_user_id uuid REFERENCES users(id) ON DELETE SET NULL,
+        target_venue_id text REFERENCES venues(id) ON DELETE SET NULL,
+        details jsonb NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(details) = 'object'),
+        created_at timestamptz NOT NULL DEFAULT now()
+      );
+      CREATE INDEX vendor_audit_recent ON vendor_audit_events(created_at DESC, id DESC);
+      CREATE INDEX vendor_audit_user ON vendor_audit_events(target_user_id, created_at DESC) WHERE target_user_id IS NOT NULL;
+      CREATE INDEX vendor_audit_venue ON vendor_audit_events(target_venue_id, created_at DESC) WHERE target_venue_id IS NOT NULL;
+    `,
+  },
 ] as const;
+
+interface VendorCustomerRow {
+  id: string;
+  display_name: string;
+  email: string;
+  created_at: Date;
+  banned_at: Date | null;
+  ban_reason: string | null;
+  venue_count: string;
+  published_venue_count: string;
+  menu_views: string;
+  image_count: string;
+  unread_feedback_count: string;
+}
+
+interface VendorVenueRow {
+  id: string;
+  name: string;
+  tagline: string;
+  description: string;
+  address: string;
+  hours: string;
+  currency: VendorVenueSummary["currency"];
+  published: boolean;
+  published_at: Date | null;
+  revision: number;
+  created_at: Date;
+  menu_views: string;
+  image_count: string;
+  feedback_count: string;
+  unread_feedback_count: string;
+}
+
+interface VendorAuditRow {
+  id: string;
+  action: string;
+  customer_id: string | null;
+  customer_name: string | null;
+  venue_id: string | null;
+  venue_name: string | null;
+  details: Record<string, unknown>;
+  created_at: Date;
+}
+
+function toVendorCustomer(row: VendorCustomerRow): VendorCustomerSummary {
+  return {
+    id: row.id,
+    displayName: row.display_name,
+    email: row.email,
+    createdAt: row.created_at.toISOString(),
+    bannedAt: row.banned_at?.toISOString() ?? null,
+    banReason: row.ban_reason,
+    venueCount: Number(row.venue_count),
+    publishedVenueCount: Number(row.published_venue_count),
+    menuViews: Number(row.menu_views),
+    imageCount: Number(row.image_count),
+    unreadFeedbackCount: Number(row.unread_feedback_count),
+  };
+}
+
+function toVendorVenue(row: VendorVenueRow): VendorVenueSummary {
+  return {
+    id: row.id,
+    name: row.name,
+    tagline: row.tagline,
+    description: row.description,
+    address: row.address,
+    hours: row.hours,
+    currency: row.currency,
+    published: row.published,
+    publishedAt: row.published_at?.toISOString() ?? null,
+    revision: row.revision,
+    createdAt: row.created_at.toISOString(),
+    menuViews: Number(row.menu_views),
+    imageCount: Number(row.image_count),
+    feedbackCount: Number(row.feedback_count),
+    unreadFeedbackCount: Number(row.unread_feedback_count),
+  };
+}
+
+function toVendorAudit(row: VendorAuditRow): VendorAuditItem {
+  return {
+    id: row.id,
+    action: row.action,
+    customerId: row.customer_id,
+    customerName: row.customer_name,
+    venueId: row.venue_id,
+    venueName: row.venue_name,
+    details: row.details,
+    createdAt: row.created_at.toISOString(),
+  };
+}
 
 export class Database {
   readonly pool: Pool;
@@ -152,6 +274,275 @@ export class Database {
     await this.pool.query(
       "DELETE FROM audit_events WHERE created_at < now() - interval '180 days'",
     );
+    await this.pool.query(
+      "DELETE FROM vendor_audit_events WHERE created_at < now() - interval '365 days'",
+    );
+  }
+  async recordVendorAudit(
+    action: string,
+    targetUserId: string | null,
+    targetVenueId: string | null,
+    details: Record<string, unknown>,
+  ) {
+    await this.pool.query(
+      `INSERT INTO vendor_audit_events(action,target_user_id,target_venue_id,details)
+       VALUES($1,$2,$3,$4::jsonb)`,
+      [action, targetUserId, targetVenueId, JSON.stringify(details)],
+    );
+  }
+  private vendorCustomerColumns() {
+    return `
+      u.id::text AS id,
+      COALESCE(u.display_name_override,u.name) AS display_name,
+      u.email,
+      u.created_at,
+      u.banned_at,
+      u.ban_reason,
+      (SELECT count(*)::text FROM venues v WHERE v.owner_id=u.id) AS venue_count,
+      (SELECT count(*)::text FROM venues v WHERE v.owner_id=u.id AND v.published IS NOT NULL) AS published_venue_count,
+      (SELECT COALESCE(sum(a.total),0)::text FROM venue_analytics_daily a JOIN venues v ON v.id=a.venue_id WHERE v.owner_id=u.id AND a.metric='menu_view') AS menu_views,
+      (SELECT count(*)::text FROM uploads i JOIN venues v ON v.id=i.venue_id WHERE v.owner_id=u.id) AS image_count,
+      (SELECT count(*)::text FROM venue_feedback f JOIN venues v ON v.id=f.venue_id WHERE v.owner_id=u.id AND f.read_at IS NULL) AS unread_feedback_count`;
+  }
+  private vendorCustomerFilters() {
+    return `WHERE
+      ($1='' OR u.email ILIKE $2 OR COALESCE(u.display_name_override,u.name) ILIKE $2 OR
+        EXISTS (SELECT 1 FROM venues searched WHERE searched.owner_id=u.id AND searched.draft->'restaurant'->>'name' ILIKE $2))
+      AND ($3='all' OR ($3='banned' AND u.banned_at IS NOT NULL) OR ($3='active' AND u.banned_at IS NULL))`;
+  }
+  private async vendorCustomerRows(
+    query: string,
+    status: "all" | "active" | "banned",
+    limit: number,
+    offset: number,
+  ) {
+    const searchPattern = query ? `%${query}%` : "";
+    const filterValues = [query, searchPattern, status];
+    const [count, rows] = await Promise.all([
+      this.pool.query<{ total: string }>(
+        `SELECT count(*)::text AS total FROM users u ${this.vendorCustomerFilters()}`,
+        filterValues,
+      ),
+      this.pool.query<VendorCustomerRow>(
+        `SELECT ${this.vendorCustomerColumns()} FROM users u ${this.vendorCustomerFilters()}
+         ORDER BY u.created_at DESC,u.id LIMIT $4 OFFSET $5`,
+        [...filterValues, limit, offset],
+      ),
+    ]);
+    return { total: Number(count.rows[0]!.total), rows: rows.rows };
+  }
+  private async vendorAuditRows(
+    limit: number,
+    customerId: string | null = null,
+  ) {
+    const result = await this.pool.query<VendorAuditRow>(
+      `SELECT
+         event.id::text AS id,event.action,
+         event.target_user_id::text AS customer_id,
+         COALESCE(owner.display_name_override,owner.name) AS customer_name,
+         event.target_venue_id AS venue_id,
+         venue.draft->'restaurant'->>'name' AS venue_name,
+         event.details,event.created_at
+       FROM vendor_audit_events event
+       LEFT JOIN users owner ON owner.id=event.target_user_id
+       LEFT JOIN venues venue ON venue.id=event.target_venue_id
+       WHERE $2::uuid IS NULL OR event.target_user_id=$2
+       ORDER BY event.created_at DESC,event.id DESC LIMIT $1`,
+      [limit, customerId],
+    );
+    return result.rows.map(toVendorAudit);
+  }
+  async vendorOverview(): Promise<VendorOverviewResponse> {
+    const [counts, customers, recentActivity] = await Promise.all([
+      this.pool.query<{
+        customer_count: string;
+        venue_count: string;
+        published_venue_count: string;
+        menu_views: string;
+        unread_feedback_count: string;
+        banned_customer_count: string;
+      }>(`SELECT
+        (SELECT count(*)::text FROM users) AS customer_count,
+        (SELECT count(*)::text FROM venues) AS venue_count,
+        (SELECT count(*)::text FROM venues WHERE published IS NOT NULL) AS published_venue_count,
+        (SELECT COALESCE(sum(total),0)::text FROM venue_analytics_daily WHERE metric='menu_view') AS menu_views,
+        (SELECT count(*)::text FROM venue_feedback WHERE read_at IS NULL) AS unread_feedback_count,
+        (SELECT count(*)::text FROM users WHERE banned_at IS NOT NULL) AS banned_customer_count`),
+      this.vendorCustomerRows("", "all", 8, 0),
+      this.vendorAuditRows(8),
+    ]);
+    const row = counts.rows[0]!;
+    return {
+      customerCount: Number(row.customer_count),
+      venueCount: Number(row.venue_count),
+      publishedVenueCount: Number(row.published_venue_count),
+      menuViews: Number(row.menu_views),
+      unreadFeedbackCount: Number(row.unread_feedback_count),
+      bannedCustomerCount: Number(row.banned_customer_count),
+      latestCustomers: customers.rows.map(toVendorCustomer),
+      recentActivity,
+    };
+  }
+  async vendorCustomers(
+    query: string,
+    status: "all" | "active" | "banned",
+    limit: number,
+    offset: number,
+  ): Promise<VendorCustomerListResponse> {
+    const result = await this.vendorCustomerRows(query, status, limit, offset);
+    return {
+      customers: result.rows.map(toVendorCustomer),
+      total: result.total,
+      limit,
+      offset,
+    };
+  }
+  async vendorCustomerDetail(
+    customerId: string,
+  ): Promise<VendorCustomerDetailResponse> {
+    const customerResult = await this.pool.query<VendorCustomerRow>(
+      `SELECT ${this.vendorCustomerColumns()} FROM users u WHERE u.id=$1`,
+      [customerId],
+    );
+    const customer = customerResult.rows[0];
+    if (!customer) throw new AppError(404, "Customer not found.", "NOT_FOUND");
+    const [venueRows, activity] = await Promise.all([
+      this.pool.query<VendorVenueRow>(
+        `SELECT
+           venue.id,
+           venue.draft->'restaurant'->>'name' AS name,
+           venue.draft->'restaurant'->>'tagline' AS tagline,
+           venue.draft->'restaurant'->>'description' AS description,
+           venue.draft->'restaurant'->>'address' AS address,
+           venue.draft->'restaurant'->>'hours' AS hours,
+           venue.draft->'restaurant'->>'currency' AS currency,
+           venue.published IS NOT NULL AS published,
+           venue.published_at,
+           venue.revision,
+           venue.created_at,
+           COALESCE((SELECT sum(a.total) FROM venue_analytics_daily a WHERE a.venue_id=venue.id AND a.metric='menu_view'),0)::text AS menu_views,
+           (SELECT count(*)::text FROM uploads image WHERE image.venue_id=venue.id) AS image_count,
+           (SELECT count(*)::text FROM venue_feedback feedback WHERE feedback.venue_id=venue.id) AS feedback_count,
+           (SELECT count(*)::text FROM venue_feedback feedback WHERE feedback.venue_id=venue.id AND feedback.read_at IS NULL) AS unread_feedback_count
+         FROM venues venue WHERE venue.owner_id=$1 ORDER BY venue.created_at DESC`,
+        [customerId],
+      ),
+      this.vendorAuditRows(30, customerId),
+    ]);
+    return {
+      customer: toVendorCustomer(customer),
+      venues: venueRows.rows.map(toVendorVenue),
+      activity,
+    };
+  }
+  async vendorAudit(): Promise<VendorAuditResponse> {
+    return { events: await this.vendorAuditRows(100) };
+  }
+  async vendorUpdateCustomerName(customerId: string, displayName: string) {
+    await this.transaction(async (client) => {
+      const current = await client.query<{ id: string }>(
+        "SELECT id FROM users WHERE id=$1 FOR UPDATE",
+        [customerId],
+      );
+      if (!current.rows[0])
+        throw new AppError(404, "Customer not found.", "NOT_FOUND");
+      await client.query(
+        "UPDATE users SET display_name_override=$2 WHERE id=$1",
+        [customerId, displayName],
+      );
+      await client.query(
+        `INSERT INTO vendor_audit_events(action,target_user_id,details)
+         VALUES('customer.name.updated',$1,$2::jsonb)`,
+        [customerId, JSON.stringify({ changedFields: ["displayName"] })],
+      );
+    });
+  }
+  async vendorSetCustomerBanned(
+    customerId: string,
+    banned: boolean,
+    reason?: string,
+  ) {
+    await this.transaction(async (client) => {
+      const current = await client.query<{ id: string }>(
+        "SELECT id FROM users WHERE id=$1 FOR UPDATE",
+        [customerId],
+      );
+      if (!current.rows[0])
+        throw new AppError(404, "Customer not found.", "NOT_FOUND");
+      if (banned) {
+        await client.query(
+          "UPDATE users SET banned_at=COALESCE(banned_at,now()),ban_reason=$2 WHERE id=$1",
+          [customerId, reason],
+        );
+        await client.query("DELETE FROM sessions WHERE user_id=$1", [
+          customerId,
+        ]);
+        await client.query(
+          `INSERT INTO vendor_audit_events(action,target_user_id,details)
+           VALUES('customer.banned',$1,$2::jsonb)`,
+          [customerId, JSON.stringify({ reason })],
+        );
+      } else {
+        await client.query(
+          "UPDATE users SET banned_at=NULL,ban_reason=NULL WHERE id=$1",
+          [customerId],
+        );
+        await client.query(
+          `INSERT INTO vendor_audit_events(action,target_user_id,details)
+           VALUES('customer.unbanned',$1,'{}'::jsonb)`,
+          [customerId],
+        );
+      }
+    });
+  }
+  async vendorUpdateVenueProfile(venueId: string, profile: VendorVenueUpdate) {
+    return this.transaction(async (client) => {
+      const result = await client.query<{
+        id: string;
+        owner_id: string;
+        draft: Menu;
+        published: Menu | null;
+        revision: number;
+      }>(
+        "SELECT id,owner_id,draft,published,revision FROM venues WHERE id=$1 FOR UPDATE",
+        [venueId],
+      );
+      const row = result.rows[0];
+      if (!row) throw new AppError(404, "Venue not found.", "NOT_FOUND");
+      const changedFields = (
+        [
+          "name",
+          "tagline",
+          "description",
+          "address",
+          "hours",
+          "currency",
+        ] as const
+      ).filter((field) => row.draft.restaurant[field] !== profile[field]);
+      const draft = structuredClone(row.draft);
+      draft.restaurant = { ...draft.restaurant, ...profile };
+      const published = row.published
+        ? {
+            ...structuredClone(row.published),
+            restaurant: { ...row.published.restaurant, ...profile },
+          }
+        : null;
+      const updated = await client.query<{ revision: number }>(
+        `UPDATE venues SET draft=$2::jsonb,published=$3::jsonb,revision=revision+1
+         WHERE id=$1 RETURNING revision`,
+        [
+          venueId,
+          JSON.stringify(draft),
+          published ? JSON.stringify(published) : null,
+        ],
+      );
+      await client.query(
+        `INSERT INTO vendor_audit_events(action,target_user_id,target_venue_id,details)
+         VALUES('venue.profile.updated',$1,$2,$3::jsonb)`,
+        [row.owner_id, venueId, JSON.stringify({ changedFields })],
+      );
+      return { revision: updated.rows[0]!.revision, changedFields };
+    });
   }
   async rateLimit(key: string, limit: number, windowMs: number) {
     const result = await this.pool.query<{ count: number; reset_at: Date }>(
@@ -178,8 +569,9 @@ export class Database {
   async recordMenuView(venueId: string): Promise<boolean> {
     const result = await this.pool.query(
       `INSERT INTO venue_analytics_daily(venue_id,day,metric,total)
-       SELECT id,(now() AT TIME ZONE 'UTC')::date,'menu_view',1
-       FROM venues WHERE id=$1 AND published IS NOT NULL
+       SELECT venue.id,(now() AT TIME ZONE 'UTC')::date,'menu_view',1
+       FROM venues venue JOIN users owner ON owner.id=venue.owner_id
+       WHERE venue.id=$1 AND venue.published IS NOT NULL AND owner.banned_at IS NULL
        ON CONFLICT(venue_id,day,metric)
        DO UPDATE SET total=venue_analytics_daily.total+1
        RETURNING venue_id`,
@@ -300,8 +692,10 @@ export class Database {
   ): Promise<boolean> {
     const result = await this.pool.query(
       `INSERT INTO venue_feedback(id,venue_id,message)
-       SELECT $2,$1,$3 FROM venues
-       WHERE id=$1 AND published IS NOT NULL AND feedback_enabled=true
+       SELECT $2,venue.id,$3 FROM venues venue
+       JOIN users owner ON owner.id=venue.owner_id
+       WHERE venue.id=$1 AND venue.published IS NOT NULL
+         AND venue.feedback_enabled=true AND owner.banned_at IS NULL
        RETURNING id`,
       [venueId, randomUUID(), message],
     );

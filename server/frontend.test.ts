@@ -11,6 +11,37 @@ import { loadConfig } from "./config.js";
 import { loadVercelConfig } from "./vercel-config.js";
 import type { Database } from "./database.js";
 
+test("vendor credentials are optional as a pair and require a strong password", () => {
+  const base = {
+    NODE_ENV: "test",
+    DATABASE_URL: "postgresql://test@localhost/test",
+    GOOGLE_CLIENT_ID: "test-client",
+    GOOGLE_CLIENT_SECRET: "test-secret",
+  };
+  assert.equal(loadConfig(base).VENDOR_USERNAME, undefined);
+  assert.throws(
+    () => loadConfig({ ...base, VENDOR_USERNAME: "operator" }),
+    /VENDOR_PASSWORD/,
+  );
+  assert.throws(
+    () =>
+      loadConfig({
+        ...base,
+        VENDOR_USERNAME: "operator",
+        VENDOR_PASSWORD: "short",
+      }),
+    /VENDOR_PASSWORD/,
+  );
+  assert.equal(
+    loadConfig({
+      ...base,
+      VENDOR_USERNAME: "operator",
+      VENDOR_PASSWORD: "a-unique-password-at-least-16-chars",
+    }).VENDOR_USERNAME,
+    "operator",
+  );
+});
+
 test("Vercel Marketplace connection strings retain strict certificate verification", () => {
   const env = {
     NODE_ENV: "production",
@@ -70,10 +101,12 @@ test("SPA pages are uncached and retain routes when Vercel serves assets separat
     for (const serveAssets of [true, false]) {
       const app = express();
       mountFrontend(app, directory, serveAssets);
-      for (const url of ["/", "/login", "/m/venue-id"]) {
+      for (const url of ["/", "/login", "/m/venue-id", "/vendor-login"]) {
         const response = await supertest(app).get(url).expect(200);
         assert.match(response.text, /<title>Foleoo<\/title>/);
         assert.equal(response.headers["cache-control"], "no-store");
+        if (url === "/vendor-login")
+          assert.equal(response.headers["x-robots-tag"], "noindex, nofollow");
       }
       const asset = await supertest(app)
         .get("/assets/app.js")

@@ -21,10 +21,14 @@ export function mountFrontend(
       }),
     );
   }
-  app.get(["/", "/login", "/privacy", "/terms", "/m/:id"], (_req, res) =>
-    res
-      .set("Cache-Control", "no-store")
-      .sendFile("index.html", { root: directory }),
+  app.get(
+    ["/", "/login", "/privacy", "/terms", "/m/:id", "/vendor-login"],
+    (req, res) => {
+      res.set("Cache-Control", "no-store");
+      if (req.path === "/vendor-login")
+        res.set("X-Robots-Tag", "noindex, nofollow");
+      res.sendFile("index.html", { root: directory });
+    },
   );
   app.use((_req, res) =>
     res.status(404).json({ error: "Page not found.", code: "NOT_FOUND" }),

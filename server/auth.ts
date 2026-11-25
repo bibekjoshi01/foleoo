@@ -51,7 +51,7 @@ export function authService(
       name: string;
       csrf_token: string;
     }>(
-      `UPDATE sessions SET last_seen=now() FROM users WHERE sessions.user_id=users.id AND token_hash=$1 AND expires_at>now() AND last_seen>now()-interval '24 hours' RETURNING users.id,users.email,users.name,csrf_token`,
+      `UPDATE sessions SET last_seen=now() FROM users WHERE sessions.user_id=users.id AND users.banned_at IS NULL AND token_hash=$1 AND expires_at>now() AND last_seen>now()-interval '24 hours' RETURNING users.id,users.email,COALESCE(users.display_name_override,users.name) AS name,csrf_token`,
       [hashToken(raw)],
     );
     const row = result.rows[0];
@@ -150,9 +150,15 @@ export function authService(
       const oldSession = cookies(req)[sessionName];
       await db.transaction(async (client) => {
         const owner = await client.query<{ id: string }>(
-          "INSERT INTO users(id,google_sub,email,name) VALUES($1,$2,$3,$4) ON CONFLICT(google_sub) DO UPDATE SET email=EXCLUDED.email,name=EXCLUDED.name RETURNING id",
+          "INSERT INTO users(id,google_sub,email,name) VALUES($1,$2,$3,$4) ON CONFLICT(google_sub) DO UPDATE SET email=EXCLUDED.email,name=EXCLUDED.name WHERE users.banned_at IS NULL RETURNING id",
           [randomUUID(), identity.sub, identity.email, identity.name],
         );
+        if (!owner.rows[0])
+          throw new AppError(
+            403,
+            "This account is suspended.",
+            "ACCOUNT_SUSPENDED",
+          );
         const userId = owner.rows[0]!.id;
         if (oldSession)
           await client.query("DELETE FROM sessions WHERE token_hash=$1", [

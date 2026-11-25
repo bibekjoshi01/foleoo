@@ -12,6 +12,7 @@ import sharp from "sharp";
 import type { Database } from "./database.js";
 import type { Config } from "./config.js";
 import { authService } from "./auth.js";
+import { vendorAuthService } from "./vendor-auth.js";
 import { googleProvider, hashToken, type GoogleProvider } from "./google.js";
 import { AppError } from "./errors.js";
 import {
@@ -28,6 +29,15 @@ import {
   feedbackMessageSchema,
   feedbackOffsetSchema,
 } from "../shared/feedback.js";
+import {
+  vendorBanSchema,
+  vendorCustomerIdSchema,
+  vendorCustomerListSchema,
+  vendorCustomerUpdateSchema,
+  vendorLoginSchema,
+  vendorVenueIdSchema,
+  vendorVenueUpdateSchema,
+} from "../shared/vendor.js";
 
 export function createApp(
   config: Config,
@@ -37,6 +47,7 @@ export function createApp(
   const app = express();
   const logger = pino({ level: config.LOG_LEVEL });
   const auth = authService(db, config, google);
+  const vendorAuth = vendorAuthService(config, db);
   app.disable("x-powered-by");
   app.disable("etag");
   app.set("trust proxy", config.TRUST_PROXY || false);
@@ -145,6 +156,123 @@ export function createApp(
       res.json(await db.accountPlan(res.locals.session!.user.id));
     },
   );
+  const vendor = express.Router();
+  const vendorLoginLimit: RequestHandler = async (req, res, next) => {
+    const ip = ipKeyGenerator(req.ip || req.socket.remoteAddress || "unknown");
+    const result = await db.rateLimit(
+      `vendor-login:${hashToken(ip)}`,
+      10,
+      900000,
+    );
+    if (!result.allowed) {
+      res.set("Retry-After", String(result.retryAfter));
+      throw new AppError(
+        429,
+        "Too many sign-in attempts. Try again later.",
+        "RATE_LIMITED",
+      );
+    }
+    next();
+  };
+  vendor.post(
+    "/auth/login",
+    vendorLoginLimit,
+    vendorAuth.requireOrigin,
+    async (req, res) => {
+      req.body = vendorLoginSchema.parse(req.body);
+      await vendorAuth.login(req, res);
+    },
+  );
+  vendor.get("/auth/session", vendorAuth.requireSession, (_req, res) =>
+    vendorAuth.session(res),
+  );
+  vendor.post(
+    "/auth/logout",
+    vendorAuth.requireSession,
+    vendorAuth.csrf,
+    vendorAuth.logout,
+  );
+  vendor.get("/overview", vendorAuth.requireSession, async (_req, res) => {
+    res.json(await db.vendorOverview());
+  });
+  vendor.get("/customers", vendorAuth.requireSession, async (req, res) => {
+    const query = vendorCustomerListSchema.parse({
+      q: req.query.q ?? "",
+      status: req.query.status ?? "all",
+      limit: req.query.limit ?? "25",
+      offset: req.query.offset ?? "0",
+    });
+    res.json(
+      await db.vendorCustomers(
+        query.q,
+        query.status,
+        query.limit,
+        query.offset,
+      ),
+    );
+  });
+  vendor.get(
+    "/customers/:customerId",
+    vendorAuth.requireSession,
+    async (req, res) => {
+      const customerId = vendorCustomerIdSchema.parse(
+        String(req.params.customerId),
+      );
+      res.json(await db.vendorCustomerDetail(customerId));
+    },
+  );
+  vendor.patch(
+    "/customers/:customerId",
+    vendorAuth.requireSession,
+    vendorAuth.csrf,
+    async (req, res) => {
+      const customerId = vendorCustomerIdSchema.parse(
+        String(req.params.customerId),
+      );
+      const { displayName } = vendorCustomerUpdateSchema.parse(req.body);
+      await db.vendorUpdateCustomerName(customerId, displayName);
+      res.sendStatus(204);
+    },
+  );
+  vendor.post(
+    "/customers/:customerId/ban",
+    vendorAuth.requireSession,
+    vendorAuth.csrf,
+    async (req, res) => {
+      const customerId = vendorCustomerIdSchema.parse(
+        String(req.params.customerId),
+      );
+      const { reason } = vendorBanSchema.parse(req.body);
+      await db.vendorSetCustomerBanned(customerId, true, reason);
+      res.sendStatus(204);
+    },
+  );
+  vendor.post(
+    "/customers/:customerId/unban",
+    vendorAuth.requireSession,
+    vendorAuth.csrf,
+    async (req, res) => {
+      const customerId = vendorCustomerIdSchema.parse(
+        String(req.params.customerId),
+      );
+      await db.vendorSetCustomerBanned(customerId, false);
+      res.sendStatus(204);
+    },
+  );
+  vendor.put(
+    "/venues/:venueId/profile",
+    vendorAuth.requireSession,
+    vendorAuth.csrf,
+    async (req, res) => {
+      const venueId = vendorVenueIdSchema.parse(String(req.params.venueId));
+      const profile = vendorVenueUpdateSchema.parse(req.body);
+      res.json(await db.vendorUpdateVenueProfile(venueId, profile));
+    },
+  );
+  vendor.get("/activity", vendorAuth.requireSession, async (_req, res) => {
+    res.json(await db.vendorAudit());
+  });
+  app.use("/api/vendor", vendor);
   app.get("/api/auth/google", limit("oauth", 20, 900000), auth.begin);
   app.get(
     "/api/auth/google/callback",
@@ -166,7 +294,9 @@ export function createApp(
       published_at: Date;
       feedback_enabled: boolean;
     }>(
-      "SELECT published,published_at,feedback_enabled FROM venues WHERE id=$1 AND published IS NOT NULL",
+      `SELECT venue.published,venue.published_at,venue.feedback_enabled
+       FROM venues venue JOIN users owner ON owner.id=venue.owner_id
+       WHERE venue.id=$1 AND venue.published IS NOT NULL AND owner.banned_at IS NULL`,
       [req.params.id],
     );
     const row = result.rows[0];
@@ -382,7 +512,11 @@ export function createApp(
     if (!match) throw new AppError(404, "Image not found.", "NOT_FOUND");
     const session = await auth.session(req);
     const result = await db.pool.query<{ data: Buffer; public: boolean }>(
-      `SELECT uploads.data, COALESCE(venues.published->'items' @> jsonb_build_array(jsonb_build_object('image',$2::text)),false) AS public FROM uploads JOIN venues ON venues.id=uploads.venue_id WHERE uploads.id=$1 AND (venues.owner_id=$3::uuid OR venues.published->'items' @> jsonb_build_array(jsonb_build_object('image',$2::text)))`,
+      `SELECT uploads.data, COALESCE(venues.published->'items' @> jsonb_build_array(jsonb_build_object('image',$2::text)),false) AS public
+       FROM uploads JOIN venues ON venues.id=uploads.venue_id
+       JOIN users owner ON owner.id=venues.owner_id
+       WHERE uploads.id=$1 AND owner.banned_at IS NULL
+         AND (venues.owner_id=$3::uuid OR venues.published->'items' @> jsonb_build_array(jsonb_build_object('image',$2::text)))`,
       [match[1], `/uploads/${req.params.file}`, session?.user.id ?? null],
     );
     const image = result.rows[0];

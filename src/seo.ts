@@ -2,7 +2,7 @@ export interface PageMetadata {
   title: string;
   description: string;
   path: string;
-  robots?: "index, follow" | "noindex, follow";
+  robots?: "index, follow" | "noindex, follow" | "noindex, nofollow";
 }
 
 export function setPageMetadata({

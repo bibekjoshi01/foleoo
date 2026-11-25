@@ -30,6 +30,8 @@ const config = loadConfig({
   PUBLIC_URL: "http://localhost:3000",
   GOOGLE_CLIENT_ID: "test-client",
   GOOGLE_CLIENT_SECRET: "test-secret",
+  VENDOR_USERNAME: "vendor-test",
+  VENDOR_PASSWORD: "vendor-test-password-at-least-sixteen",
   LOG_LEVEL: "silent",
 });
 const bootstrap = new Pool({ connectionString: url });
@@ -74,6 +76,19 @@ async function login(code: string) {
     .expect("Location", "/");
   const response = await agent.get("/api/auth/session").expect(200);
   return { agent, session: response.body as AuthSession };
+}
+async function loginVendor() {
+  const agent = supertest.agent(app);
+  await agent
+    .post("/api/vendor/auth/login")
+    .set("Origin", config.PUBLIC_URL)
+    .send({
+      username: config.VENDOR_USERNAME,
+      password: config.VENDOR_PASSWORD,
+    })
+    .expect(200);
+  const session = await agent.get("/api/vendor/auth/session").expect(200);
+  return { agent, csrfToken: session.body.csrfToken as string };
 }
 async function read(owner: typeof ownerA, id: string) {
   return (await owner.agent.get(`/api/venues/${id}/menu`).expect(200))
@@ -167,6 +182,8 @@ test("sessions use HttpOnly SameSite cookies; production adds Secure and __Host 
     DATABASE_URL: url,
     GOOGLE_CLIENT_ID: "test-client",
     GOOGLE_CLIENT_SECRET: "test-secret",
+    VENDOR_USERNAME: config.VENDOR_USERNAME,
+    VENDOR_PASSWORD: config.VENDOR_PASSWORD,
     TRUST_PROXY: "1",
     LOG_LEVEL: "silent",
   });
@@ -179,6 +196,21 @@ test("sessions use HttpOnly SameSite cookies; production adds Secure and __Host 
     .expect(302);
   assert.match(String(secure.headers["set-cookie"]), /__Host-folio_oauth=/);
   assert.match(String(secure.headers["set-cookie"]), /; Secure/);
+  const vendorSecure = await supertest(prod.app)
+    .post("/api/vendor/auth/login")
+    .set("X-Forwarded-Proto", "https")
+    .set("Origin", "https://folio.example.com")
+    .send({
+      username: config.VENDOR_USERNAME,
+      password: config.VENDOR_PASSWORD,
+    })
+    .expect(200);
+  const vendorCookie = String(vendorSecure.headers["set-cookie"]);
+  assert.match(vendorCookie, /__Secure-foleoo_vendor=/);
+  assert.match(vendorCookie, /; Path=\/api\/vendor/);
+  assert.match(vendorCookie, /HttpOnly/);
+  assert.match(vendorCookie, /SameSite=Strict/);
+  assert.match(vendorCookie, /; Secure/);
 });
 test("OAuth callback rejects missing, foreign, tampered, and replayed state", async () => {
   await supertest(app)
@@ -310,7 +342,7 @@ test("published menu openings aggregate by venue and stay owner-scoped", async (
   );
   assert.deepEqual(
     versions.rows.map((row) => row.version),
-    [1, 2, 3],
+    [1, 2, 3, 4],
   );
 
   await supertest(app).post(`/api/public/${venueA}/view`).expect(204);
@@ -549,7 +581,7 @@ test("legacy migration preserves the original file and imports photos atomically
   );
 });
 test("venue quotas are enforced transactionally", async () => {
-  for (let i = 0; i < 9; i++)
+  for (let i = 0; i < 2; i++)
     await ownerB.agent
       .post("/api/venues")
       .set("Origin", config.PUBLIC_URL)
@@ -560,7 +592,7 @@ test("venue quotas are enforced transactionally", async () => {
     .post("/api/venues")
     .set("Origin", config.PUBLIC_URL)
     .set("X-CSRF-Token", ownerB.session.csrfToken)
-    .send({ name: "One too many" })
+    .send({ name: "Fourth Free venue" })
     .expect(429);
 });
 test("a published venue can hide every item without exposing stale availability", async () => {
@@ -595,6 +627,157 @@ test("expired sessions are rejected", async () => {
   );
   await ownerA.agent.get("/api/auth/session").expect(401);
 });
+test("vendor admin is isolated from owner auth and can safely manage accounts", async () => {
+  await supertest(app).get("/api/vendor/overview").expect(401);
+  await ownerA.agent.get("/api/vendor/overview").expect(401);
+
+  const rejected = await supertest(app)
+    .post("/api/vendor/auth/login")
+    .set("Origin", config.PUBLIC_URL)
+    .send({ username: "wrong", password: "wrong-password" })
+    .expect(401);
+  assert.equal(rejected.headers["set-cookie"], undefined);
+  await supertest(app)
+    .post("/api/vendor/auth/login")
+    .set("Origin", "https://attacker.example")
+    .send({
+      username: config.VENDOR_USERNAME,
+      password: config.VENDOR_PASSWORD,
+    })
+    .expect(403);
+
+  const admin = await loginVendor();
+  const adminSession = await admin.agent
+    .get("/api/vendor/auth/session")
+    .expect(200);
+  assert.equal(adminSession.body.authenticated, true);
+  assert.ok(adminSession.body.expiresAt);
+  await admin.agent.get("/api/auth/session").expect(401);
+  await admin.agent.get("/api/vendor/overview").expect(200);
+  await admin.agent
+    .post("/api/vendor/auth/logout")
+    .set("Origin", config.PUBLIC_URL)
+    .expect(403);
+
+  const customer = await login("owner-vendor-test");
+  const createdVenue = await customer.agent
+    .post("/api/venues")
+    .set("Origin", config.PUBLIC_URL)
+    .set("X-CSRF-Token", customer.session.csrfToken)
+    .send({ name: "Vendor Test Cafe", currency: "NPR" })
+    .expect(201);
+  const venueId = createdVenue.body.id as string;
+  let state = await read(customer, venueId);
+  const menu = draftFor(state);
+  const saved = await put(customer, venueId, menu, state.revision).expect(200);
+  await publish(customer, venueId, saved.body.revision as number).expect(200);
+
+  const list = await admin.agent
+    .get("/api/vendor/customers")
+    .query({ q: "owner-vendor-test@example.com", status: "active" })
+    .expect(200);
+  assert.equal(list.body.total, 1);
+  const customerId = list.body.customers[0].id as string;
+  const detail = await admin.agent
+    .get(`/api/vendor/customers/${customerId}`)
+    .expect(200);
+  assert.equal(detail.body.customer.email, "owner-vendor-test@example.com");
+  assert.equal(detail.body.venues[0].name, "Vendor Test Cafe");
+  assert.equal(JSON.stringify(detail.body).includes("wifiPassword"), false);
+
+  const noCsrf = await admin.agent
+    .patch(`/api/vendor/customers/${customerId}`)
+    .set("Origin", config.PUBLIC_URL)
+    .send({ displayName: "Updated Owner" })
+    .expect(403);
+  assert.equal(noCsrf.body.code, "CSRF_FAILED");
+  await admin.agent
+    .patch(`/api/vendor/customers/${customerId}`)
+    .set("Origin", config.PUBLIC_URL)
+    .set("X-CSRF-Token", admin.csrfToken)
+    .send({ displayName: "Updated Owner" })
+    .expect(204);
+  const ownerSession = await customer.agent
+    .get("/api/auth/session")
+    .expect(200);
+  assert.equal(ownerSession.body.user.name, "Updated Owner");
+
+  const updatedProfile = {
+    name: "Updated Test Cafe",
+    tagline: "A vendor-edited tagline",
+    description: "Profile updates preserve the QR and menu data.",
+    address: "Buddhanagar, Kathmandu",
+    hours: "Daily, 8 AM–8 PM",
+    currency: "USD",
+  };
+  const update = await admin.agent
+    .put(`/api/vendor/venues/${venueId}/profile`)
+    .set("Origin", config.PUBLIC_URL)
+    .set("X-CSRF-Token", admin.csrfToken)
+    .send(updatedProfile)
+    .expect(200);
+  assert.deepEqual(update.body.changedFields, [
+    "name",
+    "tagline",
+    "description",
+    "address",
+    "hours",
+    "currency",
+  ]);
+  state = await read(customer, venueId);
+  assert.equal(state.draft.restaurant.name, "Updated Test Cafe");
+  assert.equal(state.published?.restaurant.name, "Updated Test Cafe");
+  assert.equal(state.draft.qr.baseUrl, config.PUBLIC_URL);
+  assert.equal(
+    (await supertest(app).get(`/api/public/${venueId}`).expect(200)).body.menu
+      .restaurant.name,
+    "Updated Test Cafe",
+  );
+
+  await admin.agent
+    .post(`/api/vendor/customers/${customerId}/ban`)
+    .set("Origin", config.PUBLIC_URL)
+    .set("X-CSRF-Token", admin.csrfToken)
+    .send({ reason: "Test account suspension" })
+    .expect(204);
+  await customer.agent.get("/api/auth/session").expect(401);
+  await customer.agent.get(`/api/venues/${venueId}/menu`).expect(401);
+  await supertest(app).get(`/api/public/${venueId}`).expect(404);
+  await supertest(app).post(`/api/public/${venueId}/view`).expect(404);
+  const banned = await admin.agent
+    .get(`/api/vendor/customers/${customerId}`)
+    .expect(200);
+  assert.ok(banned.body.customer.bannedAt);
+  assert.equal(banned.body.customer.banReason, "Test account suspension");
+  assert.equal(banned.body.venues[0].published, true);
+
+  await admin.agent
+    .post(`/api/vendor/customers/${customerId}/unban`)
+    .set("Origin", config.PUBLIC_URL)
+    .set("X-CSRF-Token", admin.csrfToken)
+    .expect(204);
+  await supertest(app).get(`/api/public/${venueId}`).expect(200);
+  await customer.agent.get("/api/auth/session").expect(401);
+  const audit = await admin.agent.get("/api/vendor/activity").expect(200);
+  assert.ok(
+    audit.body.events.some(
+      (event: { action: string }) => event.action === "customer.banned",
+    ),
+  );
+  assert.ok(
+    audit.body.events.some(
+      (event: { action: string }) => event.action === "venue.profile.updated",
+    ),
+  );
+  await admin.agent
+    .post("/api/vendor/auth/logout")
+    .set("Origin", config.PUBLIC_URL)
+    .set("X-CSRF-Token", admin.csrfToken)
+    .expect(204);
+  await admin.agent.get("/api/vendor/auth/session").expect(401);
+  await admin.agent.get("/api/vendor/overview").expect(401);
+});
+
 test("OAuth requests are throttled across requests", async () => {
   let status = 0;
   for (let i = 0; i < 22; i++) {

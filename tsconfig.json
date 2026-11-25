@@ -12,6 +12,8 @@
     "forceConsistentCasingInFileNames": true,
     "skipLibCheck": true,
     "types": ["node", "vite/client"],
+    // Anchor type lookups to the project root for Vercel's temporary TS 7 config.
+    "typeRoots": ["./node_modules/@types", "./node_modules"],
     "verbatimModuleSyntax": true
   },
   "include": [

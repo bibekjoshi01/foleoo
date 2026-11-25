@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from "react";
 import { ArrowLeft, FileText, ShieldCheck } from "lucide-react";
+import { setPageMetadata } from "../seo.js";
 import "./legal.css";
 
 type LegalDocument = "privacy" | "terms";
@@ -33,6 +34,11 @@ const privacySections: { id: string; title: string; body: ReactNode }[] = [
             the service from abuse.
           </li>
           <li>
+            <strong>Messages you send:</strong> if you email Foleoo, we receive
+            your email address and the information in your message, including
+            any venue or display details you choose to share.
+          </li>
+          <li>
             <strong>Technical information:</strong> requests to Foleoo may be
             logged with their method, page or endpoint, response status, and a
             request identifier. Rate limiting uses a one-way hashed key derived
@@ -60,7 +66,9 @@ const privacySections: { id: string; title: string; body: ReactNode }[] = [
           <li>save, preview, publish, and serve venue menus and photos;</li>
           <li>keep menu edits restricted to the venue’s signed-in owner;</li>
           <li>prevent abuse, troubleshoot errors, and maintain the service;</li>
-          <li>respond to support, privacy, or legal requests.</li>
+          <li>
+            respond to support, display-pricing, privacy, or legal requests.
+          </li>
         </ul>
         <p>
           We do not sell personal information or use it for targeted
@@ -243,7 +251,7 @@ const termsSections: { id: string; title: string; body: ReactNode }[] = [
   },
   {
     id: "free-service",
-    title: "Free service and display previews",
+    title: "Free service and display enquiries",
     body: (
       <>
         <p>
@@ -253,10 +261,10 @@ const termsSections: { id: string; title: string; body: ReactNode }[] = [
           purchase terms will be shown before you place an order.
         </p>
         <p>
-          The <strong>Buy Displays</strong> area is a product preview only. Its
-          models and “Order Now” controls do not submit an order, create a
-          purchase contract, or collect payment. No physical display is sold
-          through that preview today.
+          The <strong>Buy Displays</strong> area lets you select a display and
+          email a pricing enquiry. It does not collect payment or confirm an
+          order. Foleoo will confirm price, availability, print specifications,
+          delivery, and purchase terms before accepting an order.
         </p>
       </>
     ),
@@ -382,14 +390,13 @@ export default function LegalPage({ document }: { document: LegalDocument }) {
   const sections = isPrivacy ? privacySections : termsSections;
 
   useEffect(() => {
-    window.document.title = `${title} — Foleoo`;
-    const description = window.document.querySelector<HTMLMetaElement>(
-      'meta[name="description"]',
-    );
-    if (description)
-      description.content = isPrivacy
+    setPageMetadata({
+      title: `${title} | Foleoo`,
+      description: isPrivacy
         ? "How Foleoo uses account information, venue content, photos, and essential cookies."
-        : "The terms for creating, publishing, and sharing a digital menu with Foleoo.";
+        : "The terms for creating, publishing, and sharing a digital menu with Foleoo.",
+      path: `/${document}`,
+    });
   }, [title]);
 
   return (

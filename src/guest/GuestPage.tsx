@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LoaderCircle, RefreshCw, Utensils } from "lucide-react";
+import { setPageMetadata } from "../seo.js";
 import type { PublicMenuResponse } from "../../shared/menu.js";
 import { ApiError, request } from "../api.js";
 import GuestMenu from "./GuestMenu.js";
@@ -30,12 +31,24 @@ export default function GuestPage() {
         setData(result);
         setError("");
         setUnavailable(false);
-        document.title = `${result.menu.restaurant.name} — Menu`;
+        const description =
+          result.menu.restaurant.description.trim() ||
+          `View the published menu and prices from ${result.menu.restaurant.name}.`;
+        setPageMetadata({
+          title: `${result.menu.restaurant.name} Menu | Foleoo`,
+          description: description.replace(/\s+/g, " ").slice(0, 155),
+          path: `/m/${encodeURIComponent(id)}`,
+        });
       } catch (error) {
         if (controller.signal.aborted) return;
         const missing = error instanceof ApiError && error.status === 404;
         setUnavailable(missing);
-        document.title = missing ? "Menu Unavailable" : "Unable to Load Menu";
+        setPageMetadata({
+          title: missing ? "Menu Unavailable | Foleoo" : "Menu | Foleoo",
+          description: "Open a venue’s published digital menu on Foleoo.",
+          path: `/m/${encodeURIComponent(id)}`,
+          ...(missing ? { robots: "noindex, follow" as const } : {}),
+        });
         setError(
           missing
             ? "This menu link is unavailable. Check the QR code or ask a member of staff."

@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /api/auth/
+Disallow: /api/venues/
+Disallow: /api/internal/
+Disallow: /health/
+
+Sitemap: https://foleoo.vercel.app/sitemap.xml

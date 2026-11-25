@@ -1,15 +1,17 @@
 import { useEffect } from "react";
 import { ChevronDown, Info, LockKeyhole, QrCode, Store } from "lucide-react";
+import { setPageMetadata } from "./seo.js";
 import "./login.css";
 
 export default function Login() {
   const failed = new URLSearchParams(window.location.search).has("error");
   useEffect(() => {
-    const previousTitle = document.title;
-    document.title = "Sign In to Foleoo";
-    return () => {
-      document.title = previousTitle;
-    };
+    setPageMetadata({
+      title: "Free Digital Menu & QR Code for Restaurants | Foleoo",
+      description:
+        "Create a digital menu for your restaurant, café, or small hotel. Update dishes, prices, and offers while the same printed QR code keeps working.",
+      path: "/",
+    });
   }, []);
 
   return (

@@ -8,9 +8,9 @@ import {
   Copy,
   Layers3,
   LoaderCircle,
+  Mail,
   MoveHorizontal,
   RotateCcw,
-  ShoppingBag,
 } from "lucide-react";
 import type { Menu } from "../../shared/menu.js";
 import { makeTableDisplayArtwork } from "./table-display-artwork.js";
@@ -82,7 +82,7 @@ export default function TableDisplays({
   const display = displays[selected]!;
   const validQuantity =
     /^\d+$/.test(quantity) && Number(quantity) >= 1 && Number(quantity) <= 500;
-  const orderSummary = `Foleoo Table Display Enquiry\nVenue: ${menu.restaurant.name}\nDisplay: ${display.shape}\nQR Faces: ${display.detail}\nQuantity: ${quantity}\n\nPlease share pricing, print specifications and delivery options.\nThis is an enquiry, not a confirmed order.`;
+  const enquirySummary = `Foleoo Table Display Pricing Enquiry\nVenue: ${menu.restaurant.name}\nDisplay: ${display.shape}\nQR Faces: ${display.detail}\nQuantity: ${quantity}\n\nPlease share current pricing, print specifications and delivery options.\nThis is a pricing enquiry, not a confirmed order.`;
 
   useEffect(() => {
     let live = true;
@@ -258,7 +258,7 @@ export default function TableDisplays({
         </section>
         <section
           className="td-details"
-          aria-label={review ? "Order Selection" : "Display Details"}
+          aria-label={review ? "Display Enquiry" : "Display Details"}
         >
           {review ? (
             <>
@@ -274,9 +274,9 @@ export default function TableDisplays({
                 <ArrowLeft size={15} />
                 Back to Display Details
               </button>
-              <span className="td-eyebrow">ORDER PREVIEW</span>
+              <span className="td-eyebrow">ENQUIRY SUMMARY</span>
               <h3 ref={reviewHeading} tabIndex={-1}>
-                Your Table Displays
+                Your Display Selection
               </h3>
               <dl className="td-order-summary">
                 <div>
@@ -299,18 +299,33 @@ export default function TableDisplays({
                 </div>
               </dl>
               <div className="td-order-notice">
-                <strong>Ordering is coming soon.</strong>
+                <strong>Request current pricing from Foleoo.</strong>
                 <p>
-                  No order has been placed. You can copy your selection for a
-                  future enquiry.
+                  Email opens with your selection ready to send. We’ll reply
+                  with pricing, print specifications, and delivery options. No
+                  order or payment is made here.
                 </p>
               </div>
               <button
                 type="button"
                 className="button primary td-order-button"
+                onClick={() => {
+                  const subject = encodeURIComponent(
+                    `Table display pricing — ${menu.restaurant.name}`,
+                  );
+                  const body = encodeURIComponent(enquirySummary);
+                  window.location.href = `mailto:contact@foleoo.com?subject=${subject}&body=${body}`;
+                }}
+              >
+                <Mail size={17} />
+                Email Foleoo
+              </button>
+              <button
+                type="button"
+                className="button secondary td-order-button"
                 onClick={async () => {
                   try {
-                    await navigator.clipboard.writeText(orderSummary);
+                    await navigator.clipboard.writeText(enquirySummary);
                     setCopied(true);
                     setCopyError(false);
                   } catch {
@@ -319,22 +334,22 @@ export default function TableDisplays({
                 }}
               >
                 {copied ? <Check size={17} /> : <Copy size={17} />}
-                {copied ? "Selection Copied" : "Copy Order Selection"}
+                {copied ? "Enquiry Copied" : "Copy Enquiry Details"}
               </button>
               <span className="sr-only" role="status">
                 {copied
-                  ? "Order selection copied. No order has been submitted."
+                  ? "Enquiry details copied. Email Foleoo to request pricing."
                   : ""}
               </span>
               {copyError && (
                 <Field
-                  label="Copy Your Selection"
-                  hint="Select this text and copy it."
+                  label="Copy Your Enquiry Details"
+                  hint="Select this text and copy it into an email."
                 >
                   <textarea
                     ref={summary}
                     readOnly
-                    value={orderSummary}
+                    value={enquirySummary}
                     rows={7}
                     onFocus={(event) => event.currentTarget.select()}
                   />
@@ -387,12 +402,12 @@ export default function TableDisplays({
                   className="button primary td-order-button td-order-button--spread"
                   disabled={!validQuantity}
                 >
-                  <ShoppingBag size={18} />
-                  Order Now
+                  <Mail size={18} />
+                  Request Pricing
                   <ArrowRight size={17} />
                 </button>
                 <p className="td-order-hint">
-                  Preview your selection. Ordering and pricing are coming soon.
+                  Ask about pricing, print options, and delivery.
                 </p>
               </form>
             </>

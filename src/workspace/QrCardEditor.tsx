@@ -159,7 +159,7 @@ export default function QrCardEditor({
             ) : (
               <Check size={17} />
             )}
-            Save Changes
+            {saving ? "Saving…" : dirty ? "Save Changes" : "Saved"}
           </button>,
           saveTarget,
         )}

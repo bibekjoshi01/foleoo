@@ -160,6 +160,7 @@ export interface MenuState {
 export interface PublicMenuResponse {
   menu: PublicMenu;
   publishedAt: string;
+  feedbackEnabled: boolean;
 }
 export interface Venue {
   id: string;

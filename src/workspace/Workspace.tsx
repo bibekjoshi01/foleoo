@@ -16,6 +16,7 @@ import {
   LayoutList,
   LoaderCircle,
   Menu as MenuIcon,
+  MessageSquareText,
   QrCode,
   Settings2,
   Smartphone,
@@ -30,15 +31,17 @@ import MenuEditor from "./MenuEditor.js";
 import QrStudio from "./QrStudio.js";
 import VenueSettings from "./VenueSettings.js";
 import VenueAnalytics from "./VenueAnalytics.js";
+import VenueFeedback from "./VenueFeedback.js";
 import DevicePreview from "./DevicePreview.js";
 import { useMenu } from "./useMenu.js";
 import type { Notify, SaveMenu } from "./types.js";
 import "./workspace.css";
 
-type Page = "menu" | "analytics" | "qr" | "settings";
+type Page = "menu" | "analytics" | "feedbacks" | "qr" | "settings";
 const pages = [
   { id: "menu", label: "Menu", icon: LayoutList },
   { id: "analytics", label: "Analytics", icon: BarChart3 },
+  { id: "feedbacks", label: "Feedbacks", icon: MessageSquareText },
   { id: "qr", label: "QR Code", icon: QrCode },
   { id: "settings", label: "Venue Details", icon: Settings2 },
 ] as const;
@@ -87,7 +90,10 @@ export default function Workspace() {
   );
   const [page, setPage] = useState<Page>(() => {
     const value = new URLSearchParams(window.location.search).get("view");
-    return value === "analytics" || value === "qr" || value === "settings"
+    return value === "analytics" ||
+      value === "feedbacks" ||
+      value === "qr" ||
+      value === "settings"
       ? value
       : "menu";
   });
@@ -259,7 +265,7 @@ export default function Workspace() {
             <strong>{pages.find((item) => item.id === page)!.label}</strong>
           </div>
           <div className="ws-topbar-actions">
-            {page === "analytics" ? (
+            {page === "analytics" || page === "feedbacks" ? (
               state.published ? (
                 <a
                   className="button secondary"
@@ -395,6 +401,12 @@ export default function Workspace() {
             )}
             {page === "analytics" ? (
               <VenueAnalytics
+                venueId={venue.id}
+                published={Boolean(state.published)}
+              />
+            ) : page === "feedbacks" ? (
+              <VenueFeedback
+                key={venue.id}
                 venueId={venue.id}
                 published={Boolean(state.published)}
               />

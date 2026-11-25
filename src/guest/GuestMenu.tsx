@@ -6,6 +6,7 @@ import {
   Copy,
   Leaf,
   MapPin,
+  MessageCircle,
   Search,
   Utensils,
   Wifi,
@@ -22,6 +23,7 @@ import {
 import "./guest.css";
 import { ItemPrice, OfferBadge } from "../ui/ItemPricing.js";
 import { ItemPhoto, ItemDetails } from "./ItemDetails.js";
+import GuestFeedback from "./GuestFeedback.js";
 function GuestWifi({ name, password }: { name: string; password: string }) {
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
@@ -70,13 +72,16 @@ function GuestWifi({ name, password }: { name: string; password: string }) {
 export default function GuestMenu({
   menu,
   preview = false,
+  feedbackEnabled = false,
 }: {
   menu: Menu | PublicMenu;
   preview?: boolean;
+  feedbackEnabled?: boolean;
 }) {
   const [category, setCategory] = useState("all");
   const [query, setQuery] = useState("");
   const [selectedItem, setSelectedItem] = useState<MenuItem | null>(null);
+  const [showFeedback, setShowFeedback] = useState(false);
   const instanceId = useId();
   const resultsId = `${instanceId}-menu-items`;
   const available = visibleMenuItems(menu);
@@ -337,6 +342,16 @@ export default function GuestMenu({
             </div>
             <footer className="gm-footer">
               <p>Questions about ingredients? Ask a member of staff.</p>
+              {!preview && feedbackEnabled && (
+                <button
+                  type="button"
+                  className="gm-feedback-trigger"
+                  onClick={() => setShowFeedback(true)}
+                >
+                  <MessageCircle size={17} aria-hidden="true" />
+                  Give Feedback
+                </button>
+              )}
               <span>
                 Menu by <strong>Foleoo.</strong>
               </span>
@@ -367,6 +382,13 @@ export default function GuestMenu({
             )?.name
           }
           onClose={() => setSelectedItem(null)}
+        />
+      )}
+      {showFeedback && (
+        <GuestFeedback
+          venueId={menu.id}
+          venueName={restaurant.name}
+          onClose={() => setShowFeedback(false)}
         />
       )}
     </div>

@@ -8,7 +8,33 @@ import path from "node:path";
 import { mountFrontend } from "./frontend.js";
 import { createApp } from "./app.js";
 import { loadConfig } from "./config.js";
+import { loadVercelConfig } from "./vercel-config.js";
 import type { Database } from "./database.js";
+
+test("Vercel Marketplace connection strings retain strict certificate verification", () => {
+  const env = {
+    NODE_ENV: "production",
+    DATABASE_URL:
+      "postgresql://test@db.example/test?sslmode=require&channel_binding=require",
+    DATABASE_SSL: "verify-full",
+    PUBLIC_URL: "https://menu.example.com",
+    TRUST_PROXY: "1",
+    GOOGLE_CLIENT_ID: "test-client",
+    GOOGLE_CLIENT_SECRET: "test-secret",
+  };
+  const config = loadVercelConfig(env);
+  assert.equal(config.DATABASE_SSL, "verify-full");
+  assert.equal(new URL(config.DATABASE_URL).searchParams.has("sslmode"), false);
+  assert.equal(
+    new URL(config.DATABASE_URL).searchParams.get("channel_binding"),
+    "require",
+  );
+  assert.match(env.DATABASE_URL, /sslmode=require/);
+  assert.throws(
+    () => loadVercelConfig({ ...env, DATABASE_SSL: "disable" }),
+    /TLS/,
+  );
+});
 
 test("SPA pages are uncached and retain routes when Vercel serves assets separately", async () => {
   const directory = await mkdtemp(path.join(os.tmpdir(), "foleoo-frontend-"));

@@ -21,8 +21,10 @@ Set these variables in the Vercel **Production** environment:
 - `CRON_SECRET`: a randomly generated secret of at least 32 characters
 - `LOG_LEVEL=info`
 
-Remove `ssl*` URL query parameters from a provider's supplied `DATABASE_URL`:
-TLS is configured with `DATABASE_SSL` and `DATABASE_CA`. Do not put secrets in
+With `DATABASE_SSL=verify-full`, the Vercel adapter removes provider `ssl*` URL
+parameters before configuring strict certificate verification through
+`DATABASE_SSL` and `DATABASE_CA`. Other entry points retain their explicit TLS
+validation. Do not put secrets in
 `VITE_*` variables. Keep preview deployments on a separate database and OAuth
 configuration; never point an untrusted preview at the production database.
 

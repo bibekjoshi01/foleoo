@@ -2,11 +2,11 @@ import type { Request, Response } from "express";
 import path from "node:path";
 import { attachDatabasePool } from "@vercel/functions";
 import { createApp } from "../server/app.js";
-import { loadConfig } from "../server/config.js";
+import { loadVercelConfig } from "../server/vercel-config.js";
 import { Database } from "../server/database.js";
 import { mountFrontend } from "../server/frontend.js";
 
-const config = loadConfig();
+const config = loadVercelConfig();
 const db = new Database(config);
 attachDatabasePool(db.pool);
 const { app, logger, handleError } = createApp(config, db);

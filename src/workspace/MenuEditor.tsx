@@ -17,6 +17,7 @@ import {
 import type { Category, Menu, MenuItem } from "../../shared/menu.js";
 import { itemPriceSchema, menuItemSchema } from "../../shared/menu.js";
 import { uploadImage, errorMessage } from "../api.js";
+import { compressMenuPhoto } from "../image-compression.js";
 import { getItemOffer, normalizeSearch, plural } from "../menu-utils.js";
 import { Dialog, Field } from "../ui/common.js";
 import { ItemPrice, OfferBadge } from "../ui/ItemPricing.js";
@@ -75,15 +76,16 @@ function ItemDialog({
     if (!file) return;
     if (
       !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
-      file.size > 2000000
+      file.size > 20000000
     ) {
-      setError("Choose a JPG, PNG, or WebP photo under 2 MB.");
+      setError("Choose a JPG, PNG, or WebP photo under 20 MB.");
       return;
     }
     setUploading(true);
     setError("");
     try {
-      set("image", await uploadImage(menu.id, file));
+      const image = await compressMenuPhoto(file);
+      set("image", await uploadImage(menu.id, image));
     } catch (error) {
       setError(errorMessage(error));
     } finally {
@@ -164,7 +166,7 @@ function ItemDialog({
               >
                 {form.image ? "Change Photo" : "Upload Photo"}
               </button>
-              <small>JPG, PNG, or WebP · under 2 MB</small>
+              <small>JPG, PNG, or WebP · under 20 MB</small>
             </div>
             {form.image && (
               <button

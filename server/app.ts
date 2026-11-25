@@ -310,7 +310,7 @@ export function createApp(
             fit: "inside",
             withoutEnlargement: true,
           })
-          .webp({ quality: 82 })
+          .webp({ quality: 90, effort: 5, smartSubsample: true })
           .toBuffer();
         if (data.length > 1500000) throw new Error("Image too large.");
       } catch {

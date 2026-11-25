@@ -51,13 +51,13 @@ export async function request<T>(
 }
 export async function uploadImage(
   venueId: string,
-  file: File,
+  image: Blob,
 ): Promise<string> {
   const response = await fetch(`/api/venues/${venueId}/images`, {
     method: "POST",
     credentials: "same-origin",
-    headers: { "Content-Type": file.type, "X-CSRF-Token": csrfToken },
-    body: file,
+    headers: { "Content-Type": image.type, "X-CSRF-Token": csrfToken },
+    body: image,
   });
   const data = (await response.json()) as { url?: string; error?: string };
   if (!response.ok || !data.url)

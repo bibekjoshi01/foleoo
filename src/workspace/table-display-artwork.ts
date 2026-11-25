@@ -1,6 +1,14 @@
 import type { Menu } from "../../shared/menu.js";
-import { socialPlatforms, socialUrlError } from "../../shared/social.js";
-import { makePrintSvg, makeSocialPrintSvg, makeWifiPrintSvg } from "../qr.js";
+import {
+  publicSocialLinks,
+  socialQrDisplayPlatforms,
+} from "../../shared/social.js";
+import {
+  makePrintSvg,
+  makeSocialPrintSvg,
+  makeWifiPrintSvg,
+  socialHubUrl,
+} from "../qr.js";
 
 export type DisplayFaceKind = "menu" | "wifi" | "social";
 export interface DisplayFaceArtwork {
@@ -14,8 +22,13 @@ export interface DisplayFaceArtwork {
 // fall back to another QR type or an invented destination.
 export async function makeTableDisplayArtwork(menu: Menu) {
   const social = menu.socialQr;
-  const socialUrl = social?.links[social.platform] ?? "";
-  const platform = socialPlatforms.find(({ id }) => id === social?.platform);
+  const displayPlatforms = socialQrDisplayPlatforms(social);
+  const availableSocialLinks = publicSocialLinks(social?.links);
+  const socialReady =
+    displayPlatforms.length > 0 &&
+    displayPlatforms.every((id) =>
+      availableSocialLinks.some((link) => link.platform === id),
+    );
   const inputs: {
     kind: DisplayFaceKind;
     label: string;
@@ -46,18 +59,18 @@ export async function makeTableDisplayArtwork(menu: Menu) {
     },
     {
       kind: "social",
-      label: platform?.name ?? "Social Media",
+      label: "Social Media",
       generate:
-        social && !socialUrlError(socialUrl)
+        social && socialReady
           ? () =>
               makeSocialPrintSvg(
                 menu.restaurant.name,
                 social.design,
-                socialUrl,
-                social.platform,
+                socialHubUrl(menu),
+                displayPlatforms,
               )
           : undefined,
-      unavailable: "Add your social link in My QR",
+      unavailable: "Add social links in My QR and choose card icons",
     },
   ];
   const artwork = await Promise.all(

@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
 const GuestPage = lazy(() => import("./guest/GuestPage.js"));
+const SocialLinksPage = lazy(() => import("./guest/SocialLinksPage.js"));
 const OwnerEntry = lazy(() => import("./workspace/OwnerEntry.js"));
 const LegalPage = lazy(() => import("./legal/LegalPage.js"));
 const VendorAdmin = lazy(() => import("./vendor/VendorAdmin.js"));
@@ -21,6 +22,8 @@ export default function App() {
         <VendorAdmin />
       ) : path.startsWith("/m/") ? (
         <GuestPage />
+      ) : path.startsWith("/s/") ? (
+        <SocialLinksPage />
       ) : (
         <OwnerEntry />
       )}

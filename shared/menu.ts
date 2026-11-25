@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { qrTemplates } from "./qr-templates.js";
-import { socialPlatforms, socialUrlError } from "./social.js";
+import {
+  socialPlatforms,
+  socialUrlError,
+  type PublicSocialLink,
+} from "./social.js";
 
 const id = z
   .string()
@@ -132,9 +136,38 @@ export const socialQrSchema = z
         website: socialUrlSchema,
       })
       .strict(),
+    displayPlatforms: z
+      .array(z.enum(socialPlatforms.map(({ id }) => id)))
+      .max(4)
+      .optional(),
     design: qrSchema,
   })
-  .strict();
+  .strict()
+  .superRefine((socialQr, context) => {
+    if (
+      socialQr.displayPlatforms &&
+      new Set(socialQr.displayPlatforms).size !==
+        socialQr.displayPlatforms.length
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["displayPlatforms"],
+        message: "Printed social icons must be unique.",
+      });
+    }
+    for (const platform of socialQr.displayPlatforms ?? []) {
+      if (
+        !socialQr.links[platform].trim() ||
+        socialUrlError(socialQr.links[platform])
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["displayPlatforms"],
+          message: `Add a valid ${platform} link before printing its icon.`,
+        });
+      }
+    }
+  });
 export const menuSchema = z
   .object({
     id,
@@ -182,6 +215,7 @@ export interface PublicMenuResponse {
   menu: PublicMenu;
   publishedAt: string;
   feedbackEnabled: boolean;
+  socialLinks: PublicSocialLink[];
 }
 export interface Venue {
   id: string;

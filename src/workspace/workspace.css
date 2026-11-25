@@ -888,6 +888,75 @@
 .ws-form-section .field:last-child {
   margin-bottom: 0;
 }
+.ws-social-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 18px;
+  margin-top: 18px;
+}
+.ws-social-print-selection {
+  padding: 18px;
+  margin: 3px 0 20px;
+  border: 1px solid #e0e8da;
+  border-radius: 9px;
+  background: #fafbf8;
+}
+.ws-social-print-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #354d31;
+  font-size: 14px;
+}
+.ws-social-print-heading > span {
+  color: #708269;
+  font-size: 12px;
+  font-weight: 550;
+}
+.ws-social-platform-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+  gap: 8px;
+  margin-top: 13px;
+}
+.ws-social-platform-option {
+  min-width: 0;
+  min-height: 43px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid #dfe7d9;
+  border-radius: 7px;
+  background: #fff;
+  color: #52664c;
+  font-size: 12px;
+  cursor: pointer;
+}
+.ws-social-platform-option.is-selected {
+  border-color: #9fb393;
+  background: #f1f6ed;
+  color: #36543a;
+}
+.ws-social-platform-option input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #577a4e;
+}
+.ws-social-platform-option > svg {
+  flex: 0 0 auto;
+}
+.ws-social-platform-option > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ws-social-platform-option:has(input:disabled) {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
 .ws-qr-controls .ws-form-section:last-of-type {
   margin-bottom: 0;
   padding-bottom: 0;
@@ -1938,6 +2007,13 @@
   }
 }
 @media (max-width: 680px) {
+  .ws-social-fields {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .ws-social-print-selection {
+    padding: 14px;
+  }
   .ws-topbar {
     min-height: 67px;
     padding: 11px 18px;

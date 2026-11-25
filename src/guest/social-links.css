@@ -1,0 +1,121 @@
+.social-links-page {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: 28px 18px;
+  background:
+    radial-gradient(ellipse at 50% 0%, #edf1e5 0%, transparent 52%), #f7f8f4;
+  color: #25382d;
+  font-family: "DM Sans", sans-serif;
+}
+.social-links-card,
+.social-links-error {
+  width: min(100%, 440px);
+  border: 1px solid #e3e8df;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 24px 70px #243c2712;
+  padding: clamp(28px, 7vw, 44px);
+  text-align: center;
+}
+.social-links-mark {
+  width: 54px;
+  height: 54px;
+  margin: 0 auto 23px;
+  border-radius: 17px;
+  display: grid;
+  place-items: center;
+  color: #355d42;
+  background: #edf4eb;
+}
+.social-links-eyebrow {
+  margin: 0 0 8px;
+  color: #758374;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.6px;
+}
+.social-links-card h1,
+.social-links-error h1 {
+  margin: 0;
+  color: #25382d;
+  font:
+    500 clamp(25px, 6vw, 32px)/1.2 Georgia,
+    serif;
+  overflow-wrap: anywhere;
+}
+.social-links-intro,
+.social-links-error p {
+  margin: 12px 0 25px;
+  color: #758174;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.social-links-list {
+  display: grid;
+  gap: 10px;
+}
+.social-link-button {
+  min-height: 58px;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 10px 15px;
+  border: 1px solid #e5eae2;
+  border-radius: 13px;
+  background: #fff;
+  color: #314637;
+  text-align: left;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    border-color 140ms ease,
+    background 140ms ease,
+    transform 140ms ease;
+}
+.social-link-button:hover {
+  border-color: #bdcdb9;
+  background: #f8faf6;
+  transform: translateY(-1px);
+}
+.social-link-button > svg {
+  margin-left: auto;
+  color: #82907e;
+}
+.social-link-icon {
+  width: 37px;
+  height: 37px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  color: #486c4c;
+  background: #edf4eb;
+}
+.social-links-footer {
+  margin-top: 27px;
+  color: #9aa396;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.6px;
+}
+.social-links-error button {
+  min-height: 45px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 16px;
+  border: 1px solid #c9d7c0;
+  border-radius: 9px;
+  color: #314c38;
+  background: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+  .social-link-button {
+    transition: none;
+  }
+}

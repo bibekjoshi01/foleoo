@@ -12,7 +12,7 @@
   },
   "routes": [
     {
-      "src": "/(?:|login|privacy|terms|vendor-login|m/[^/]+)",
+      "src": "/(?:|login|privacy|terms|vendor-login|m/[^/]+|s/[^/]+)",
       "dest": "/api/index"
     },
     {

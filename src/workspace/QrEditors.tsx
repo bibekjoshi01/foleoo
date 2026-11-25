@@ -3,12 +3,19 @@ import { Info } from "lucide-react";
 import type { QrDesign, SocialQr } from "../../shared/menu.js";
 import {
   socialPlatforms,
+  socialQrDisplayPlatforms,
   socialUrlError,
   type SocialPlatform,
 } from "../../shared/social.js";
-import { makePrintSvg, makeSocialPrintSvg, makeWifiPrintSvg } from "../qr.js";
+import {
+  makePrintSvg,
+  makeSocialPrintSvg,
+  makeWifiPrintSvg,
+  socialHubUrl,
+} from "../qr.js";
 import { menuSnapshot } from "../menu-utils.js";
 import { Field } from "../ui/common.js";
+import SocialIcon from "../ui/SocialIcon.js";
 import QrCardEditor from "./QrCardEditor.js";
 import type { EditorProps } from "./types.js";
 
@@ -161,6 +168,10 @@ export function SocialQrEditor({
   active,
   saveTarget,
 }: QrEditorProps) {
+  const normalize = (value: SocialQr): SocialQr => ({
+    ...value,
+    displayPlatforms: socialQrDisplayPlatforms(value),
+  });
   const [initialConfig] = useState<SocialQr>(() => ({
     platform: "instagram",
     links: {
@@ -171,19 +182,53 @@ export function SocialQrEditor({
       whatsapp: "",
       website: "",
     },
+    displayPlatforms: [],
     design: { ...menu.qr, heading: "Follow Us", subtitle: "" },
   }));
-  const [config, setConfig] = useState(menu.socialQr ?? initialConfig);
-  const dirty =
-    menuSnapshot(config) !== menuSnapshot(menu.socialQr ?? initialConfig);
+  const [config, setConfig] = useState(() =>
+    normalize(menu.socialQr ?? initialConfig),
+  );
+  const normalizedSaved = normalize(menu.socialQr ?? initialConfig);
+  const dirty = menuSnapshot(config) !== menuSnapshot(normalizedSaved);
   useDirty(dirty, onDirtyChange);
-  const platform = socialPlatforms.find(({ id }) => id === config.platform)!;
-  const url = config.links[config.platform];
-  const urlError = socialUrlError(url);
+  const displayedPlatforms = config.displayPlatforms ?? [];
+  const canGenerate =
+    displayedPlatforms.length > 0 &&
+    displayedPlatforms.every(
+      (id) => config.links[id]?.trim() && !socialUrlError(config.links[id]),
+    );
+  const updateLink = (id: SocialPlatform, value: string) => {
+    const displayed = displayedPlatforms.filter(
+      (platform) => platform !== id || Boolean(value.trim()),
+    );
+    if (value.trim() && !displayed.includes(id) && displayed.length < 4)
+      displayed.push(id);
+    setConfig({
+      ...config,
+      platform: displayed[0] ?? config.platform,
+      links: { ...config.links, [id]: value },
+      displayPlatforms: displayed,
+    });
+  };
+  const toggleDisplayPlatform = (id: SocialPlatform, checked: boolean) => {
+    const displayed = checked
+      ? [...displayedPlatforms, id].slice(0, 4)
+      : displayedPlatforms.filter((platform) => platform !== id);
+    setConfig({
+      ...config,
+      platform: displayed[0] ?? config.platform,
+      displayPlatforms: displayed,
+    });
+  };
   const generate = useCallback(
     (design: QrDesign) =>
-      makeSocialPrintSvg(menu.restaurant.name, design, url, platform.id),
-    [menu.restaurant.name, platform.id, url],
+      makeSocialPrintSvg(
+        menu.restaurant.name,
+        design,
+        socialHubUrl(menu),
+        displayedPlatforms,
+      ),
+    [menu, displayedPlatforms],
   );
   return (
     <QrCardEditor
@@ -209,69 +254,97 @@ export function SocialQrEditor({
             value.trim(),
           ]),
         ) as SocialQr["links"];
-        const next = { ...config, links };
+        const next = {
+          ...config,
+          displayPlatforms: displayedPlatforms,
+          platform: displayedPlatforms[0] ?? config.platform,
+          links,
+        };
         setConfig(next);
         return save({ ...menu, socialQr: next });
       }}
       dirty={dirty}
-      canGenerate={!urlError}
-      emptyText="Add a full profile or website link to preview your social QR."
+      canGenerate={canGenerate}
+      canExport={!dirty}
+      emptyText="Add a social link, then choose which icons appear on the printed card."
       venueName={menu.restaurant.name}
-      filename={`foleoo-${config.platform}-${menu.id}`}
+      filename={`foleoo-social-${menu.id}`}
       label="Social Media"
       notify={notify}
     >
       <section className="ws-form-section ws-qr-setup">
         <h2>Connect with Customers</h2>
-        <Field label="Platform">
-          <select
-            value={config.platform}
-            onChange={(e) =>
-              setConfig({
-                ...config,
-                platform: e.target.value as SocialPlatform,
-              })
-            }
-          >
-            {socialPlatforms.map(({ id, name }) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field
-          label={
-            config.platform === "website"
-              ? "Website URL"
-              : "Profile or Page URL"
-          }
-        >
-          <input
-            type="url"
-            inputMode="url"
-            autoComplete="off"
-            spellCheck={false}
-            value={url}
-            maxLength={2048}
-            placeholder={platform.placeholder}
-            aria-invalid={Boolean(url && urlError)}
-            onChange={(e) =>
-              setConfig({
-                ...config,
-                links: { ...config.links, [config.platform]: e.target.value },
-              })
-            }
-          />
-        </Field>
-        {url && urlError && (
+        <p className="ws-field-hint">
+          Add as many links as you use. One QR opens a page with all your links.
+        </p>
+        <div className="ws-social-fields">
+          {socialPlatforms.map(({ id, name, placeholder }) => {
+            const value = config.links[id];
+            const error = value ? socialUrlError(value) : "";
+            return (
+              <Field key={id} label={name}>
+                <input
+                  type="url"
+                  inputMode="url"
+                  autoComplete="off"
+                  spellCheck={false}
+                  value={value}
+                  maxLength={2048}
+                  placeholder={placeholder}
+                  aria-invalid={Boolean(error)}
+                  onChange={(event) => updateLink(id, event.target.value)}
+                />
+                {error && (
+                  <small className="form-error" role="alert">
+                    {error}
+                  </small>
+                )}
+              </Field>
+            );
+          })}
+        </div>
+        <div className="ws-social-print-selection">
+          <div className="ws-social-print-heading">
+            <strong>Icons on Printed Card</strong>
+            <span>{displayedPlatforms.length} of 4</span>
+          </div>
+          <p className="ws-field-hint">
+            Choose up to four. These icons sit beside the QR code.
+          </p>
+          <div className="ws-social-platform-options">
+            {socialPlatforms.map(({ id, name }) => {
+              const available = Boolean(config.links[id].trim());
+              const checked = displayedPlatforms.includes(id);
+              return (
+                <label
+                  key={id}
+                  className={`ws-social-platform-option${checked ? " is-selected" : ""}`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    disabled={
+                      !available || (!checked && displayedPlatforms.length >= 4)
+                    }
+                    onChange={(event) =>
+                      toggleDisplayPlatform(id, event.target.checked)
+                    }
+                  />
+                  <SocialIcon platform={id} size={19} />
+                  <span>{name}</span>
+                </label>
+              );
+            })}
+          </div>
+        </div>
+        {displayedPlatforms.length > 0 && !canGenerate && (
           <p className="form-error" role="alert">
-            {urlError}
+            Check each selected link before previewing the QR.
           </p>
         )}
         <p className="ws-field-hint">
-          One QR opens one profile or website. Your links are saved separately
-          for each platform.
+          Guests can open every saved link from your social page, even if it
+          isn’t selected for the printed card.
         </p>
       </section>
     </QrCardEditor>

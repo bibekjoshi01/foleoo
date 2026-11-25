@@ -1,10 +1,6 @@
 import type { Menu, QrDesign, Restaurant } from "../shared/menu.js";
 import QRCode from "qrcode";
-import {
-  socialPlatforms,
-  socialUrlError,
-  type SocialPlatform,
-} from "../shared/social.js";
+import { socialPlatforms, type SocialPlatform } from "../shared/social.js";
 import { contrastText } from "./menu-utils.js";
 import manrope from "./qr-assets/manrope.json" with { type: "json" };
 import socialIcons from "./qr-assets/social-icons.json" with { type: "json" };
@@ -37,6 +33,10 @@ export function menuUrl(menu: Menu) {
   return `${(menu.qr.baseUrl || window.location.origin).replace(/\/$/, "")}/m/${menu.id}`;
 }
 
+export function socialHubUrl(menu: Menu) {
+  return `${(menu.qr.baseUrl || window.location.origin).replace(/\/$/, "")}/s/${encodeURIComponent(menu.id)}`;
+}
+
 const escape = (value: unknown) =>
   String(value).replace(
     /[&<>"']/g,
@@ -51,6 +51,10 @@ const escape = (value: unknown) =>
         }) as Record<string, string>
       )[char]!,
   );
+
+function displayedBadgeSize(count: number) {
+  return count === 1 ? 44 : 40;
+}
 
 function twoLines(value: string, threshold: number) {
   if (value.length <= threshold) return [value];
@@ -125,23 +129,41 @@ export async function makeSocialPrintSvg(
   venueName: string,
   design: QrDesign,
   url: string,
-  platform: SocialPlatform = "website",
+  platformsOrPlatform: SocialPlatform[] | SocialPlatform = ["website"],
 ) {
-  const error = socialUrlError(url);
-  if (error) throw new Error(error);
-  const platformName = socialPlatforms.find(({ id }) => id === platform)!.name;
+  let target: URL;
+  try {
+    target = new URL(url.trim());
+  } catch {
+    throw new Error("Use a valid HTTP or HTTPS social page link.");
+  }
+  if (
+    !["https:", "http:"].includes(target.protocol) ||
+    !target.hostname ||
+    target.username ||
+    target.password
+  )
+    throw new Error("Use a valid HTTP or HTTPS social page link.");
+  const displayedPlatforms = [
+    ...new Set(
+      typeof platformsOrPlatform === "string"
+        ? [platformsOrPlatform]
+        : platformsOrPlatform,
+    ),
+  ].slice(0, 4);
+  if (!displayedPlatforms.length)
+    throw new Error("Select at least one social icon for the printed card.");
+  const matchingPlatformName = displayedPlatforms.some(
+    (platform) =>
+      socialPlatforms.find(({ id }) => id === platform)?.name.toLowerCase() ===
+      design.subtitle.trim().toLowerCase(),
+  );
   return makeQrCard(
     venueName,
-    {
-      ...design,
-      subtitle:
-        design.subtitle.trim().toLowerCase() === platformName.toLowerCase()
-          ? ""
-          : design.subtitle,
-    },
-    new URL(url.trim()).href,
+    matchingPlatformName ? { ...design, subtitle: "" } : design,
+    target.href,
     "social",
-    platform,
+    displayedPlatforms,
   );
 }
 
@@ -150,9 +172,9 @@ async function makeQrCard(
   design: QrDesign,
   payload: string,
   kind: "menu" | "wifi" | "social",
-  platform?: SocialPlatform,
+  platforms: SocialPlatform[] = [],
 ) {
-  const hasBadge = kind === "wifi" || Boolean(platform);
+  const hasBadge = kind === "wifi" || platforms.length > 0;
   const readableColor = qrPrintInk(design.color);
   const qr = await QRCode.toString(payload, {
     type: "svg",
@@ -207,18 +229,32 @@ async function makeQrCard(
   };
   const footerInk = template === "bold" ? ink : readableColor;
   const family = "Manrope,Arial,sans-serif";
-  const iconPaths =
-    kind === "wifi"
-      ? '<path d="M2 8.8a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1" fill="currentColor" stroke="none"/>'
-      : platform
-        ? socialIcons[platform]
-        : "";
+  const wifiIconPaths =
+    '<path d="M2 8.8a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1" fill="currentColor" stroke="none"/>';
   const iconBadge = hasBadge
-    ? `<g ${platform ? `data-platform="${platform}"` : 'data-icon="wifi"'} transform="translate(178 182)" color="${readableColor}">
-    <rect width="44" height="44" rx="14" fill="#fff" stroke="${readableColor}" stroke-opacity="0.18"/>
-    <rect x="3" y="3" width="38" height="38" rx="11" fill="currentColor" opacity="0.07"/>
-    <svg x="6" y="6" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${iconPaths}</svg>
-  </g>`
+    ? kind === "wifi"
+      ? `<g data-icon="wifi" transform="translate(178 182)" color="${readableColor}">
+        <rect width="44" height="44" rx="14" fill="#fff" stroke="${readableColor}" stroke-opacity="0.18"/>
+        <rect x="3" y="3" width="38" height="38" rx="11" fill="currentColor" opacity="0.07"/>
+        <svg x="6" y="6" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${wifiIconPaths}</svg>
+      </g>`
+      : (() => {
+          const size = displayedBadgeSize(platforms.length);
+          const gap = platforms.length > 1 ? 6 : 0;
+          const total = platforms.length * size + (platforms.length - 1) * gap;
+          const start = 200 - total / 2;
+          return platforms
+            .map((platform, index) => {
+              const inset = size <= 40 ? 4 : 6;
+              const iconSize = size - inset * 2;
+              return `<g data-platform="${platform}" transform="translate(${start + index * (size + gap)} 182)" color="${readableColor}">
+                <rect width="${size}" height="${size}" rx="${size <= 40 ? 12 : 14}" fill="#fff" stroke="${readableColor}" stroke-opacity="0.18"/>
+                <rect x="3" y="3" width="${size - 6}" height="${size - 6}" rx="${size <= 40 ? 9 : 11}" fill="currentColor" opacity="0.07"/>
+                <svg x="${inset}" y="${inset}" width="${iconSize}" height="${iconSize}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${socialIcons[platform]}</svg>
+              </g>`;
+            })
+            .join("");
+        })()
     : "";
   return `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="560" viewBox="0 0 400 560">
     <defs><style>${manrope.css}</style></defs>

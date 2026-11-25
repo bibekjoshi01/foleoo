@@ -38,6 +38,7 @@ import {
   vendorVenueIdSchema,
   vendorVenueUpdateSchema,
 } from "../shared/vendor.js";
+import { publicSocialLinks } from "../shared/social.js";
 
 export function createApp(
   config: Config,
@@ -288,13 +289,36 @@ export function createApp(
     });
   });
   app.post("/api/auth/logout", auth.requireSession, auth.csrf, auth.logout);
+  app.get("/api/public/:id/social", async (req, res) => {
+    const result = await db.pool.query<{
+      venue_name: string;
+      social_links: Record<string, string> | null;
+    }>(
+      `SELECT COALESCE(venue.draft->'restaurant'->>'name',venue.name) AS venue_name,
+              venue.draft->'socialQr'->'links' AS social_links
+       FROM venues venue JOIN users owner ON owner.id=venue.owner_id
+       WHERE venue.id=$1 AND owner.banned_at IS NULL`,
+      [req.params.id],
+    );
+    const row = result.rows[0];
+    const links = publicSocialLinks(row?.social_links);
+    if (!row || links.length === 0)
+      throw new AppError(
+        404,
+        "These social links could not be found.",
+        "NOT_FOUND",
+      );
+    res.json({ venueName: row.venue_name, links });
+  });
   app.get("/api/public/:id", async (req, res) => {
     const result = await db.pool.query<{
       published: Menu;
       published_at: Date;
       feedback_enabled: boolean;
+      social_links: Record<string, string> | null;
     }>(
-      `SELECT venue.published,venue.published_at,venue.feedback_enabled
+      `SELECT venue.published,venue.published_at,venue.feedback_enabled,
+              venue.draft->'socialQr'->'links' AS social_links
        FROM venues venue JOIN users owner ON owner.id=venue.owner_id
        WHERE venue.id=$1 AND venue.published IS NOT NULL AND owner.banned_at IS NULL`,
       [req.params.id],
@@ -312,6 +336,7 @@ export function createApp(
       menu: { ...menu, items: menu.items.filter((item) => item.available) },
       publishedAt: row.published_at.toISOString(),
       feedbackEnabled: row.feedback_enabled,
+      socialLinks: publicSocialLinks(row.social_links),
     });
   });
   app.post(

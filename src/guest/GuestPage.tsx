@@ -126,7 +126,11 @@ export default function GuestPage() {
           </button>
         </div>
       )}
-      <GuestMenu menu={data.menu} feedbackEnabled={data.feedbackEnabled} />
+      <GuestMenu
+        menu={data.menu}
+        feedbackEnabled={data.feedbackEnabled}
+        socialLinks={data.socialLinks}
+      />
     </main>
   );
 }

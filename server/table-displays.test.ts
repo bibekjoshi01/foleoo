@@ -46,7 +46,7 @@ test("table display faces scan to distinct saved menu, Wi-Fi and social destinat
   const destinations = {
     menu: `https://menu.example.com/m/${menu.id}`,
     wifi: wifiPayload(menu.restaurant),
-    social: "https://instagram.com/cafe",
+    social: `https://menu.example.com/s/${menu.id}`,
   };
   for (const kind of ["menu", "wifi", "social"] as const) {
     assert.ok(faces[kind].svg);
@@ -83,14 +83,14 @@ test("missing Wi-Fi and social details leave honest placeholders rather than dup
   assert.match(faces.social.unavailable!, /social link/);
 });
 
-test("the selected social platform controls its face and incomplete legacy Wi-Fi designs still work", async () => {
+test("an unavailable selected legacy social link is not printed and incomplete Wi-Fi designs still work", async () => {
   const menu = configuredMenu();
   delete menu.wifiQr;
   menu.socialQr!.platform = "facebook";
   const faces = await makeTableDisplayArtwork(menu);
   assert.ok(faces.wifi.svg);
   assert.ok(faces.wifi.svg.includes('data-icon="wifi"'));
-  assert.equal(faces.social.label, "Facebook");
+  assert.equal(faces.social.label, "Social Media");
   assert.equal(
     faces.social.svg,
     undefined,

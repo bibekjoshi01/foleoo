@@ -28,6 +28,7 @@ import { Brand, Dialog } from "../ui/common.js";
 import GuestMenu from "../guest/GuestMenu.js";
 import { download } from "../qr.js";
 import { guestContent } from "../menu-utils.js";
+import { publicSocialLinks } from "../../shared/social.js";
 import MenuEditor from "./MenuEditor.js";
 import QrStudio from "./QrStudio.js";
 import VenueSettings from "./VenueSettings.js";
@@ -484,7 +485,11 @@ export default function Workspace() {
                 accent={menu.restaurant.accent}
                 className="ws-sidebar-device"
               >
-                <GuestMenu menu={menu} preview />
+                <GuestMenu
+                  menu={menu}
+                  preview
+                  socialLinks={publicSocialLinks(menu.socialQr?.links)}
+                />
               </DevicePreview>
               <div
                 className={`ws-preview-save-state${model.unsaved ? " is-unsaved" : ""}`}
@@ -561,7 +566,11 @@ export default function Workspace() {
             accent={menu.restaurant.accent}
             className="ws-dialog-device"
           >
-            <GuestMenu menu={menu} preview />
+            <GuestMenu
+              menu={menu}
+              preview
+              socialLinks={publicSocialLinks(menu.socialQr?.links)}
+            />
           </DevicePreview>
         </Dialog>
       )}

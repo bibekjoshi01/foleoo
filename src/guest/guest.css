@@ -145,6 +145,37 @@
 .gm-venue-info > span > span {
   overflow-wrap: anywhere;
 }
+.gm-venue-info > .gm-social-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.gm-social-links > a {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border: 1px solid #e1e8de;
+  border-radius: 999px;
+  color: #48644c;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background 130ms ease,
+    border-color 130ms ease;
+}
+.gm-social-links > a:hover {
+  border-color: #c4d2bf;
+  background: #f4f8f1;
+}
+.gm-social-links > a svg {
+  flex: 0 0 auto;
+}
 .gm-venue-info > a {
   text-decoration: underline;
   text-decoration-color: #c4cfbe;
@@ -275,6 +306,13 @@
 .gm-about-dialog-info > a span,
 .gm-about-dialog-info > span > span {
   overflow-wrap: anywhere;
+}
+.gm-about-social-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
 }
 .gm-search-row {
   display: flex;

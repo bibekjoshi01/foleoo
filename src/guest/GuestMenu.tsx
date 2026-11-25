@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import type { Menu, MenuItem, PublicMenu } from "../../shared/menu.js";
+import type { PublicSocialLink } from "../../shared/social.js";
 import {
   contrastText,
   guestMenuSections,
@@ -29,6 +30,7 @@ import { ItemPrice, OfferBadge } from "../ui/ItemPricing.js";
 import { ItemPhoto, ItemDetails } from "./ItemDetails.js";
 import GuestFeedback from "./GuestFeedback.js";
 import { Dialog } from "../ui/common.js";
+import SocialIcon from "../ui/SocialIcon.js";
 function GuestWifi({ name, password }: { name: string; password: string }) {
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
@@ -78,10 +80,12 @@ export default function GuestMenu({
   menu,
   preview = false,
   feedbackEnabled = false,
+  socialLinks = [],
 }: {
   menu: Menu | PublicMenu;
   preview?: boolean;
   feedbackEnabled?: boolean;
+  socialLinks?: PublicSocialLink[];
 }) {
   const [category, setCategory] = useState("all");
   const [query, setQuery] = useState("");
@@ -110,7 +114,8 @@ export default function GuestMenu({
     restaurant.hours ||
     restaurant.wifi ||
     restaurant.contactNumber ||
-    restaurant.website,
+    restaurant.website ||
+    socialLinks.length > 0,
   );
   const navigation = (
     <>
@@ -190,7 +195,8 @@ export default function GuestMenu({
               restaurant.hours ||
               restaurant.wifi ||
               restaurant.contactNumber ||
-              restaurant.website) && (
+              restaurant.website ||
+              socialLinks.length > 0) && (
               <div className="gm-venue-info">
                 {restaurant.address && (
                   <a
@@ -223,6 +229,23 @@ export default function GuestMenu({
                       {restaurant.website.replace(/^https:\/\/(www\.)?/, "")}
                     </span>
                   </a>
+                )}
+                {socialLinks.length > 0 && (
+                  <div className="gm-social-links" aria-label="Social Media">
+                    {socialLinks.map(({ platform, name, url }) => (
+                      <a
+                        key={platform}
+                        href={url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={name}
+                        title={name}
+                      >
+                        <SocialIcon platform={platform} size={19} />
+                        <span>{name}</span>
+                      </a>
+                    ))}
+                  </div>
                 )}
                 {restaurant.wifi && (
                   <GuestWifi
@@ -470,6 +493,26 @@ export default function GuestMenu({
                     {restaurant.website.replace(/^https:\/\/(www\.)?/, "")}
                   </span>
                 </a>
+              )}
+              {socialLinks.length > 0 && (
+                <div
+                  className="gm-social-links gm-about-social-links"
+                  aria-label="Social Media"
+                >
+                  {socialLinks.map(({ platform, name, url }) => (
+                    <a
+                      key={platform}
+                      href={url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={name}
+                      title={name}
+                    >
+                      <SocialIcon platform={platform} size={21} />
+                      <span>{name}</span>
+                    </a>
+                  ))}
+                </div>
               )}
               {restaurant.wifi && (
                 <GuestWifi

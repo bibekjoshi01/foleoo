@@ -22,7 +22,7 @@ export function mountFrontend(
     );
   }
   app.get(
-    ["/", "/login", "/privacy", "/terms", "/m/:id", "/vendor-login"],
+    ["/", "/login", "/privacy", "/terms", "/m/:id", "/s/:id", "/vendor-login"],
     (req, res) => {
       res.set("Cache-Control", "no-store");
       if (req.path === "/vendor-login")

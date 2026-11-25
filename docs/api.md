@@ -6,8 +6,8 @@ All owner APIs require an opaque HttpOnly session cookie. Every mutation also re
 - `GET /api/auth/google/callback`: consumes a browser-bound, one-use login state, verifies Google's ID token, creates/rotates the application session, and redirects to `/`. Google tokens are never returned to the browser or retained.
 - `GET /api/auth/session`: `{user:{id,name,email}, venues:[{id,name}], csrfToken}` or 401.
 - `POST /api/auth/logout`: revoke the current server session; 204.
-- `GET /api/account/plan`: owner-scoped current plan and usage counts. All accounts are currently on Free, with up to 10 venues and 50 stored menu photos across the account.
-- `POST /api/venues` `{name, currency}`: create an isolated blank venue; 201 `{id,name}`. Up to 10 venues per owner.
+- `GET /api/account/plan`: owner-scoped current plan and usage counts. All accounts are currently on Free, with up to 3 venues and 50 stored menu photos across the account.
+- `POST /api/venues` `{name, currency}`: create an isolated blank venue; 201 `{id,name}`. Up to 3 venues per owner.
 - `GET /api/venues/:id/menu`: `{draft, published, publishedAt, revision}`; `published` and `publishedAt` start as null.
 - `PUT /api/venues/:id/menu` `{menu, revision}`: transactionally save draft and increment revision. Immutable menu ID and canonical base URL must match the venue/server. Images must belong to this venue.
 - `POST /api/venues/:id/publish` `{revision}`: atomically publish the saved draft and increment revision. The first publication requires at least one available item; otherwise returns 400 `EMPTY_MENU`. Published venues may subsequently mark all items sold out. The permanent guest URL is unchanged.
@@ -15,9 +15,9 @@ All owner APIs require an opaque HttpOnly session cookie. Every mutation also re
 - `GET /uploads/:id.webp`: image available to its owner or guests if referenced in the published menu. Owner-only drafts use private/no-store; published images use immutable cache headers.
 - `GET /api/public/:id`: `{menu:{id, restaurant, categories, items}, publishedAt, feedbackEnabled}`. Only available items in a published venue. No login needed. No-store ensures the next scan sees current content; this read does not increment analytics.
 - `POST /api/public/:id/view`: record one successful menu opening for a published venue; 204. No body, visitor ID, cookie, or IP is stored in the analytics table. The browser sends this once after the menu loads. Repeat opens count again; the service cannot distinguish QR scans from shared links.
-- `POST /api/public/:id/feedback`: `{message}`; 204 when feedback is enabled for the published venue. Messages are trimmed and limited to 2,000 characters. No guest name, email, visitor ID, or IP is stored with a message. Requests are rate limited.
+- `POST /api/public/:id/feedback`: `{message, fullName?}`; 204 when feedback is enabled for the published venue. Messages are trimmed and limited to 2,000 characters. `fullName` is optional, trimmed, and limited to 120 characters; it is stored as null when omitted. No email, visitor ID, or IP is stored with a message. Requests are rate limited.
 - `GET /api/venues/:id/analytics?days=30`: owner-only daily menu-view totals, with `days` set to `7`, `30` (default), or `90`. Returns `{days,totalViews,todayViews,dailyViews:[{date,views}]}` using UTC dates. A venue owned by another account returns 404. Activity begins when analytics is deployed; there is no historical backfill.
-- `GET /api/venues/:id/feedback?offset=0`: owner-scoped feedback inbox, newest first, 50 messages per page; returns the venue's `enabled` setting, message text and timestamps, plus `hasMore`.
+- `GET /api/venues/:id/feedback?offset=0`: owner-scoped feedback inbox, newest first, 50 messages per page; returns the venue's `enabled` setting, message text, optional `fullName` (null when omitted), timestamps, and `hasMore`.
 - `PUT /api/venues/:id/feedback/enabled`: `{enabled:boolean}`; enables or disables feedback for that venue.
 - `POST /api/venues/:id/feedback/:feedbackId/read`: marks an inbox message as read; idempotent and owner-scoped.
 - `GET /health/live`: liveness, no dependency details.

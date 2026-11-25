@@ -247,6 +247,7 @@ export default function VenueFeedback({
                 <thead>
                   <tr>
                     <th scope="col">Message</th>
+                    <th scope="col">Full Name</th>
                     <th scope="col">Received</th>
                     <th scope="col">Status</th>
                     <th scope="col">
@@ -262,6 +263,9 @@ export default function VenueFeedback({
                     >
                       <td data-label="Message">
                         <p className="vf-message">{item.message}</p>
+                      </td>
+                      <td data-label="Full Name" className="vf-name">
+                        {item.fullName || "—"}
                       </td>
                       <td data-label="Received" className="vf-date">
                         {formatDate(item.createdAt)}

@@ -185,6 +185,11 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.vf-name {
+  min-width: 120px;
+  color: #334832 !important;
+  overflow-wrap: anywhere;
+}
 .vf-date {
   min-width: 155px;
   color: #718168 !important;

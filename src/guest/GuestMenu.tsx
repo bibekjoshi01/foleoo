@@ -444,7 +444,6 @@ export default function GuestMenu({
       {showFeedback && (
         <GuestFeedback
           venueId={menu.id}
-          venueName={restaurant.name}
           onClose={() => setShowFeedback(false)}
         />
       )}

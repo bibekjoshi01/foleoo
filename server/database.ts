@@ -89,6 +89,14 @@ const migrations = [
       CREATE INDEX vendor_audit_venue ON vendor_audit_events(target_venue_id, created_at DESC) WHERE target_venue_id IS NOT NULL;
     `,
   },
+  {
+    version: 5,
+    sql: `
+      ALTER TABLE venue_feedback
+        ADD COLUMN full_name text
+        CHECK (full_name IS NULL OR char_length(btrim(full_name)) BETWEEN 1 AND 120);
+    `,
+  },
 ] as const;
 
 interface VendorCustomerRow {
@@ -651,10 +659,11 @@ export class Database {
     const result = await this.pool.query<{
       id: string;
       message: string;
+      full_name: string | null;
       created_at: Date;
       read_at: Date | null;
     }>(
-      `SELECT id,message,created_at,read_at
+      `SELECT id,message,full_name,created_at,read_at
        FROM venue_feedback WHERE venue_id=$1
        ORDER BY created_at DESC,id DESC LIMIT 51 OFFSET $2`,
       [venueId, offset],
@@ -663,6 +672,7 @@ export class Database {
     const feedback: VenueFeedbackItem[] = rows.map((row) => ({
       id: row.id,
       message: row.message,
+      fullName: row.full_name,
       createdAt: row.created_at.toISOString(),
       readAt: row.read_at?.toISOString() ?? null,
     }));
@@ -689,15 +699,16 @@ export class Database {
   async submitVenueFeedback(
     venueId: string,
     message: string,
+    fullName?: string,
   ): Promise<boolean> {
     const result = await this.pool.query(
-      `INSERT INTO venue_feedback(id,venue_id,message)
-       SELECT $2,venue.id,$3 FROM venues venue
+      `INSERT INTO venue_feedback(id,venue_id,message,full_name)
+       SELECT $2,venue.id,$3,$4 FROM venues venue
        JOIN users owner ON owner.id=venue.owner_id
        WHERE venue.id=$1 AND venue.published IS NOT NULL
          AND venue.feedback_enabled=true AND owner.banned_at IS NULL
        RETURNING id`,
-      [venueId, randomUUID(), message],
+      [venueId, randomUUID(), message, fullName ?? null],
     );
     return result.rowCount === 1;
   }

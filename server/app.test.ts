@@ -336,13 +336,44 @@ test("publishing exposes available dishes only, and draft changes do not leak", 
   assert.equal(after.body.menu.items[0].price, 250);
   assert.equal(after.body.menu.restaurant.name, "Venue A");
 });
+test("guest feedback trims a supplied name and stores an empty name as null", async () => {
+  await ownerA.agent
+    .put(`/api/venues/${venueA}/feedback/enabled`)
+    .set("Origin", config.PUBLIC_URL)
+    .set("X-CSRF-Token", ownerA.session.csrfToken)
+    .send({ enabled: true })
+    .expect(200);
+  await supertest(app)
+    .post(`/api/public/${venueA}/feedback`)
+    .send({
+      message: "  Lovely coffee and friendly service.  ",
+      fullName: "  Bibek Joshi  ",
+    })
+    .expect(204);
+  await supertest(app)
+    .post(`/api/public/${venueA}/feedback`)
+    .send({ message: "Thanks for a great visit." })
+    .expect(204);
+
+  const inbox = await ownerA.agent
+    .get(`/api/venues/${venueA}/feedback`)
+    .expect(200);
+  assert.equal(inbox.body.enabled, true);
+  assert.equal(inbox.body.feedback[0].message, "Thanks for a great visit.");
+  assert.equal(inbox.body.feedback[0].fullName, null);
+  assert.equal(inbox.body.feedback[1].fullName, "Bibek Joshi");
+  assert.equal(
+    inbox.body.feedback[1].message,
+    "Lovely coffee and friendly service.",
+  );
+});
 test("published menu openings aggregate by venue and stay owner-scoped", async () => {
   const versions = await db.pool.query<{ version: number }>(
     "SELECT version FROM schema_migrations ORDER BY version",
   );
   assert.deepEqual(
     versions.rows.map((row) => row.version),
-    [1, 2, 3, 4],
+    [1, 2, 3, 4, 5],
   );
 
   await supertest(app).post(`/api/public/${venueA}/view`).expect(204);

@@ -41,10 +41,10 @@ const privacySections: { id: string; title: string; body: ReactNode }[] = [
           </li>
           <li>
             <strong>Customer feedback:</strong> when a guest sends feedback to a
-            venue, we store the message, venue, submission time, and whether the
-            venue owner has marked it as read. The form does not ask for a name
-            or contact details; a guest may choose to include them in the
-            message.
+            venue, we store the message, venue, submission time, read status,
+            and any full name the guest chooses to provide. The name is
+            optional. The form does not ask for contact details; a guest may
+            choose to include them in the message.
           </li>
           <li>
             <strong>Messages you send:</strong> if you email Foleoo, we receive

@@ -1,7 +1,15 @@
 import { z } from "zod";
 
 export const feedbackMessageSchema = z
-  .object({ message: z.string().trim().min(1).max(2000) })
+  .object({
+    message: z.string().trim().min(1).max(2000),
+    fullName: z
+      .string()
+      .trim()
+      .max(120)
+      .optional()
+      .transform((value) => value || undefined),
+  })
   .strict();
 
 export const feedbackEnabledSchema = z
@@ -19,6 +27,7 @@ export const feedbackIdSchema = z.string().uuid();
 export interface VenueFeedbackItem {
   id: string;
   message: string;
+  fullName: string | null;
   createdAt: string;
   readAt: string | null;
 }

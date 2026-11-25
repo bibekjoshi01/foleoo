@@ -318,8 +318,14 @@ export function createApp(
     "/api/public/:id/feedback",
     limit("feedback", 3, 600000),
     async (req, res) => {
-      const { message } = feedbackMessageSchema.parse(req.body);
-      if (!(await db.submitVenueFeedback(String(req.params.id), message)))
+      const { message, fullName } = feedbackMessageSchema.parse(req.body);
+      if (
+        !(await db.submitVenueFeedback(
+          String(req.params.id),
+          message,
+          fullName,
+        ))
+      )
         throw new AppError(
           404,
           "Feedback is not available for this menu.",

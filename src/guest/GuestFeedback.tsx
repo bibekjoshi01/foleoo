@@ -5,14 +5,13 @@ import { Dialog } from "../ui/common.js";
 
 export default function GuestFeedback({
   venueId,
-  venueName,
   onClose,
 }: {
   venueId: string;
-  venueName: string;
   onClose: () => void;
 }) {
   const [message, setMessage] = useState("");
+  const [fullName, setFullName] = useState("");
   const [pending, setPending] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
@@ -30,7 +29,7 @@ export default function GuestFeedback({
       await request<void>(
         `/api/public/${encodeURIComponent(venueId)}/feedback`,
         "POST",
-        { message: content },
+        { message: content, fullName: fullName.trim() || undefined },
       );
       setSent(true);
     } catch (submitError) {
@@ -41,11 +40,7 @@ export default function GuestFeedback({
   }
 
   return (
-    <Dialog
-      title="Give Feedback"
-      description={`Share a message with ${venueName}.`}
-      onClose={onClose}
-    >
+    <Dialog title="Give Feedback" onClose={onClose}>
       {sent ? (
         <div className="gm-feedback-success" role="status">
           <CheckCircle2 size={30} aria-hidden="true" />
@@ -72,6 +67,17 @@ export default function GuestFeedback({
           <span className="gm-feedback-count" aria-live="polite">
             {message.length}/2000
           </span>
+          <label htmlFor="guest-feedback-full-name">
+            Full Name <span>(Optional)</span>
+          </label>
+          <input
+            id="guest-feedback-full-name"
+            autoComplete="name"
+            maxLength={120}
+            value={fullName}
+            onChange={(event) => setFullName(event.target.value)}
+            placeholder="Your name"
+          />
           {error && (
             <p className="gm-feedback-error" role="alert">
               {error}

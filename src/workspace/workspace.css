@@ -1175,10 +1175,16 @@
   color: #fff;
   font-weight: 650;
   box-shadow: 0 3px 10px #b5471926;
+  transform-origin: center;
+  animation: display-button-wobble 6s ease-in-out 1s infinite;
 }
 .button.ws-order-displays:hover:enabled {
   background: #b4460c;
   border-color: #a03c08;
+}
+.button.ws-order-displays:hover,
+.button.ws-order-displays:focus-visible {
+  animation: none;
 }
 .button.ws-order-displays:active:enabled {
   background: #9b3b08;
@@ -1186,6 +1192,29 @@
 }
 .button.ws-order-displays:focus-visible {
   outline-color: #c65312;
+}
+@keyframes display-button-wobble {
+  0%,
+  18%,
+  100% {
+    transform: rotate(0deg);
+  }
+  3%,
+  9% {
+    transform: rotate(-3deg);
+  }
+  6%,
+  12% {
+    transform: rotate(3deg);
+  }
+  15% {
+    transform: rotate(-1deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .button.ws-order-displays {
+    animation: none;
+  }
 }
 @media (max-width: 680px) {
   .ws-qr-toolbar {

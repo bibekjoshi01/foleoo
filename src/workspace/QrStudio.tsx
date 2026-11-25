@@ -67,7 +67,7 @@ export default function QrStudio({
           onClick={() => setShowDisplays(true)}
         >
           <ShoppingBag size={17} aria-hidden="true" />
-          Order Table Displays
+          Buy Displays
         </button>
       </div>
       <div className="ws-qr-toolbar">

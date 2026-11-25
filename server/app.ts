@@ -20,6 +20,7 @@ import {
   saveMenuSchema,
   type Menu,
 } from "../shared/menu.js";
+import { analyticsDaysSchema } from "../shared/analytics.js";
 
 export function createApp(
   config: Config,
@@ -163,6 +164,11 @@ export function createApp(
       publishedAt: row.published_at.toISOString(),
     });
   });
+  app.post("/api/public/:id/view", async (req, res) => {
+    if (!(await db.recordMenuView(String(req.params.id))))
+      throw new AppError(404, "This menu could not be found.", "NOT_FOUND");
+    res.sendStatus(204);
+  });
   const owner = express.Router();
   owner.use(auth.requireSession, auth.csrf, limit("owner", 180, 60000));
   owner.post("/", async (req, res) => {
@@ -181,6 +187,16 @@ export function createApp(
   owner.get("/:id/menu", async (req, res) =>
     res.json(await db.menu(String(req.params.id), res.locals.session!.user.id)),
   );
+  owner.get("/:id/analytics", async (req, res) => {
+    const days = analyticsDaysSchema.parse(req.query.days ?? "30");
+    res.json(
+      await db.venueAnalytics(
+        String(req.params.id),
+        res.locals.session!.user.id,
+        days,
+      ),
+    );
+  });
   owner.put("/:id/menu", async (req, res) => {
     const data = saveMenuSchema.parse(req.body);
     res.json(

@@ -304,6 +304,38 @@ test("publishing exposes available dishes only, and draft changes do not leak", 
   assert.equal(after.body.menu.items[0].price, 250);
   assert.equal(after.body.menu.restaurant.name, "Venue A");
 });
+test("published menu openings aggregate by venue and stay owner-scoped", async () => {
+  const versions = await db.pool.query<{ version: number }>(
+    "SELECT version FROM schema_migrations ORDER BY version",
+  );
+  assert.deepEqual(
+    versions.rows.map((row) => row.version),
+    [1, 2],
+  );
+
+  await supertest(app).post(`/api/public/${venueA}/view`).expect(204);
+  await supertest(app).post(`/api/public/${venueA}/view`).expect(204);
+  await supertest(app).post(`/api/public/${venueB}/view`).expect(404);
+
+  const analytics = await ownerA.agent
+    .get(`/api/venues/${venueA}/analytics?days=7`)
+    .expect(200);
+  assert.equal(analytics.body.days, 7);
+  assert.equal(analytics.body.totalViews, 2);
+  assert.equal(analytics.body.todayViews, 2);
+  assert.equal(analytics.body.dailyViews.length, 7);
+  assert.equal(analytics.body.dailyViews.at(-1).views, 2);
+  assert.equal(analytics.body.dailyViews[0].views, 0);
+
+  await ownerB.agent.get(`/api/venues/${venueA}/analytics`).expect(404);
+  const otherVenue = await ownerB.agent
+    .get(`/api/venues/${venueB}/analytics?days=7`)
+    .expect(200);
+  assert.equal(otherVenue.body.totalViews, 0);
+  await ownerA.agent
+    .get(`/api/venues/${venueA}/analytics?days=365`)
+    .expect(400);
+});
 test("concurrent stale edits cannot silently overwrite each other", async () => {
   const state = await read(ownerA, venueA);
   const a = structuredClone(state.draft);

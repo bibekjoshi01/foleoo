@@ -60,7 +60,7 @@ The application runs as the unprivileged `node` user with a read-only root files
 
 For rolling deployments keep enough database connections available (`DB_POOL_SIZE`, default 10 per replica). Rate limits, sessions, OAuth login state, and venue edits are shared in PostgreSQL. Venue row locks serialize competing updates, and revisions prevent lost writes. On termination, the server stops accepting traffic and gives in-flight requests up to 30 seconds before closing connections.
 
-Migrations currently contain one initial version. Future incompatible migrations must follow an expand/migrate/contract rollout so old and new app versions can overlap. Back up before applying migrations; application rollback alone cannot undo a destructive schema migration.
+Migrations currently contain two versions: the initial schema and daily venue analytics totals. Future incompatible migrations must follow an expand/migrate/contract rollout so old and new app versions can overlap. Back up before applying migrations; application rollback alone cannot undo a destructive schema migration.
 
 ## Verify a configured deployment
 

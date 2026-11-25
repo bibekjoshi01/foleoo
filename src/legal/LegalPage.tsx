@@ -34,6 +34,12 @@ const privacySections: { id: string; title: string; body: ReactNode }[] = [
             the service from abuse.
           </li>
           <li>
+            <strong>Menu activity totals:</strong> a daily count of published
+            menu openings for each venue. These aggregate records do not contain
+            a guest account, cookie, IP address, or visitor ID. Foleoo may
+            combine the totals to understand overall service usage.
+          </li>
+          <li>
             <strong>Messages you send:</strong> if you email Foleoo, we receive
             your email address and the information in your message, including
             any venue or display details you choose to share.
@@ -48,9 +54,11 @@ const privacySections: { id: string; title: string; body: ReactNode }[] = [
         </ul>
         <p>
           A guest can open a published menu without signing in. Foleoo does not
-          build guest profiles or run menu-scan analytics, advertising pixels,
-          or advertising cookies. The hosting provider may still process
-          connection and platform information to deliver and secure the site.
+          build guest profiles or use advertising pixels or advertising cookies.
+          Daily menu activity totals count menu openings, including QR scans,
+          shared links, reloads, and repeat visits; they do not identify
+          individual guests. The hosting provider may still process connection
+          and platform information to deliver and secure the site.
         </p>
       </>
     ),

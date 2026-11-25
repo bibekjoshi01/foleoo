@@ -6,6 +6,7 @@ import {
   type ReactNode,
 } from "react";
 import {
+  BarChart3,
   Check,
   CheckCircle2,
   CircleHelp,
@@ -28,14 +29,16 @@ import { guestContent } from "../menu-utils.js";
 import MenuEditor from "./MenuEditor.js";
 import QrStudio from "./QrStudio.js";
 import VenueSettings from "./VenueSettings.js";
+import VenueAnalytics from "./VenueAnalytics.js";
 import DevicePreview from "./DevicePreview.js";
 import { useMenu } from "./useMenu.js";
 import type { Notify, SaveMenu } from "./types.js";
 import "./workspace.css";
 
-type Page = "menu" | "qr" | "settings";
+type Page = "menu" | "analytics" | "qr" | "settings";
 const pages = [
   { id: "menu", label: "Menu", icon: LayoutList },
+  { id: "analytics", label: "Analytics", icon: BarChart3 },
   { id: "qr", label: "QR Code", icon: QrCode },
   { id: "settings", label: "Venue Details", icon: Settings2 },
 ] as const;
@@ -84,7 +87,9 @@ export default function Workspace() {
   );
   const [page, setPage] = useState<Page>(() => {
     const value = new URLSearchParams(window.location.search).get("view");
-    return value === "qr" || value === "settings" ? value : "menu";
+    return value === "analytics" || value === "qr" || value === "settings"
+      ? value
+      : "menu";
   });
   const [formDirty, setFormDirty] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
@@ -254,73 +259,91 @@ export default function Workspace() {
             <strong>{pages.find((item) => item.id === page)!.label}</strong>
           </div>
           <div className="ws-topbar-actions">
-            <span
-              className={`ws-save-state${model.saveError ? " is-error" : ""}`}
-              role="status"
-            >
-              {model.saving ? (
-                <LoaderCircle size={16} className="spin" />
-              ) : model.saveError || formDirty ? (
-                <Info size={16} />
-              ) : (
-                <Check size={16} />
-              )}
-              <span>
-                {model.saving
-                  ? "Saving draft…"
-                  : model.saveError
-                    ? "Save Failed"
-                    : formDirty
-                      ? "Unsaved Changes"
-                      : "Draft Saved"}
-              </span>
-            </span>
-            <button
-              type="button"
-              className="button secondary ws-preview-button"
-              disabled={formDirty || model.saving || Boolean(model.saveError)}
-              title={
-                formDirty
-                  ? "Save changes before previewing."
-                  : "Preview Saved Draft"
-              }
-              onClick={() => setPreview(true)}
-            >
-              <Eye size={18} />
-              <span>Preview Draft</span>
-            </button>
-            <button
-              type="button"
-              className="button primary ws-publish-button"
-              disabled={!canPublish}
-              title={
-                !state.published && !available
-                  ? "Add at least one available item before publishing."
-                  : formDirty
-                    ? "Save changes on this page before publishing."
-                    : undefined
-              }
-              onClick={async () => {
-                const result = await model.publish();
-                notify(
-                  result.ok
-                    ? "Menu published. Customers now see these changes."
-                    : result.message,
-                  result.ok ? "success" : "error",
-                );
-              }}
-            >
-              {model.publishing ? (
-                <LoaderCircle size={17} className="spin" />
-              ) : null}
-              <span>
-                {model.publishing
-                  ? "Publishing…"
-                  : state.published
-                    ? "Publish Changes"
-                    : "Publish Menu"}
-              </span>
-            </button>
+            {page === "analytics" ? (
+              state.published ? (
+                <a
+                  className="button secondary"
+                  href={`/m/${venue.id}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <ExternalLink size={17} />
+                  Open Guest Menu
+                </a>
+              ) : null
+            ) : (
+              <>
+                <span
+                  className={`ws-save-state${model.saveError ? " is-error" : ""}`}
+                  role="status"
+                >
+                  {model.saving ? (
+                    <LoaderCircle size={16} className="spin" />
+                  ) : model.saveError || formDirty ? (
+                    <Info size={16} />
+                  ) : (
+                    <Check size={16} />
+                  )}
+                  <span>
+                    {model.saving
+                      ? "Saving draft…"
+                      : model.saveError
+                        ? "Save Failed"
+                        : formDirty
+                          ? "Unsaved Changes"
+                          : "Draft Saved"}
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  className="button secondary ws-preview-button"
+                  disabled={
+                    formDirty || model.saving || Boolean(model.saveError)
+                  }
+                  title={
+                    formDirty
+                      ? "Save changes before previewing."
+                      : "Preview Saved Draft"
+                  }
+                  onClick={() => setPreview(true)}
+                >
+                  <Eye size={18} />
+                  <span>Preview Draft</span>
+                </button>
+                <button
+                  type="button"
+                  className="button primary ws-publish-button"
+                  disabled={!canPublish}
+                  title={
+                    !state.published && !available
+                      ? "Add at least one available item before publishing."
+                      : formDirty
+                        ? "Save changes on this page before publishing."
+                        : undefined
+                  }
+                  onClick={async () => {
+                    const result = await model.publish();
+                    notify(
+                      result.ok
+                        ? "Menu published. Customers now see these changes."
+                        : result.message,
+                      result.ok ? "success" : "error",
+                    );
+                  }}
+                >
+                  {model.publishing ? (
+                    <LoaderCircle size={17} className="spin" />
+                  ) : null}
+                  <span>
+                    {model.publishing
+                      ? "Publishing…"
+                      : state.published
+                        ? "Publish Changes"
+                        : "Publish Menu"}
+                  </span>
+                </button>
+              </>
+            )}
           </div>
         </header>
         <div className="ws-content-layout">
@@ -370,33 +393,43 @@ export default function Workspace() {
                 </div>
               </div>
             )}
-            <fieldset className="ws-page-controls" disabled={model.publishing}>
-              <legend className="sr-only">Workspace Controls</legend>
-              {page === "menu" ? (
-                <MenuEditor
-                  menu={menu}
-                  save={save}
-                  notify={notify}
-                  onDirtyChange={onDirtyChange}
-                />
-              ) : page === "qr" ? (
-                <QrStudio
-                  menu={menu}
-                  save={save}
-                  notify={notify}
-                  onDirtyChange={onDirtyChange}
-                  published={Boolean(state.published)}
-                  onGoMenu={() => navigate("menu")}
-                />
-              ) : (
-                <VenueSettings
-                  menu={menu}
-                  save={save}
-                  notify={notify}
-                  onDirtyChange={onDirtyChange}
-                />
-              )}
-            </fieldset>
+            {page === "analytics" ? (
+              <VenueAnalytics
+                venueId={venue.id}
+                published={Boolean(state.published)}
+              />
+            ) : (
+              <fieldset
+                className="ws-page-controls"
+                disabled={model.publishing}
+              >
+                <legend className="sr-only">Workspace Controls</legend>
+                {page === "menu" ? (
+                  <MenuEditor
+                    menu={menu}
+                    save={save}
+                    notify={notify}
+                    onDirtyChange={onDirtyChange}
+                  />
+                ) : page === "qr" ? (
+                  <QrStudio
+                    menu={menu}
+                    save={save}
+                    notify={notify}
+                    onDirtyChange={onDirtyChange}
+                    published={Boolean(state.published)}
+                    onGoMenu={() => navigate("menu")}
+                  />
+                ) : (
+                  <VenueSettings
+                    menu={menu}
+                    save={save}
+                    notify={notify}
+                    onDirtyChange={onDirtyChange}
+                  />
+                )}
+              </fieldset>
+            )}
           </main>
           {page === "menu" && (
             <aside className="ws-draft-aside" aria-label="Draft Phone Preview">

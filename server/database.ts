@@ -2,8 +2,44 @@ import { Pool, type PoolClient, type QueryResultRow } from "pg";
 import { randomUUID } from "node:crypto";
 import type { Config } from "./config.js";
 import type { Menu, MenuState, Venue } from "../shared/menu.js";
+import type {
+  AnalyticsDays,
+  VenueAnalyticsResponse,
+} from "../shared/analytics.js";
 import { emptyMenu } from "../shared/menu.js";
 import { AppError } from "./errors.js";
+
+const migrations = [
+  {
+    version: 1,
+    sql: `
+      CREATE TABLE users (id uuid PRIMARY KEY, google_sub text NOT NULL UNIQUE, email text NOT NULL, name text NOT NULL, created_at timestamptz NOT NULL DEFAULT now());
+      CREATE TABLE venues (id text PRIMARY KEY, owner_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE, draft jsonb NOT NULL CHECK(jsonb_typeof(draft) = 'object'), published jsonb, published_at timestamptz, revision integer NOT NULL DEFAULT 1 CHECK(revision > 0), created_at timestamptz NOT NULL DEFAULT now());
+      CREATE INDEX venues_owner ON venues(owner_id);
+      CREATE TABLE sessions (token_hash text PRIMARY KEY, user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE, csrf_token text NOT NULL, expires_at timestamptz NOT NULL, last_seen timestamptz NOT NULL DEFAULT now());
+      CREATE INDEX sessions_expiry ON sessions(expires_at);
+      CREATE TABLE auth_flows (state_hash text PRIMARY KEY, code_verifier text NOT NULL, nonce text NOT NULL, expires_at timestamptz NOT NULL);
+      CREATE TABLE uploads (id uuid PRIMARY KEY, venue_id text NOT NULL REFERENCES venues(id) ON DELETE CASCADE, data bytea NOT NULL, size integer NOT NULL CHECK(size > 0 AND size <= 1500000), created_at timestamptz NOT NULL DEFAULT now());
+      CREATE INDEX uploads_venue ON uploads(venue_id);
+      CREATE TABLE rate_limits (key text PRIMARY KEY, count integer NOT NULL, reset_at timestamptz NOT NULL);
+      CREATE INDEX rate_limits_expiry ON rate_limits(reset_at);
+      CREATE TABLE audit_events (id bigserial PRIMARY KEY, user_id uuid REFERENCES users(id) ON DELETE SET NULL, venue_id text REFERENCES venues(id) ON DELETE SET NULL, action text NOT NULL, revision integer, created_at timestamptz NOT NULL DEFAULT now());
+    `,
+  },
+  {
+    version: 2,
+    sql: `
+      CREATE TABLE venue_analytics_daily (
+        venue_id text NOT NULL REFERENCES venues(id) ON DELETE CASCADE,
+        day date NOT NULL,
+        metric text NOT NULL CHECK (metric ~ '^[a-z][a-z0-9_]{0,63}$'),
+        total bigint NOT NULL DEFAULT 0 CHECK (total >= 0),
+        PRIMARY KEY (venue_id, day, metric)
+      );
+      CREATE INDEX venue_analytics_daily_rollup ON venue_analytics_daily(day, metric);
+    `,
+  },
+] as const;
 
 export class Database {
   readonly pool: Pool;
@@ -58,28 +94,27 @@ export class Database {
       await client.query(
         "CREATE TABLE IF NOT EXISTS schema_migrations (version integer PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())",
       );
-      if (
+      const applied = new Set(
         (
-          await client.query(
-            "SELECT version FROM schema_migrations WHERE version = 1",
+          await client.query<{ version: number }>(
+            "SELECT version FROM schema_migrations ORDER BY version",
           )
-        ).rowCount
-      )
-        return;
-      await client.query(`
-        CREATE TABLE users (id uuid PRIMARY KEY, google_sub text NOT NULL UNIQUE, email text NOT NULL, name text NOT NULL, created_at timestamptz NOT NULL DEFAULT now());
-        CREATE TABLE venues (id text PRIMARY KEY, owner_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE, draft jsonb NOT NULL CHECK(jsonb_typeof(draft) = 'object'), published jsonb, published_at timestamptz, revision integer NOT NULL DEFAULT 1 CHECK(revision > 0), created_at timestamptz NOT NULL DEFAULT now());
-        CREATE INDEX venues_owner ON venues(owner_id);
-        CREATE TABLE sessions (token_hash text PRIMARY KEY, user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE, csrf_token text NOT NULL, expires_at timestamptz NOT NULL, last_seen timestamptz NOT NULL DEFAULT now());
-        CREATE INDEX sessions_expiry ON sessions(expires_at);
-        CREATE TABLE auth_flows (state_hash text PRIMARY KEY, code_verifier text NOT NULL, nonce text NOT NULL, expires_at timestamptz NOT NULL);
-        CREATE TABLE uploads (id uuid PRIMARY KEY, venue_id text NOT NULL REFERENCES venues(id) ON DELETE CASCADE, data bytea NOT NULL, size integer NOT NULL CHECK(size > 0 AND size <= 1500000), created_at timestamptz NOT NULL DEFAULT now());
-        CREATE INDEX uploads_venue ON uploads(venue_id);
-        CREATE TABLE rate_limits (key text PRIMARY KEY, count integer NOT NULL, reset_at timestamptz NOT NULL);
-        CREATE INDEX rate_limits_expiry ON rate_limits(reset_at);
-        CREATE TABLE audit_events (id bigserial PRIMARY KEY, user_id uuid REFERENCES users(id) ON DELETE SET NULL, venue_id text REFERENCES venues(id) ON DELETE SET NULL, action text NOT NULL, revision integer, created_at timestamptz NOT NULL DEFAULT now());
-        INSERT INTO schema_migrations(version) VALUES(1);
-      `);
+        ).rows.map((row) => row.version),
+      );
+      const latestKnown = migrations.at(-1)!.version;
+      if ([...applied].some((version) => version > latestKnown))
+        throw new Error("Database schema is newer than this application.");
+      for (const migration of migrations) {
+        if (applied.has(migration.version)) continue;
+        if (migration.version > 1 && !applied.has(migration.version - 1))
+          throw new Error("Database migration history has a missing version.");
+        await client.query(migration.sql);
+        await client.query(
+          "INSERT INTO schema_migrations(version) VALUES($1)",
+          [migration.version],
+        );
+        applied.add(migration.version);
+      }
     });
   }
   async ready() {
@@ -119,6 +154,56 @@ export class Database {
         [userId],
       )
     ).rows;
+  }
+  async recordMenuView(venueId: string): Promise<boolean> {
+    const result = await this.pool.query(
+      `INSERT INTO venue_analytics_daily(venue_id,day,metric,total)
+       SELECT id,(now() AT TIME ZONE 'UTC')::date,'menu_view',1
+       FROM venues WHERE id=$1 AND published IS NOT NULL
+       ON CONFLICT(venue_id,day,metric)
+       DO UPDATE SET total=venue_analytics_daily.total+1
+       RETURNING venue_id`,
+      [venueId],
+    );
+    return result.rowCount === 1;
+  }
+  async venueAnalytics(
+    venueId: string,
+    userId: string,
+    days: AnalyticsDays,
+  ): Promise<VenueAnalyticsResponse> {
+    const venue = await this.pool.query<{ today: string }>(
+      `SELECT (now() AT TIME ZONE 'UTC')::date::text AS today
+       FROM venues WHERE id=$1 AND owner_id=$2`,
+      [venueId, userId],
+    );
+    if (!venue.rows[0])
+      throw new AppError(404, "Venue not found.", "NOT_FOUND");
+    const today = venue.rows[0].today;
+    const result = await this.pool.query<{ day: string; total: string }>(
+      `SELECT day::text AS day,total::text AS total
+       FROM venue_analytics_daily
+       WHERE venue_id=$1 AND metric='menu_view'
+         AND day >= ($2::date - ($3::integer - 1)) AND day <= $2::date
+       ORDER BY day`,
+      [venueId, today, days],
+    );
+    const totals = new Map(
+      result.rows.map((row) => [row.day, Number(row.total)]),
+    );
+    const todayDate = new Date(`${today}T00:00:00.000Z`);
+    const dailyViews = Array.from({ length: days }, (_, index) => {
+      const date = new Date(todayDate);
+      date.setUTCDate(date.getUTCDate() - (days - index - 1));
+      const day = date.toISOString().slice(0, 10);
+      return { date: day, views: totals.get(day) ?? 0 };
+    });
+    return {
+      days,
+      totalViews: dailyViews.reduce((sum, day) => sum + day.views, 0),
+      todayViews: dailyViews.at(-1)?.views ?? 0,
+      dailyViews,
+    };
   }
   async createVenue(
     userId: string,

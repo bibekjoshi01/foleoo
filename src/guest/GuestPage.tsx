@@ -13,6 +13,7 @@ export default function GuestPage() {
   const [unavailable, setUnavailable] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const active = useRef<AbortController | null>(null);
+  const viewRecorded = useRef(false);
   const load = useCallback(
     async (initial = false) => {
       active.current?.abort();
@@ -28,6 +29,13 @@ export default function GuestPage() {
           controller.signal,
         );
         if (controller.signal.aborted) return;
+        if (!viewRecorded.current) {
+          viewRecorded.current = true;
+          void request<void>(
+            `/api/public/${encodeURIComponent(id)}/view`,
+            "POST",
+          ).catch(() => {});
+        }
         setData(result);
         setError("");
         setUnavailable(false);

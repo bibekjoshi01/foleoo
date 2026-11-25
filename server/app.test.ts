@@ -146,6 +146,26 @@ after(async () => {
   await bootstrap.end();
 });
 
+test("the QR origin migration updates existing venue links to the configured domain", async () => {
+  await db.pool.query(
+    `UPDATE venues
+     SET draft=jsonb_set(draft,'{qr,baseUrl}',to_jsonb($2::text),false),
+         published=jsonb_set(draft,'{qr,baseUrl}',to_jsonb($2::text),false),
+         revision=1
+     WHERE id=$1`,
+    [venueA, "https://old-domain.example"],
+  );
+  await db.pool.query("DELETE FROM schema_migrations WHERE version=6");
+
+  await db.migrate();
+
+  const state = await read(ownerA, venueA);
+  assert.equal(state.draft.qr.baseUrl, config.PUBLIC_URL);
+  assert.equal(state.published?.qr.baseUrl, config.PUBLIC_URL);
+  assert.equal(state.revision, 2);
+  await db.pool.query("UPDATE venues SET published=NULL WHERE id=$1", [venueA]);
+});
+
 test("invalid vendor credentials disable vendor login without taking down the app", async () => {
   const credentialSets = [
     { VENDOR_USERNAME: "operator" },
@@ -416,7 +436,7 @@ test("published menu openings aggregate by venue and stay owner-scoped", async (
   );
   assert.deepEqual(
     versions.rows.map((row) => row.version),
-    [1, 2, 3, 4, 5],
+    [1, 2, 3, 4, 5, 6],
   );
 
   await supertest(app).post(`/api/public/${venueA}/view`).expect(204);

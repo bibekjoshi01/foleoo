@@ -25,7 +25,13 @@ import type {
   VendorVenueUpdate,
 } from "../shared/vendor.js";
 
-const migrations = [
+interface Migration {
+  version: number;
+  sql?: string;
+  apply?: (client: PoolClient, publicUrl: string) => Promise<unknown>;
+}
+
+const migrations: Migration[] = [
   {
     version: 1,
     sql: `
@@ -97,7 +103,21 @@ const migrations = [
         CHECK (full_name IS NULL OR char_length(btrim(full_name)) BETWEEN 1 AND 120);
     `,
   },
-] as const;
+  {
+    version: 6,
+    apply: (client, publicUrl) =>
+      client.query(
+        `UPDATE venues
+         SET draft=jsonb_set(draft,'{qr,baseUrl}',to_jsonb($1::text),false),
+             published=CASE WHEN published IS NULL THEN NULL
+               ELSE jsonb_set(published,'{qr,baseUrl}',to_jsonb($1::text),false) END,
+             revision=revision+1
+         WHERE draft #>> '{qr,baseUrl}' IS DISTINCT FROM $1
+            OR published #>> '{qr,baseUrl}' IS DISTINCT FROM $1`,
+        [publicUrl],
+      ),
+  },
+];
 
 interface VendorCustomerRow {
   id: string;
@@ -193,15 +213,21 @@ function toVendorAudit(row: VendorAuditRow): VendorAuditItem {
 
 export class Database {
   readonly pool: Pool;
+  private readonly publicUrl: string;
   constructor(
     config: Pick<
       Config,
-      "DATABASE_URL" | "DATABASE_SSL" | "DATABASE_CA" | "DB_POOL_SIZE"
+      | "DATABASE_URL"
+      | "DATABASE_SSL"
+      | "DATABASE_CA"
+      | "DB_POOL_SIZE"
+      | "PUBLIC_URL"
     >,
     schema?: string,
   ) {
     if (schema && !/^[a-z0-9_]+$/.test(schema))
       throw new Error("Invalid database schema.");
+    this.publicUrl = config.PUBLIC_URL;
     this.pool = new Pool({
       ...(schema ? { options: `-c search_path=${schema}` } : {}),
       connectionString: config.DATABASE_URL,
@@ -258,7 +284,9 @@ export class Database {
         if (applied.has(migration.version)) continue;
         if (migration.version > 1 && !applied.has(migration.version - 1))
           throw new Error("Database migration history has a missing version.");
-        await client.query(migration.sql);
+        if (migration.apply) await migration.apply(client, this.publicUrl);
+        else if (migration.sql) await client.query(migration.sql);
+        else throw new Error(`Migration ${migration.version} has no action.`);
         await client.query(
           "INSERT INTO schema_migrations(version) VALUES($1)",
           [migration.version],

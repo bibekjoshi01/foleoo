@@ -11,7 +11,8 @@ The existing Docker and local development entry points continue to work.
 Set these variables in the Vercel **Production** environment:
 
 - `NODE_ENV=production`
-- `PUBLIC_URL`: the permanent HTTPS application origin, without a path
+- `PUBLIC_URL`: the permanent HTTPS application origin for preview deployments
+  and non-Vercel hosting. Vercel Production uses `https://foleoo.cloud`.
 - `DATABASE_URL`: the managed PostgreSQL connection URL, using a pooled endpoint
   for serverless deployment
 - `DATABASE_SSL=verify-full`; set `DATABASE_CA` only if the provider requires it
@@ -20,6 +21,10 @@ Set these variables in the Vercel **Production** environment:
 - `TRUST_PROXY=1` for Vercel's trusted forwarding layer
 - `CRON_SECRET`: a randomly generated secret of at least 32 characters
 - `LOG_LEVEL=info`
+
+The permanent origin is embedded in venue QR codes. The QR-origin migration
+updates existing draft and published venue links to the configured origin when
+this deployment is applied.
 
 With `DATABASE_SSL=verify-full`, the Vercel adapter removes provider `ssl*` URL
 parameters before configuring strict certificate verification through
@@ -36,7 +41,7 @@ expired sessions are rejected on every request regardless of cleanup frequency.
 The serverless entry point does not open a listening port or run background timers.
 
 Set the Google OAuth redirect URI to exactly
-`PUBLIC_URL/api/auth/google/callback`. After deploying, check `/health/ready`,
+`https://foleoo.cloud/api/auth/google/callback` for Vercel Production. After deploying, check `/health/ready`,
 Google login, image upload, publishing, and an unauthenticated guest menu.
 Importing a repository does not copy the local PostgreSQL data: migrate it
 explicitly if required, including the uploaded photos stored in PostgreSQL.

@@ -5,6 +5,10 @@ export function loadVercelConfig(env: NodeJS.ProcessEnv = process.env) {
   // This adapter only runs inside Vercel Functions. Do not depend on NODE_ENV
   // being populated at function runtime for cookies, HTTPS checks, and HSTS.
   value.NODE_ENV = "production";
+  // Keep owner login, OAuth callbacks, and new QR codes on the permanent domain
+  // even if the Vercel dashboard still has an older PUBLIC_URL value.
+  if (value.VERCEL_ENV === "production")
+    value.PUBLIC_URL = "https://foleoo.cloud";
   if (value.DATABASE_SSL !== "verify-full")
     throw new Error("Vercel deployments require DATABASE_SSL=verify-full.");
   // Marketplace URLs include driver TLS options. Keep certificate verification

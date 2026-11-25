@@ -66,6 +66,20 @@ test("Vercel Marketplace connection strings retain strict certificate verificati
   );
 });
 
+test("Vercel production uses the permanent Foleoo domain", () => {
+  const config = loadVercelConfig({
+    NODE_ENV: "production",
+    DATABASE_URL: "postgresql://test@db.example/test",
+    DATABASE_SSL: "verify-full",
+    PUBLIC_URL: "https://old-domain.example",
+    TRUST_PROXY: "1",
+    VERCEL_ENV: "production",
+    GOOGLE_CLIENT_ID: "test-client",
+    GOOGLE_CLIENT_SECRET: "test-secret",
+  });
+  assert.equal(config.PUBLIC_URL, "https://foleoo.cloud");
+});
+
 test("Vercel functions always use production security settings", () => {
   const env = {
     NODE_ENV: "development",

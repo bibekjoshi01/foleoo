@@ -88,7 +88,7 @@ export default function TableDisplays({
     `Table display pricing — ${menu.restaurant.name}`,
   );
   const enquiryBody = encodeURIComponent(enquirySummary);
-  const emailHref = `mailto:kayobadger@gmail.com?subject=${enquirySubject}&body=${enquiryBody}`;
+  const emailHref = `https://mail.google.com/mail/?view=cm&fs=1&to=kayobadger%40gmail.com&su=${enquirySubject}&body=${enquiryBody}`;
   const whatsappHref = `https://wa.me/9779768068838?text=${enquiryBody}`;
 
   useEffect(() => {
@@ -308,15 +308,16 @@ export default function TableDisplays({
               <div className="td-order-notice">
                 <strong>Request current pricing from Foleoo.</strong>
                 <p>
-                  Choose WhatsApp or email to send your selection. We’ll reply
-                  with pricing, print specifications, and delivery options. No
-                  order or payment is made here.
+                  Your selection opens in a Gmail draft or WhatsApp message.
+                  Review and send it yourself; nothing is sent automatically.
                 </p>
               </div>
               <div className="td-contact-actions">
                 <a
                   className="button primary td-order-button"
                   href={emailHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   aria-label="Email Foleoo about this display selection"
                 >
                   <Mail size={17} aria-hidden="true" />

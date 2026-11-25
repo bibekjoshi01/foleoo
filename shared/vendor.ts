@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { currencySchema } from "./menu.js";
+import {
+  currencySchema,
+  venueContactNumberSchema,
+  venueWebsiteSchema,
+} from "./menu.js";
 
 export const vendorLoginSchema = z
   .object({
@@ -41,6 +45,8 @@ export const vendorVenueUpdateSchema = z
     description: z.string().max(500),
     address: z.string().max(200),
     hours: z.string().max(160),
+    contactNumber: venueContactNumberSchema,
+    website: venueWebsiteSchema,
     currency: currencySchema,
   })
   .strict();
@@ -69,6 +75,8 @@ export interface VendorVenueSummary {
   description: string;
   address: string;
   hours: string;
+  contactNumber: string;
+  website: string;
   currency: z.infer<typeof currencySchema>;
   published: boolean;
   publishedAt: string | null;

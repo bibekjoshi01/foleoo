@@ -155,8 +155,27 @@ test("new venues use neutral, editable content instead of invented marketing cop
   );
   assert.equal(menu.restaurant.tagline, "");
   assert.equal(menu.restaurant.description, "");
+  assert.equal(menu.restaurant.contactNumber, "");
+  assert.equal(menu.restaurant.website, "");
   assert.equal(menu.items.length, 0);
   assert.equal(menu.qr.heading, "View Our Menu");
+});
+
+test("venue contact details are optional and website links must be safe HTTPS URLs", () => {
+  const olderMenu = structuredClone(testMenu);
+  delete (olderMenu.restaurant as Partial<typeof olderMenu.restaurant>)
+    .contactNumber;
+  delete (olderMenu.restaurant as Partial<typeof olderMenu.restaurant>).website;
+  const parsedOlderMenu = menuSchema.parse(olderMenu);
+  assert.equal(parsedOlderMenu.restaurant.contactNumber, "");
+  assert.equal(parsedOlderMenu.restaurant.website, "");
+
+  const menu = structuredClone(testMenu);
+  menu.restaurant.contactNumber = "+977 (1) 555-0123";
+  menu.restaurant.website = "https://example.com/cafe";
+  assert.equal(menuSchema.safeParse(menu).success, true);
+  menu.restaurant.website = "javascript:alert(1)";
+  assert.equal(menuSchema.safeParse(menu).success, false);
 });
 
 test("existing venues remain valid and QR settings stay separate from guest content", () => {

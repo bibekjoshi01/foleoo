@@ -51,6 +51,25 @@ export const menuItemSchema = z
     }
   });
 export const currencySchema = z.enum(["NPR", "USD", "INR", "EUR", "GBP"]);
+export const venueContactNumberSchema = z
+  .string()
+  .trim()
+  .max(40)
+  .regex(/^[+0-9().\s-]*$/)
+  .refine(
+    (value) => !value || /\d/.test(value),
+    "Enter a valid contact number.",
+  )
+  .default("");
+export const venueWebsiteSchema = z
+  .string()
+  .trim()
+  .max(2048)
+  .refine(
+    (value) => !value || !socialUrlError(value),
+    "Use a full HTTPS website link.",
+  )
+  .default("");
 export const restaurantSchema = z
   .object({
     name: z.string().trim().min(1).max(80),
@@ -59,6 +78,8 @@ export const restaurantSchema = z
     address: z.string().max(200),
     wifi: z.string().max(100),
     wifiPassword: z.string().max(100),
+    contactNumber: venueContactNumberSchema,
+    website: venueWebsiteSchema,
     currency: currencySchema,
     hours: z.string().max(160),
     accent: color,
@@ -202,6 +223,8 @@ export function emptyMenu(
       address: "",
       wifi: "",
       wifiPassword: "",
+      contactNumber: "",
+      website: "",
       hours: "",
       accent: "#284f46",
     },

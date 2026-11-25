@@ -24,9 +24,10 @@ const privacySections: { id: string; title: string; body: ReactNode }[] = [
           </li>
           <li>
             <strong>Venue content:</strong> venue name, description, address,
-            opening hours, currency, menu categories, dishes, prices, offers,
-            availability, social links, and photos you add. If you enter Wi-Fi
-            details, the network name and password are stored with the venue.
+            contact number, website, opening hours, currency, menu categories,
+            dishes, prices, offers, availability, social links, and photos you
+            add. If you enter Wi-Fi details, the network name and password are
+            stored with the venue.
           </li>
           <li>
             <strong>Account and security records:</strong> session and sign-in

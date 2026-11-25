@@ -117,6 +117,19 @@ const migrations: Migration[] = [
         [publicUrl],
       ),
   },
+  {
+    version: 7,
+    sql: `
+      UPDATE venues
+      SET draft=jsonb_set(
+            jsonb_set(draft,'{restaurant,contactNumber}',to_jsonb(COALESCE(draft->'restaurant'->>'contactNumber','')),true),
+            '{restaurant,website}',to_jsonb(COALESCE(draft->'restaurant'->>'website','')),true),
+          published=CASE WHEN published IS NULL THEN NULL ELSE jsonb_set(
+            jsonb_set(published,'{restaurant,contactNumber}',to_jsonb(COALESCE(published->'restaurant'->>'contactNumber','')),true),
+            '{restaurant,website}',to_jsonb(COALESCE(published->'restaurant'->>'website','')),true) END,
+          revision=revision+1;
+    `,
+  },
 ];
 
 interface VendorCustomerRow {
@@ -140,6 +153,8 @@ interface VendorVenueRow {
   description: string;
   address: string;
   hours: string;
+  contact_number: string | null;
+  website: string | null;
   currency: VendorVenueSummary["currency"];
   published: boolean;
   published_at: Date | null;
@@ -186,6 +201,8 @@ function toVendorVenue(row: VendorVenueRow): VendorVenueSummary {
     description: row.description,
     address: row.address,
     hours: row.hours,
+    contactNumber: row.contact_number ?? "",
+    website: row.website ?? "",
     currency: row.currency,
     published: row.published,
     publishedAt: row.published_at?.toISOString() ?? null,
@@ -451,6 +468,8 @@ export class Database {
            venue.draft->'restaurant'->>'description' AS description,
            venue.draft->'restaurant'->>'address' AS address,
            venue.draft->'restaurant'->>'hours' AS hours,
+           venue.draft->'restaurant'->>'contactNumber' AS contact_number,
+           venue.draft->'restaurant'->>'website' AS website,
            venue.draft->'restaurant'->>'currency' AS currency,
            venue.published IS NOT NULL AS published,
            venue.published_at,
@@ -552,6 +571,8 @@ export class Database {
           "description",
           "address",
           "hours",
+          "contactNumber",
+          "website",
           "currency",
         ] as const
       ).filter((field) => row.draft.restaurant[field] !== profile[field]);

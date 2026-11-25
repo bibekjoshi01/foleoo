@@ -638,7 +638,14 @@ function CustomerDetail({
     venueId: string,
     profile: Pick<
       VendorVenueSummary,
-      "name" | "tagline" | "description" | "address" | "hours" | "currency"
+      | "name"
+      | "tagline"
+      | "description"
+      | "address"
+      | "hours"
+      | "contactNumber"
+      | "website"
+      | "currency"
     >,
   ) {
     event.preventDefault();
@@ -1057,7 +1064,14 @@ function VenueEditDialog({
     id: string,
     profile: Pick<
       VendorVenueSummary,
-      "name" | "tagline" | "description" | "address" | "hours" | "currency"
+      | "name"
+      | "tagline"
+      | "description"
+      | "address"
+      | "hours"
+      | "contactNumber"
+      | "website"
+      | "currency"
     >,
   ) => Promise<void>;
 }) {
@@ -1067,6 +1081,8 @@ function VenueEditDialog({
     description: venue.description,
     address: venue.address,
     hours: venue.hours,
+    contactNumber: venue.contactNumber,
+    website: venue.website,
     currency: venue.currency,
   });
   function update<K extends keyof typeof profile>(
@@ -1130,6 +1146,23 @@ function VenueEditDialog({
               maxLength={160}
               value={profile.hours}
               onChange={(event) => update("hours", event.target.value)}
+            />
+          </Field>
+          <Field label="Contact Number">
+            <input
+              type="tel"
+              maxLength={40}
+              value={profile.contactNumber}
+              onChange={(event) => update("contactNumber", event.target.value)}
+            />
+          </Field>
+          <Field label="Website">
+            <input
+              type="url"
+              maxLength={2048}
+              value={profile.website}
+              onChange={(event) => update("website", event.target.value)}
+              placeholder="https://yourcafe.com"
             />
           </Field>
           <Field label="Description">

@@ -9,6 +9,8 @@ import {
   Leaf,
   MapPin,
   MessageCircle,
+  Globe,
+  Phone,
   Search,
   Utensils,
   Wifi,
@@ -106,7 +108,9 @@ export default function GuestMenu({
     restaurant.description ||
     restaurant.address ||
     restaurant.hours ||
-    restaurant.wifi,
+    restaurant.wifi ||
+    restaurant.contactNumber ||
+    restaurant.website,
   );
   const navigation = (
     <>
@@ -182,7 +186,11 @@ export default function GuestMenu({
             {restaurant.description && (
               <p className="gm-description">{restaurant.description}</p>
             )}
-            {(restaurant.address || restaurant.hours || restaurant.wifi) && (
+            {(restaurant.address ||
+              restaurant.hours ||
+              restaurant.wifi ||
+              restaurant.contactNumber ||
+              restaurant.website) && (
               <div className="gm-venue-info">
                 {restaurant.address && (
                   <a
@@ -199,6 +207,22 @@ export default function GuestMenu({
                     <Clock3 size={16} aria-hidden="true" />
                     <span>{restaurant.hours}</span>
                   </span>
+                )}
+                {restaurant.contactNumber && (
+                  <a
+                    href={`tel:${restaurant.contactNumber.replace(/[^+\d]/g, "")}`}
+                  >
+                    <Phone size={16} aria-hidden="true" />
+                    <span>{restaurant.contactNumber}</span>
+                  </a>
+                )}
+                {restaurant.website && (
+                  <a href={restaurant.website} target="_blank" rel="noreferrer">
+                    <Globe size={16} aria-hidden="true" />
+                    <span>
+                      {restaurant.website.replace(/^https:\/\/(www\.)?/, "")}
+                    </span>
+                  </a>
                 )}
                 {restaurant.wifi && (
                   <GuestWifi
@@ -430,6 +454,22 @@ export default function GuestMenu({
                   <Clock3 size={17} aria-hidden="true" />
                   <span>{restaurant.hours}</span>
                 </span>
+              )}
+              {restaurant.contactNumber && (
+                <a
+                  href={`tel:${restaurant.contactNumber.replace(/[^+\d]/g, "")}`}
+                >
+                  <Phone size={17} aria-hidden="true" />
+                  <span>{restaurant.contactNumber}</span>
+                </a>
+              )}
+              {restaurant.website && (
+                <a href={restaurant.website} target="_blank" rel="noreferrer">
+                  <Globe size={17} aria-hidden="true" />
+                  <span>
+                    {restaurant.website.replace(/^https:\/\/(www\.)?/, "")}
+                  </span>
+                </a>
               )}
               {restaurant.wifi && (
                 <GuestWifi

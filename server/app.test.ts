@@ -149,20 +149,28 @@ after(async () => {
 test("the QR origin migration updates existing venue links to the configured domain", async () => {
   await db.pool.query(
     `UPDATE venues
-     SET draft=jsonb_set(draft,'{qr,baseUrl}',to_jsonb($2::text),false),
-         published=jsonb_set(draft,'{qr,baseUrl}',to_jsonb($2::text),false),
+     SET draft=jsonb_set(
+           draft #- '{restaurant,contactNumber}' #- '{restaurant,website}',
+           '{qr,baseUrl}',to_jsonb($2::text),false),
+         published=jsonb_set(
+           draft #- '{restaurant,contactNumber}' #- '{restaurant,website}',
+           '{qr,baseUrl}',to_jsonb($2::text),false),
          revision=1
      WHERE id=$1`,
     [venueA, "https://old-domain.example"],
   );
-  await db.pool.query("DELETE FROM schema_migrations WHERE version=6");
+  await db.pool.query("DELETE FROM schema_migrations WHERE version>=6");
 
   await db.migrate();
 
   const state = await read(ownerA, venueA);
   assert.equal(state.draft.qr.baseUrl, config.PUBLIC_URL);
   assert.equal(state.published?.qr.baseUrl, config.PUBLIC_URL);
-  assert.equal(state.revision, 2);
+  assert.equal(state.draft.restaurant.contactNumber, "");
+  assert.equal(state.draft.restaurant.website, "");
+  assert.equal(state.published?.restaurant.contactNumber, "");
+  assert.equal(state.published?.restaurant.website, "");
+  assert.equal(state.revision, 3);
   await db.pool.query("UPDATE venues SET published=NULL WHERE id=$1", [venueA]);
 });
 
@@ -224,6 +232,8 @@ test("owner routes require authentication; guest route does not expose a draft",
     "wifi",
     "wifiPassword",
     "hours",
+    "contactNumber",
+    "website",
   ] as const)
     assert.equal(state.draft.restaurant[field], "");
 });
@@ -436,7 +446,7 @@ test("published menu openings aggregate by venue and stay owner-scoped", async (
   );
   assert.deepEqual(
     versions.rows.map((row) => row.version),
-    [1, 2, 3, 4, 5, 6],
+    [1, 2, 3, 4, 5, 6, 7],
   );
 
   await supertest(app).post(`/api/public/${venueA}/view`).expect(204);
@@ -802,6 +812,8 @@ test("vendor admin is isolated from owner auth and can safely manage accounts", 
     description: "Profile updates preserve the QR and menu data.",
     address: "Buddhanagar, Kathmandu",
     hours: "Daily, 8 AM–8 PM",
+    contactNumber: "+977 9800000000",
+    website: "https://updated-cafe.example",
     currency: "USD",
   };
   const update = await admin.agent
@@ -816,16 +828,31 @@ test("vendor admin is isolated from owner auth and can safely manage accounts", 
     "description",
     "address",
     "hours",
+    "contactNumber",
+    "website",
     "currency",
   ]);
   state = await read(customer, venueId);
   assert.equal(state.draft.restaurant.name, "Updated Test Cafe");
   assert.equal(state.published?.restaurant.name, "Updated Test Cafe");
+  assert.equal(state.draft.restaurant.contactNumber, "+977 9800000000");
+  assert.equal(
+    state.published?.restaurant.website,
+    "https://updated-cafe.example",
+  );
   assert.equal(state.draft.qr.baseUrl, config.PUBLIC_URL);
   assert.equal(
     (await supertest(app).get(`/api/public/${venueId}`).expect(200)).body.menu
       .restaurant.name,
     "Updated Test Cafe",
+  );
+  const updatedDetails = await admin.agent
+    .get(`/api/vendor/customers/${customerId}`)
+    .expect(200);
+  assert.equal(updatedDetails.body.venues[0].contactNumber, "+977 9800000000");
+  assert.equal(
+    updatedDetails.body.venues[0].website,
+    "https://updated-cafe.example",
   );
 
   await admin.agent

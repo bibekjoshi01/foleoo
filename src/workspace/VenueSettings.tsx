@@ -111,6 +111,31 @@ export default function VenueSettings({
                 />
               </Field>
             </div>
+            <div className="form-row">
+              <Field label="Contact Number (Optional)">
+                <input
+                  type="tel"
+                  autoComplete="tel"
+                  maxLength={40}
+                  value={form.contactNumber}
+                  onChange={(event) => set("contactNumber", event.target.value)}
+                  placeholder="e.g. +977 1 555 0123"
+                />
+              </Field>
+              <Field
+                label="Website (Optional)"
+                hint="Use a full https:// link."
+              >
+                <input
+                  type="url"
+                  autoComplete="url"
+                  maxLength={2048}
+                  value={form.website}
+                  onChange={(event) => set("website", event.target.value)}
+                  placeholder="https://yourcafe.com"
+                />
+              </Field>
+            </div>
           </section>
           <section className="ws-panel ws-settings-section">
             <header>

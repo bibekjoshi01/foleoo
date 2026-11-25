@@ -40,6 +40,13 @@ const privacySections: { id: string; title: string; body: ReactNode }[] = [
             combine the totals to understand overall service usage.
           </li>
           <li>
+            <strong>Customer feedback:</strong> when a guest sends feedback to a
+            venue, we store the message, venue, submission time, and whether the
+            venue owner has marked it as read. The form does not ask for a name
+            or contact details; a guest may choose to include them in the
+            message.
+          </li>
+          <li>
             <strong>Messages you send:</strong> if you email Foleoo, we receive
             your email address and the information in your message, including
             any venue or display details you choose to share.
@@ -72,6 +79,7 @@ const privacySections: { id: string; title: string; body: ReactNode }[] = [
         <ul>
           <li>create and secure owner accounts using Google sign-in;</li>
           <li>save, preview, publish, and serve venue menus and photos;</li>
+          <li>deliver customer feedback to the venue that received it;</li>
           <li>keep menu edits restricted to the venue’s signed-in owner;</li>
           <li>prevent abuse, troubleshoot errors, and maintain the service;</li>
           <li>

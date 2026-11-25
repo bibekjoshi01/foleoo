@@ -310,7 +310,7 @@ test("published menu openings aggregate by venue and stay owner-scoped", async (
   );
   assert.deepEqual(
     versions.rows.map((row) => row.version),
-    [1, 2],
+    [1, 2, 3],
   );
 
   await supertest(app).post(`/api/public/${venueA}/view`).expect(204);

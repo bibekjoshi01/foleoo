@@ -12,9 +12,13 @@ All owner APIs require an opaque HttpOnly session cookie. Every mutation also re
 - `POST /api/venues/:id/publish` `{revision}`: atomically publish the saved draft and increment revision. The first publication requires at least one available item; otherwise returns 400 `EMPTY_MENU`. Published venues may subsequently mark all items sold out. The permanent guest URL is unchanged.
 - `POST /api/venues/:id/images`: raw JPG/PNG/WebP bytes with the matching Content-Type, maximum 2 MB. Decode, strip metadata, resize, re-encode WebP, store in PostgreSQL; 201 `{url}`. Limit 500 images/50 MB per venue.
 - `GET /uploads/:id.webp`: image available to its owner or guests if referenced in the published menu. Owner-only drafts use private/no-store; published images use immutable cache headers.
-- `GET /api/public/:id`: `{menu:{id, restaurant, categories, items}, publishedAt}`. Only available items in a published venue. No login needed. No-store ensures the next scan sees current content; this read does not increment analytics.
+- `GET /api/public/:id`: `{menu:{id, restaurant, categories, items}, publishedAt, feedbackEnabled}`. Only available items in a published venue. No login needed. No-store ensures the next scan sees current content; this read does not increment analytics.
 - `POST /api/public/:id/view`: record one successful menu opening for a published venue; 204. No body, visitor ID, cookie, or IP is stored in the analytics table. The browser sends this once after the menu loads. Repeat opens count again; the service cannot distinguish QR scans from shared links.
+- `POST /api/public/:id/feedback`: `{message}`; 204 when feedback is enabled for the published venue. Messages are trimmed and limited to 2,000 characters. No guest name, email, visitor ID, or IP is stored with a message. Requests are rate limited.
 - `GET /api/venues/:id/analytics?days=30`: owner-only daily menu-view totals, with `days` set to `7`, `30` (default), or `90`. Returns `{days,totalViews,todayViews,dailyViews:[{date,views}]}` using UTC dates. A venue owned by another account returns 404. Activity begins when analytics is deployed; there is no historical backfill.
+- `GET /api/venues/:id/feedback?offset=0`: owner-scoped feedback inbox, newest first, 50 messages per page; returns the venue's `enabled` setting, message text and timestamps, plus `hasMore`.
+- `PUT /api/venues/:id/feedback/enabled`: `{enabled:boolean}`; enables or disables feedback for that venue.
+- `POST /api/venues/:id/feedback/:feedbackId/read`: marks an inbox message as read; idempotent and owner-scoped.
 - `GET /health/live`: liveness, no dependency details.
 - `GET /health/ready`: 200 when PostgreSQL is ready, 503 otherwise.
 

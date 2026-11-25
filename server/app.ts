@@ -21,6 +21,12 @@ import {
   type Menu,
 } from "../shared/menu.js";
 import { analyticsDaysSchema } from "../shared/analytics.js";
+import {
+  feedbackEnabledSchema,
+  feedbackIdSchema,
+  feedbackMessageSchema,
+  feedbackOffsetSchema,
+} from "../shared/feedback.js";
 
 export function createApp(
   config: Config,
@@ -146,8 +152,12 @@ export function createApp(
   });
   app.post("/api/auth/logout", auth.requireSession, auth.csrf, auth.logout);
   app.get("/api/public/:id", async (req, res) => {
-    const result = await db.pool.query<{ published: Menu; published_at: Date }>(
-      "SELECT published,published_at FROM venues WHERE id=$1 AND published IS NOT NULL",
+    const result = await db.pool.query<{
+      published: Menu;
+      published_at: Date;
+      feedback_enabled: boolean;
+    }>(
+      "SELECT published,published_at,feedback_enabled FROM venues WHERE id=$1 AND published IS NOT NULL",
       [req.params.id],
     );
     const row = result.rows[0];
@@ -162,8 +172,23 @@ export function createApp(
     res.json({
       menu: { ...menu, items: menu.items.filter((item) => item.available) },
       publishedAt: row.published_at.toISOString(),
+      feedbackEnabled: row.feedback_enabled,
     });
   });
+  app.post(
+    "/api/public/:id/feedback",
+    limit("feedback", 3, 600000),
+    async (req, res) => {
+      const { message } = feedbackMessageSchema.parse(req.body);
+      if (!(await db.submitVenueFeedback(String(req.params.id), message)))
+        throw new AppError(
+          404,
+          "Feedback is not available for this menu.",
+          "NOT_FOUND",
+        );
+      res.sendStatus(204);
+    },
+  );
   app.post("/api/public/:id/view", async (req, res) => {
     if (!(await db.recordMenuView(String(req.params.id))))
       throw new AppError(404, "This menu could not be found.", "NOT_FOUND");
@@ -196,6 +221,35 @@ export function createApp(
         days,
       ),
     );
+  });
+  owner.get("/:id/feedback", async (req, res) => {
+    const offset = feedbackOffsetSchema.parse(req.query.offset);
+    res.json(
+      await db.venueFeedback(
+        String(req.params.id),
+        res.locals.session!.user.id,
+        offset,
+      ),
+    );
+  });
+  owner.put("/:id/feedback/enabled", async (req, res) => {
+    const { enabled } = feedbackEnabledSchema.parse(req.body);
+    res.json({
+      enabled: await db.setFeedbackEnabled(
+        String(req.params.id),
+        res.locals.session!.user.id,
+        enabled,
+      ),
+    });
+  });
+  owner.post("/:id/feedback/:feedbackId/read", async (req, res) => {
+    const feedbackId = feedbackIdSchema.parse(String(req.params.feedbackId));
+    const readAt = await db.markVenueFeedbackRead(
+      String(req.params.id),
+      feedbackId,
+      res.locals.session!.user.id,
+    );
+    res.json({ readAt });
   });
   owner.put("/:id/menu", async (req, res) => {
     const data = saveMenuSchema.parse(req.body);

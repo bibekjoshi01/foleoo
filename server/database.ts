@@ -6,6 +6,10 @@ import type {
   AnalyticsDays,
   VenueAnalyticsResponse,
 } from "../shared/analytics.js";
+import type {
+  VenueFeedbackItem,
+  VenueFeedbackResponse,
+} from "../shared/feedback.js";
 import { emptyMenu } from "../shared/menu.js";
 import { AppError } from "./errors.js";
 
@@ -37,6 +41,20 @@ const migrations = [
         PRIMARY KEY (venue_id, day, metric)
       );
       CREATE INDEX venue_analytics_daily_rollup ON venue_analytics_daily(day, metric);
+    `,
+  },
+  {
+    version: 3,
+    sql: `
+      ALTER TABLE venues ADD COLUMN feedback_enabled boolean NOT NULL DEFAULT false;
+      CREATE TABLE venue_feedback (
+        id uuid PRIMARY KEY,
+        venue_id text NOT NULL REFERENCES venues(id) ON DELETE CASCADE,
+        message text NOT NULL CHECK (char_length(btrim(message)) BETWEEN 1 AND 2000),
+        created_at timestamptz NOT NULL DEFAULT now(),
+        read_at timestamptz
+      );
+      CREATE INDEX venue_feedback_inbox ON venue_feedback(venue_id, created_at DESC, id DESC);
     `,
   },
 ] as const;
@@ -204,6 +222,85 @@ export class Database {
       todayViews: dailyViews.at(-1)?.views ?? 0,
       dailyViews,
     };
+  }
+  async venueFeedback(
+    venueId: string,
+    userId: string,
+    offset: number,
+  ): Promise<VenueFeedbackResponse> {
+    const venue = await this.pool.query<{ feedback_enabled: boolean }>(
+      "SELECT feedback_enabled FROM venues WHERE id=$1 AND owner_id=$2",
+      [venueId, userId],
+    );
+    if (!venue.rows[0])
+      throw new AppError(404, "Venue not found.", "NOT_FOUND");
+    const result = await this.pool.query<{
+      id: string;
+      message: string;
+      created_at: Date;
+      read_at: Date | null;
+    }>(
+      `SELECT id,message,created_at,read_at
+       FROM venue_feedback WHERE venue_id=$1
+       ORDER BY created_at DESC,id DESC LIMIT 51 OFFSET $2`,
+      [venueId, offset],
+    );
+    const rows = result.rows.slice(0, 50);
+    const feedback: VenueFeedbackItem[] = rows.map((row) => ({
+      id: row.id,
+      message: row.message,
+      createdAt: row.created_at.toISOString(),
+      readAt: row.read_at?.toISOString() ?? null,
+    }));
+    return {
+      enabled: venue.rows[0].feedback_enabled,
+      feedback,
+      hasMore: result.rows.length > 50,
+    };
+  }
+  async setFeedbackEnabled(
+    venueId: string,
+    userId: string,
+    enabled: boolean,
+  ): Promise<boolean> {
+    const result = await this.pool.query<{ feedback_enabled: boolean }>(
+      `UPDATE venues SET feedback_enabled=$3
+       WHERE id=$1 AND owner_id=$2 RETURNING feedback_enabled`,
+      [venueId, userId, enabled],
+    );
+    if (!result.rows[0])
+      throw new AppError(404, "Venue not found.", "NOT_FOUND");
+    return result.rows[0].feedback_enabled;
+  }
+  async submitVenueFeedback(
+    venueId: string,
+    message: string,
+  ): Promise<boolean> {
+    const result = await this.pool.query(
+      `INSERT INTO venue_feedback(id,venue_id,message)
+       SELECT $2,$1,$3 FROM venues
+       WHERE id=$1 AND published IS NOT NULL AND feedback_enabled=true
+       RETURNING id`,
+      [venueId, randomUUID(), message],
+    );
+    return result.rowCount === 1;
+  }
+  async markVenueFeedbackRead(
+    venueId: string,
+    feedbackId: string,
+    userId: string,
+  ): Promise<string> {
+    const result = await this.pool.query<{ read_at: Date }>(
+      `UPDATE venue_feedback AS feedback SET read_at=COALESCE(feedback.read_at,now())
+       FROM venues AS venue
+       WHERE feedback.id=$2 AND feedback.venue_id=$1
+         AND venue.id=feedback.venue_id AND venue.owner_id=$3
+       RETURNING feedback.read_at`,
+      [venueId, feedbackId, userId],
+    );
+    if (!result.rows[0])
+      throw new AppError(404, "Feedback not found.", "NOT_FOUND");
+    return result.rows[0].read_at.toISOString();
   }
   async createVenue(
     userId: string,

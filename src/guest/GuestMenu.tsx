@@ -14,29 +14,14 @@ import {
 import type { Menu, MenuItem, PublicMenu } from "../../shared/menu.js";
 import {
   contrastText,
+  guestMenuSections,
   getItemOffer,
   plural,
   visibleMenuItems,
 } from "../menu-utils.js";
 import "./guest.css";
 import { ItemPrice, OfferBadge } from "../ui/ItemPricing.js";
-
-function ItemPhoto({ item }: { item: MenuItem }) {
-  const [failed, setFailed] = useState(false);
-  useEffect(() => setFailed(false), [item.image]);
-  return item.image && !failed ? (
-    <img
-      className="gm-item-photo"
-      src={item.image}
-      alt={item.name}
-      width={104}
-      height={104}
-      loading="lazy"
-      decoding="async"
-      onError={() => setFailed(true)}
-    />
-  ) : null;
-}
+import { ItemPhoto, ItemDetails } from "./ItemDetails.js";
 function GuestWifi({ name, password }: { name: string; password: string }) {
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
@@ -91,6 +76,7 @@ export default function GuestMenu({
 }) {
   const [category, setCategory] = useState("all");
   const [query, setQuery] = useState("");
+  const [selectedItem, setSelectedItem] = useState<MenuItem | null>(null);
   const instanceId = useId();
   const resultsId = `${instanceId}-menu-items`;
   const available = visibleMenuItems(menu);
@@ -105,6 +91,7 @@ export default function GuestMenu({
   const shown = matches.filter(
     (item) => category === "all" || item.category === category,
   );
+  const sections = guestMenuSections(menu, matches, category);
   const restaurant = menu.restaurant;
   const navigation = (
     <>
@@ -260,61 +247,67 @@ export default function GuestMenu({
                   ? `${plural(shown.length, "result")} for “${query}”`
                   : ""}
               </p>
-              {categories
-                .filter((item) => category === "all" || category === item.id)
-                .map((section) => {
-                  const items = shown.filter(
-                    (item) => item.category === section.id,
-                  );
-                  if (!items.length) return null;
-                  return (
-                    <section
-                      className="gm-section"
-                      key={section.id}
-                      aria-labelledby={`${instanceId}-category-${section.id}`}
-                    >
-                      <header className="gm-section-heading">
-                        <h2 id={`${instanceId}-category-${section.id}`}>
-                          {section.name}
-                        </h2>
-                        <span>{plural(items.length, "item")}</span>
-                      </header>
-                      <div className="gm-items">
-                        {items.map((item) => (
-                          <article
-                            className={`gm-item${getItemOffer(item) ? " gm-item--offer" : ""}`}
-                            key={item.id}
-                          >
-                            <div className="gm-item-copy">
-                              <div className="gm-item-heading">
-                                <h3>{item.name}</h3>
-                                <OfferBadge item={item} />
-                              </div>
-                              <div className="gm-item-meta">
-                                <ItemPrice
-                                  item={item}
-                                  currency={restaurant.currency}
-                                />
-                                {item.label && (
-                                  <span
-                                    className={`gm-label ${["Vegetarian", "Vegan"].includes(item.label) ? "gm-label--diet" : ""}`}
-                                  >
-                                    {["Vegetarian", "Vegan"].includes(
-                                      item.label,
-                                    ) && <Leaf size={12} aria-hidden="true" />}
-                                    {item.label}
-                                  </span>
-                                )}
-                              </div>
-                              {item.description && <p>{item.description}</p>}
+              {sections.map((section) => {
+                const items = section.items;
+                return (
+                  <section
+                    className="gm-section"
+                    key={section.id}
+                    aria-labelledby={`${instanceId}-category-${section.id}`}
+                  >
+                    <header className="gm-section-heading">
+                      <h2 id={`${instanceId}-category-${section.id}`}>
+                        {section.name}
+                      </h2>
+                      <span>{plural(items.length, "item")}</span>
+                    </header>
+                    <div className="gm-items">
+                      {items.map((item) => (
+                        <article
+                          className={`gm-item${getItemOffer(item) ? " gm-item--offer" : ""}`}
+                          key={item.id}
+                        >
+                          <div className="gm-item-copy">
+                            <div className="gm-item-heading">
+                              <h3>{item.name}</h3>
+                              <OfferBadge item={item} />
                             </div>
-                            <ItemPhoto item={item} />
-                          </article>
-                        ))}
-                      </div>
-                    </section>
-                  );
-                })}
+                            <div className="gm-item-meta">
+                              <ItemPrice
+                                item={item}
+                                currency={restaurant.currency}
+                              />
+                              {item.label && (
+                                <span
+                                  className={`gm-label ${["Vegetarian", "Vegan"].includes(item.label) ? "gm-label--diet" : ""}`}
+                                >
+                                  {["Vegetarian", "Vegan"].includes(
+                                    item.label,
+                                  ) && <Leaf size={12} aria-hidden="true" />}
+                                  {item.label}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          <ItemPhoto item={item} />
+                          <button
+                            type="button"
+                            className="gm-item-open"
+                            aria-label={`View ${item.name}`}
+                            aria-haspopup="dialog"
+                            onClick={(event) => {
+                              event.currentTarget.focus({
+                                preventScroll: true,
+                              });
+                              setSelectedItem(item);
+                            }}
+                          />
+                        </article>
+                      ))}
+                    </div>
+                  </section>
+                );
+              })}
               {!shown.length && (
                 <div className="gm-empty">
                   <Utensils size={29} strokeWidth={1.5} aria-hidden="true" />
@@ -356,6 +349,19 @@ export default function GuestMenu({
           </div>
         </div>
       </div>
+      {selectedItem && (
+        <ItemDetails
+          key={`${selectedItem.id}-${selectedItem.image}`}
+          item={selectedItem}
+          currency={restaurant.currency}
+          category={
+            menu.categories.find(
+              (section) => section.id === selectedItem.category,
+            )?.name
+          }
+          onClose={() => setSelectedItem(null)}
+        />
+      )}
     </div>
   );
 }

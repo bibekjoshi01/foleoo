@@ -5,6 +5,7 @@ import {
   ChevronDown,
   Clock3,
   Copy,
+  Info,
   Leaf,
   MapPin,
   MessageCircle,
@@ -25,6 +26,7 @@ import "./guest.css";
 import { ItemPrice, OfferBadge } from "../ui/ItemPricing.js";
 import { ItemPhoto, ItemDetails } from "./ItemDetails.js";
 import GuestFeedback from "./GuestFeedback.js";
+import { Dialog } from "../ui/common.js";
 function GuestWifi({ name, password }: { name: string; password: string }) {
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
@@ -83,6 +85,7 @@ export default function GuestMenu({
   const [query, setQuery] = useState("");
   const [selectedItem, setSelectedItem] = useState<MenuItem | null>(null);
   const [showFeedback, setShowFeedback] = useState(false);
+  const [showVenueAbout, setShowVenueAbout] = useState(false);
   const instanceId = useId();
   const resultsId = `${instanceId}-menu-items`;
   const available = visibleMenuItems(menu);
@@ -99,6 +102,12 @@ export default function GuestMenu({
   );
   const sections = guestMenuSections(menu, matches, category);
   const restaurant = menu.restaurant;
+  const hasVenueDetails = Boolean(
+    restaurant.description ||
+    restaurant.address ||
+    restaurant.hours ||
+    restaurant.wifi,
+  );
   const navigation = (
     <>
       <button
@@ -143,6 +152,16 @@ export default function GuestMenu({
       )}
       <header className="gm-header">
         <div className="gm-container">
+          {hasVenueDetails && (
+            <button
+              type="button"
+              className="gm-mobile-about"
+              aria-haspopup="dialog"
+              onClick={() => setShowVenueAbout(true)}
+            >
+              <Info size={15} aria-hidden="true" /> About
+            </button>
+          )}
           <div className="gm-identity">
             <span className="gm-venue-icon" aria-hidden="true">
               <Utensils size={26} strokeWidth={1.5} />
@@ -158,22 +177,10 @@ export default function GuestMenu({
         </div>
       </header>
       <div className="gm-container">
-        {(restaurant.description ||
-          restaurant.address ||
-          restaurant.hours ||
-          restaurant.wifi) && (
+        {hasVenueDetails && (
           <section className="gm-venue-details" aria-label="Venue Information">
             {restaurant.description && (
-              <>
-                <p className="gm-description">{restaurant.description}</p>
-                <details className="gm-about">
-                  <summary>
-                    About This Venue
-                    <ChevronDown size={14} aria-hidden="true" />
-                  </summary>
-                  <p>{restaurant.description}</p>
-                </details>
-              </>
+              <p className="gm-description">{restaurant.description}</p>
             )}
             {(restaurant.address || restaurant.hours || restaurant.wifi) && (
               <div className="gm-venue-info">
@@ -394,6 +401,45 @@ export default function GuestMenu({
           }
           onClose={() => setSelectedItem(null)}
         />
+      )}
+      {showVenueAbout && (
+        <Dialog
+          title="About"
+          description={restaurant.name}
+          onClose={() => setShowVenueAbout(false)}
+        >
+          <div className="gm-about-dialog">
+            {restaurant.description && (
+              <p className="gm-about-dialog-description">
+                {restaurant.description}
+              </p>
+            )}
+            <div className="gm-about-dialog-info">
+              {restaurant.address && (
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(restaurant.address)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <MapPin size={17} aria-hidden="true" />
+                  <span>{restaurant.address}</span>
+                </a>
+              )}
+              {restaurant.hours && (
+                <span>
+                  <Clock3 size={17} aria-hidden="true" />
+                  <span>{restaurant.hours}</span>
+                </span>
+              )}
+              {restaurant.wifi && (
+                <GuestWifi
+                  name={restaurant.wifi}
+                  password={restaurant.wifiPassword}
+                />
+              )}
+            </div>
+          </div>
+        </Dialog>
       )}
       {showFeedback && (
         <GuestFeedback

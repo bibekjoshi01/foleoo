@@ -26,6 +26,27 @@
   background: var(--gm-accent);
   color: var(--gm-on-accent);
 }
+.gm-mobile-about {
+  position: absolute;
+  top: 11px;
+  right: 18px;
+  z-index: 2;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 31px;
+  padding: 5px 9px;
+  border: 1px solid color-mix(in srgb, var(--gm-on-accent) 42%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--gm-on-accent) 10%, transparent);
+  color: inherit;
+  font-size: 11px;
+  font-weight: 650;
+}
+.gm-mobile-about:hover {
+  background: color-mix(in srgb, var(--gm-on-accent) 18%, transparent);
+}
 .gm-header::before {
   content: "";
   position: absolute;
@@ -212,6 +233,48 @@
   z-index: 5;
   background: #fbfcfa;
   padding: 12px 0 6px;
+}
+.gm-about-dialog {
+  display: grid;
+  gap: 17px;
+  color: #415b48;
+}
+.gm-about-dialog-description {
+  margin: 0;
+  color: #5f705f;
+  font-size: 14px;
+  line-height: 1.75;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.gm-about-dialog-info {
+  display: grid;
+  gap: 12px;
+}
+.gm-about-dialog-info > a,
+.gm-about-dialog-info > span {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+  color: #536b55;
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: center;
+}
+.gm-about-dialog-info > a {
+  text-decoration: underline;
+  text-decoration-color: #c4cfbe;
+  text-underline-offset: 4px;
+}
+.gm-about-dialog-info > a svg,
+.gm-about-dialog-info > span svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+.gm-about-dialog-info > a span,
+.gm-about-dialog-info > span > span {
+  overflow-wrap: anywhere;
 }
 .gm-search-row {
   display: flex;
@@ -979,32 +1042,6 @@
 .gm-wifi[open] {
   flex-basis: 100%;
 }
-.gm-about {
-  color: #61765a;
-  font-size: 14px;
-  line-height: 1.8;
-}
-.gm-about summary {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  list-style: none;
-  cursor: pointer;
-  min-height: 36px;
-}
-.gm-about summary::-webkit-details-marker {
-  display: none;
-}
-.gm-about[open] summary svg {
-  transform: rotate(180deg);
-}
-.gm-about p {
-  font-size: 16px;
-  line-height: 1.8;
-  margin-top: 10px;
-  overflow-wrap: anywhere;
-  white-space: pre-line;
-}
 .gm-category-tabs .is-selected,
 .gm-category-sidebar .is-selected {
   font-weight: 650;
@@ -1014,16 +1051,29 @@
   .gm-description {
     display: block;
   }
-  .gm-about {
-    display: none;
-  }
 }
 @container guest (max-width:599px) {
-  .gm-venue-details {
-    text-align: center;
+  .gm-eyebrow {
+    display: none;
   }
-  .gm-about summary {
-    justify-content: center;
+  .gm-mobile-about {
+    display: inline-flex;
+  }
+  .gm-venue-details {
+    min-height: 1px;
+    padding: 0;
+  }
+  .gm-venue-details > * {
+    display: none;
+  }
+  .gm-layout {
+    padding-top: 10px;
+  }
+  .gm-tools {
+    padding: 6px 0 3px;
+  }
+  .gm-currency {
+    display: none;
   }
   .gm-venue-info {
     flex-direction: column;

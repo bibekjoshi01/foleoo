@@ -12,9 +12,10 @@ Set both variables in the server environment (including Vercel Production):
 - `VENDOR_USERNAME`
 - `VENDOR_PASSWORD` (16–256 characters; use a unique password)
 
-If either value is missing or invalid, the application reports invalid
-configuration or the admin login endpoint returns `503`. No vendor credential
-is stored in PostgreSQL, committed to the repository, or exposed to the browser.
+If either value is missing or invalid, only the admin login is disabled and
+returns `503`; the public menu and customer workspace continue to run. No vendor
+credential is stored in PostgreSQL, committed to the repository, or exposed to
+the browser.
 
 The admin session is a signed HS256 JWT in an HttpOnly, Secure, SameSite=Strict
 cookie scoped to `/api/vendor`, with a two-hour lifetime. The signing key is

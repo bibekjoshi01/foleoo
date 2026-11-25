@@ -1,35 +1,28 @@
 import path from "node:path";
 import { z } from "zod";
-const schema = z
-  .object({
-    NODE_ENV: z
-      .enum(["development", "production", "test"])
-      .default("development"),
-    PORT: z.coerce.number().int().min(1).max(65535).default(3000),
-    HOST: z.string().default("127.0.0.1"),
-    PUBLIC_URL: z.url().default("http://localhost:3000"),
-    DATABASE_URL: z.string().min(1),
-    DATABASE_SSL: z.enum(["disable", "verify-full"]).default("disable"),
-    DATABASE_CA: z.string().optional(),
-    GOOGLE_CLIENT_ID: z.string().min(1),
-    GOOGLE_CLIENT_SECRET: z.string().min(1),
-    TRUST_PROXY: z.coerce.number().int().min(0).max(3).default(0),
-    LOG_LEVEL: z
-      .enum(["silent", "debug", "info", "warn", "error"])
-      .default("info"),
-    DB_POOL_SIZE: z.coerce.number().int().min(1).max(50).default(10),
-    CRON_SECRET: z.string().min(32).optional(),
-    VENDOR_USERNAME: z.string().min(1).max(128).optional(),
-    VENDOR_PASSWORD: z.string().min(16).max(256).optional(),
-  })
-  .superRefine((value, context) => {
-    if (Boolean(value.VENDOR_USERNAME) !== Boolean(value.VENDOR_PASSWORD))
-      context.addIssue({
-        code: "custom",
-        path: [value.VENDOR_USERNAME ? "VENDOR_PASSWORD" : "VENDOR_USERNAME"],
-        message: "Set both vendor login credentials or leave both unset.",
-      });
-  });
+const schema = z.object({
+  NODE_ENV: z
+    .enum(["development", "production", "test"])
+    .default("development"),
+  PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+  HOST: z.string().default("127.0.0.1"),
+  PUBLIC_URL: z.url().default("http://localhost:3000"),
+  DATABASE_URL: z.string().min(1),
+  DATABASE_SSL: z.enum(["disable", "verify-full"]).default("disable"),
+  DATABASE_CA: z.string().optional(),
+  GOOGLE_CLIENT_ID: z.string().min(1),
+  GOOGLE_CLIENT_SECRET: z.string().min(1),
+  TRUST_PROXY: z.coerce.number().int().min(0).max(3).default(0),
+  LOG_LEVEL: z
+    .enum(["silent", "debug", "info", "warn", "error"])
+    .default("info"),
+  DB_POOL_SIZE: z.coerce.number().int().min(1).max(50).default(10),
+  CRON_SECRET: z.string().min(32).optional(),
+  // Vendor admin is optional. Invalid/missing operator credentials must not
+  // prevent the public menu and customer workspace from starting.
+  VENDOR_USERNAME: z.string().optional(),
+  VENDOR_PASSWORD: z.string().optional(),
+});
 export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
   const parsed = schema.safeParse(env);
   if (!parsed.success)

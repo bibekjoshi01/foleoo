@@ -86,6 +86,21 @@ export function vendorAuthService(config: Config, db: Database) {
       .digest("base64url");
   }
 
+  function configuredCredentials() {
+    const username = config.VENDOR_USERNAME;
+    const password = config.VENDOR_PASSWORD;
+    if (
+      !username ||
+      username.trim().length === 0 ||
+      username.length > 128 ||
+      !password ||
+      password.length < 16 ||
+      password.length > 256
+    )
+      return;
+    return { username, password };
+  }
+
   function issue(csrf: string, now = Math.floor(Date.now() / 1000)) {
     const claims: VendorClaims = {
       iss: config.PUBLIC_URL,
@@ -154,8 +169,7 @@ export function vendorAuthService(config: Config, db: Database) {
       typeof payload.csrf !== "string" ||
       !/^[A-Za-z0-9_-]{43}$/.test(payload.csrf) ||
       typeof payload.ver !== "string" ||
-      !config.VENDOR_USERNAME ||
-      !config.VENDOR_PASSWORD ||
+      !configuredCredentials() ||
       payload.ver !== credentialVersion()
     )
       return;
@@ -202,17 +216,16 @@ export function vendorAuthService(config: Config, db: Database) {
   }
 
   async function login(req: Request, res: Response) {
-    const username = config.VENDOR_USERNAME;
-    const password = config.VENDOR_PASSWORD;
-    if (!username || !password)
+    const credentials = configuredCredentials();
+    if (!credentials)
       throw new AppError(
         503,
         "Admin access is not configured.",
         "VENDOR_NOT_CONFIGURED",
       );
     if (
-      !equalSecret(username, req.body?.username, key) ||
-      !equalSecret(password, req.body?.password, key)
+      !equalSecret(credentials.username, req.body?.username, key) ||
+      !equalSecret(credentials.password, req.body?.password, key)
     ) {
       req.log.warn(
         { requestId: res.locals.requestId },

@@ -11,7 +11,7 @@ import { loadConfig } from "./config.js";
 import { loadVercelConfig } from "./vercel-config.js";
 import type { Database } from "./database.js";
 
-test("vendor credentials are optional as a pair and require a strong password", () => {
+test("invalid vendor credentials do not prevent application configuration", () => {
   const base = {
     NODE_ENV: "test",
     DATABASE_URL: "postgresql://test@localhost/test",
@@ -19,18 +19,17 @@ test("vendor credentials are optional as a pair and require a strong password", 
     GOOGLE_CLIENT_SECRET: "test-secret",
   };
   assert.equal(loadConfig(base).VENDOR_USERNAME, undefined);
-  assert.throws(
-    () => loadConfig({ ...base, VENDOR_USERNAME: "operator" }),
-    /VENDOR_PASSWORD/,
+  assert.equal(
+    loadConfig({ ...base, VENDOR_USERNAME: "operator" }).VENDOR_USERNAME,
+    "operator",
   );
-  assert.throws(
-    () =>
-      loadConfig({
-        ...base,
-        VENDOR_USERNAME: "operator",
-        VENDOR_PASSWORD: "short",
-      }),
-    /VENDOR_PASSWORD/,
+  assert.equal(
+    loadConfig({
+      ...base,
+      VENDOR_USERNAME: "operator",
+      VENDOR_PASSWORD: "short",
+    }).VENDOR_PASSWORD,
+    "short",
   );
   assert.equal(
     loadConfig({

@@ -146,6 +146,49 @@ after(async () => {
   await bootstrap.end();
 });
 
+test("invalid vendor credentials disable vendor login without taking down the app", async () => {
+  const credentialSets = [
+    { VENDOR_USERNAME: "operator" },
+    { VENDOR_USERNAME: "operator", VENDOR_PASSWORD: "short" },
+    {
+      VENDOR_USERNAME: "operator",
+      VENDOR_PASSWORD: "x".repeat(257),
+    },
+    {
+      VENDOR_USERNAME: " ",
+      VENDOR_PASSWORD: "a-unique-password-at-least-16-chars",
+    },
+  ];
+
+  for (const credentials of credentialSets) {
+    const invalidConfig = loadConfig({
+      NODE_ENV: "test",
+      DATABASE_URL: url,
+      PUBLIC_URL: config.PUBLIC_URL,
+      GOOGLE_CLIENT_ID: "test-client",
+      GOOGLE_CLIENT_SECRET: "test-secret",
+      LOG_LEVEL: "silent",
+      ...credentials,
+    });
+    const invalidCredentialApp = createApp(invalidConfig, db, google);
+    invalidCredentialApp.app.use(invalidCredentialApp.handleError);
+
+    await supertest(invalidCredentialApp.app)
+      .get("/health/live")
+      .expect(200)
+      .expect({ status: "ok" });
+    const login = await supertest(invalidCredentialApp.app)
+      .post("/api/vendor/auth/login")
+      .set("Origin", config.PUBLIC_URL)
+      .send({
+        username: "operator",
+        password: "a-unique-password-at-least-16-chars",
+      })
+      .expect(503);
+    assert.equal(login.body.code, "VENDOR_NOT_CONFIGURED");
+  }
+});
+
 test("owner routes require authentication; guest route does not expose a draft", async () => {
   await supertest(app).get("/api/auth/session").expect(401);
   await supertest(app).get(`/api/venues/${venueA}/menu`).expect(401);

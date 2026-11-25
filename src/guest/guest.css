@@ -520,6 +520,12 @@
   font-size: 23px;
   font-weight: 650;
 }
+.gm-item-meta .menu-item-prices:not(.menu-item-prices--offer) strong,
+.gm-item-details-pricing
+  .menu-item-prices:not(.menu-item-prices--offer)
+  strong {
+  font-weight: 400;
+}
 .gm-item-details-description {
   font-size: 16px;
   line-height: 1.8;

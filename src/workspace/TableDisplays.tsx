@@ -9,6 +9,7 @@ import {
   Layers3,
   LoaderCircle,
   Mail,
+  MessageCircle,
   MoveHorizontal,
   RotateCcw,
 } from "lucide-react";
@@ -83,6 +84,12 @@ export default function TableDisplays({
   const validQuantity =
     /^\d+$/.test(quantity) && Number(quantity) >= 1 && Number(quantity) <= 500;
   const enquirySummary = `Foleoo Table Display Pricing Enquiry\nVenue: ${menu.restaurant.name}\nDisplay: ${display.shape}\nQR Faces: ${display.detail}\nQuantity: ${quantity}\n\nPlease share current pricing, print specifications and delivery options.\nThis is a pricing enquiry, not a confirmed order.`;
+  const enquirySubject = encodeURIComponent(
+    `Table display pricing — ${menu.restaurant.name}`,
+  );
+  const enquiryBody = encodeURIComponent(enquirySummary);
+  const emailHref = `mailto:kayobadger@gmail.com?subject=${enquirySubject}&body=${enquiryBody}`;
+  const whatsappHref = `https://wa.me/9779768068838?text=${enquiryBody}`;
 
   useEffect(() => {
     let live = true;
@@ -301,25 +308,31 @@ export default function TableDisplays({
               <div className="td-order-notice">
                 <strong>Request current pricing from Foleoo.</strong>
                 <p>
-                  Email opens with your selection ready to send. We’ll reply
+                  Choose WhatsApp or email to send your selection. We’ll reply
                   with pricing, print specifications, and delivery options. No
                   order or payment is made here.
                 </p>
               </div>
-              <button
-                type="button"
-                className="button primary td-order-button"
-                onClick={() => {
-                  const subject = encodeURIComponent(
-                    `Table display pricing — ${menu.restaurant.name}`,
-                  );
-                  const body = encodeURIComponent(enquirySummary);
-                  window.location.href = `mailto:contact@foleoo.com?subject=${subject}&body=${body}`;
-                }}
-              >
-                <Mail size={17} />
-                Email Foleoo
-              </button>
+              <div className="td-contact-actions">
+                <a
+                  className="button primary td-order-button"
+                  href={emailHref}
+                  aria-label="Email Foleoo about this display selection"
+                >
+                  <Mail size={17} aria-hidden="true" />
+                  Email Foleoo
+                </a>
+                <a
+                  className="button td-order-button td-order-button--whatsapp"
+                  href={whatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="WhatsApp Foleoo about this display selection"
+                >
+                  <MessageCircle size={17} aria-hidden="true" />
+                  WhatsApp Foleoo
+                </a>
+              </div>
               <button
                 type="button"
                 className="button secondary td-order-button"

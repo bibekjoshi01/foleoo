@@ -225,6 +225,28 @@
   min-height: 47px;
   margin-top: 4px;
 }
+.td-contact-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.td-contact-actions .td-order-button {
+  gap: 7px;
+  padding-inline: 8px;
+}
+.td-order-button--whatsapp {
+  background: #128c7e;
+  border-color: #128c7e;
+  color: #fff;
+}
+.td-order-button--whatsapp:hover {
+  background: #0e7468;
+  border-color: #0e7468;
+}
+.td-order-button--whatsapp:focus-visible {
+  outline: 3px solid #128c7e66;
+  outline-offset: 2px;
+}
 .td-order-button--spread > svg:last-child {
   margin-left: auto;
 }
@@ -318,5 +340,10 @@
   .td-rotate-controls .icon-button {
     width: 44px;
     height: 44px;
+  }
+}
+@media (max-width: 420px) {
+  .td-contact-actions {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

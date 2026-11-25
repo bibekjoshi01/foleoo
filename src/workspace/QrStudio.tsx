@@ -63,7 +63,7 @@ export default function QrStudio({
         </div>
         <button
           type="button"
-          className="button primary ws-order-displays"
+          className="button ws-order-displays"
           onClick={() => setShowDisplays(true)}
         >
           <ShoppingBag size={17} aria-hidden="true" />

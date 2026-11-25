@@ -1169,6 +1169,24 @@
   font-size: 14px;
   line-height: 1.8;
 }
+.button.ws-order-displays {
+  background: #c65312;
+  border-color: #b9470b;
+  color: #fff;
+  font-weight: 650;
+  box-shadow: 0 3px 10px #b5471926;
+}
+.button.ws-order-displays:hover:enabled {
+  background: #b4460c;
+  border-color: #a03c08;
+}
+.button.ws-order-displays:active:enabled {
+  background: #9b3b08;
+  box-shadow: none;
+}
+.button.ws-order-displays:focus-visible {
+  outline-color: #c65312;
+}
 @media (max-width: 680px) {
   .ws-qr-toolbar {
     flex-wrap: wrap;

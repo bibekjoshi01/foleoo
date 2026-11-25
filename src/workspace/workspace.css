@@ -1276,6 +1276,9 @@
 .ws-settings-section .form-row > .field {
   margin-bottom: 0;
 }
+.ws-settings-section .ws-contact-row {
+  margin-top: 20px;
+}
 .ws-accent-field {
   display: flex;
   align-items: center;

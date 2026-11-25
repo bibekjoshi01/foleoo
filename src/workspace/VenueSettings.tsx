@@ -111,7 +111,7 @@ export default function VenueSettings({
                 />
               </Field>
             </div>
-            <div className="form-row">
+            <div className="form-row ws-contact-row">
               <Field label="Contact Number (Optional)">
                 <input
                   type="tel"

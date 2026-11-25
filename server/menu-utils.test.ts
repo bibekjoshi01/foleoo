@@ -4,6 +4,7 @@ import {
   contrastText,
   formatPrice,
   guestContent,
+  guestMenuSections,
   normalizeSearch,
   menuSnapshot,
   visibleMenuItems,
@@ -27,6 +28,65 @@ test("guest results never include sold-out dishes and never change the underlyin
   );
   assert.equal(visibleMenuItems(testMenu, "no-matching-item").length, 0);
   assert.equal(JSON.stringify(testMenu), before);
+});
+test("guest offers lead all categories without duplicates or changing saved order", () => {
+  const menu = createTestMenu();
+  menu.items[1] = { ...menu.items[1]!, offer: true, offerPrice: 100 };
+  menu.items[2] = { ...menu.items[2]!, offer: true, offerPrice: 150 };
+  menu.items[3] = { ...menu.items[3]!, offer: true, offerPrice: 50 };
+  const before = JSON.stringify(menu);
+  const sections = guestMenuSections(menu, visibleMenuItems(menu));
+  assert.deepEqual(
+    sections.map((section) => section.name),
+    ["Offers", "Food"],
+  );
+  assert.deepEqual(
+    sections[0]!.items.map((item) => item.id),
+    ["latte", "vegan"],
+  );
+  assert.deepEqual(
+    sections.flatMap((section) => section.items.map((item) => item.id)),
+    ["latte", "vegan", "item"],
+  );
+  assert.equal(JSON.stringify(menu), before);
+  assert.deepEqual(
+    guestMenuSections(menu, visibleMenuItems(menu, "latte"))[0]!.items.map(
+      (item) => item.id,
+    ),
+    ["latte"],
+  );
+  assert.deepEqual(
+    guestMenuSections(menu, visibleMenuItems(menu, "missing")),
+    [],
+  );
+});
+test("category browsing puts active offers first and preserves remaining item order", () => {
+  const menu = createTestMenu();
+  menu.items[2] = { ...menu.items[2]!, offer: true, offerPrice: 150 };
+  const matches = visibleMenuItems(menu);
+  const sections = guestMenuSections(menu, matches, "food");
+  assert.deepEqual(
+    sections.map((section) => section.name),
+    ["Food"],
+  );
+  assert.deepEqual(
+    sections[0]!.items.map((item) => item.id),
+    ["vegan", "item"],
+  );
+  assert.deepEqual(
+    matches.map((item) => item.id),
+    ["item", "latte", "vegan"],
+  );
+  menu.items[2]!.offer = false;
+  assert.deepEqual(
+    guestMenuSections(menu, matches, "food")[0]!.items.map((item) => item.id),
+    ["item", "vegan"],
+  );
+  assert.equal(
+    guestMenuSections(menu, matches).some((section) => section.id === "offers"),
+    false,
+  );
+  assert.deepEqual(guestMenuSections(menu, matches, "removed-category"), []);
 });
 test("QR artwork changes do not mark customer content as unpublished", () => {
   const menu = structuredClone(testMenu);

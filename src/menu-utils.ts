@@ -51,6 +51,32 @@ export function visibleMenuItems(menu: Menu | PublicMenu, query = "") {
         ).includes(search)),
   );
 }
+export function guestMenuSections(
+  menu: Menu | PublicMenu,
+  matches: MenuItem[],
+  category = "all",
+) {
+  if (category !== "all") {
+    const selected = menu.categories.find((section) => section.id === category);
+    const items = matches
+      .filter((item) => item.category === category)
+      .sort((a, b) => Number(!!getItemOffer(b)) - Number(!!getItemOffer(a)));
+    return selected && items.length
+      ? [{ id: `category-${selected.id}`, name: selected.name, items }]
+      : [];
+  }
+  const offers = matches.filter((item) => getItemOffer(item));
+  return [
+    ...(offers.length ? [{ id: "offers", name: "Offers", items: offers }] : []),
+    ...menu.categories.map((section) => ({
+      id: `category-${section.id}`,
+      name: section.name,
+      items: matches.filter(
+        (item) => item.category === section.id && !getItemOffer(item),
+      ),
+    })),
+  ].filter((section) => section.items.length);
+}
 export function menuSnapshot(value: unknown): string {
   return JSON.stringify(value, (_key, entry: unknown) => {
     if (entry && typeof entry === "object" && !Array.isArray(entry)) {

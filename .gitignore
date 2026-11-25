@@ -11,4 +11,5 @@ coverage/
 .DS_Store
 *.tsbuildinfo
 *.dump
+.vercel/
 .pgpass

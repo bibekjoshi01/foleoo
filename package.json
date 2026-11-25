@@ -19,6 +19,7 @@
     "format:check": "prettier --check src server shared scripts tests docs *.json *.ts *.html *.md .github/workflows/*.yml"
   },
   "dependencies": {
+    "@vercel/functions": "^3.11.3",
     "cookie": "^2.0.2",
     "express": "^5.1.0",
     "express-rate-limit": "^8.7.5",

@@ -17,6 +17,7 @@ const schema = z.object({
     .enum(["silent", "debug", "info", "warn", "error"])
     .default("info"),
   DB_POOL_SIZE: z.coerce.number().int().min(1).max(50).default(10),
+  CRON_SECRET: z.string().min(32).optional(),
 });
 export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
   const parsed = schema.safeParse(env);

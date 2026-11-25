@@ -6,7 +6,7 @@ import helmet from "helmet";
 import { pinoHttp } from "pino-http";
 import pino from "pino";
 import { ipKeyGenerator } from "express-rate-limit";
-import { randomUUID } from "node:crypto";
+import { randomUUID, timingSafeEqual } from "node:crypto";
 import { ZodError } from "zod";
 import sharp from "sharp";
 import type { Database } from "./database.js";
@@ -97,6 +97,20 @@ export function createApp(
   app.use("/api", (_req, res, next) => {
     res.set("Cache-Control", "no-store");
     next();
+  });
+  app.get("/api/internal/cleanup", async (req, res) => {
+    if (!config.CRON_SECRET)
+      throw new AppError(
+        503,
+        "Scheduled cleanup is not configured.",
+        "NOT_CONFIGURED",
+      );
+    const actual = hashToken(req.get("authorization") || "");
+    const expected = hashToken(`Bearer ${config.CRON_SECRET}`);
+    if (!timingSafeEqual(Buffer.from(actual), Buffer.from(expected)))
+      throw new AppError(401, "Unauthorized.", "UNAUTHORIZED");
+    await db.cleanup();
+    res.json({ status: "ok" });
   });
   app.use(express.json({ limit: "300kb" }));
   const limit =

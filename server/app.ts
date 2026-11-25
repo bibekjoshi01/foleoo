@@ -294,7 +294,7 @@ export function createApp(
       venue_name: string;
       social_links: Record<string, string> | null;
     }>(
-      `SELECT COALESCE(venue.draft->'restaurant'->>'name',venue.name) AS venue_name,
+      `SELECT COALESCE(venue.draft->'restaurant'->>'name','Venue') AS venue_name,
               venue.draft->'socialQr'->'links' AS social_links
        FROM venues venue JOIN users owner ON owner.id=venue.owner_id
        WHERE venue.id=$1 AND owner.banned_at IS NULL`,

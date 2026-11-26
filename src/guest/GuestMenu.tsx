@@ -1,4 +1,10 @@
-import { useEffect, useId, useState, type CSSProperties } from "react";
+import {
+  Fragment,
+  useEffect,
+  useId,
+  useState,
+  type CSSProperties,
+} from "react";
 import { createPortal } from "react-dom";
 import {
   Check,
@@ -17,7 +23,7 @@ import {
   Wifi,
   X,
 } from "lucide-react";
-import type { Menu, PublicMenu } from "../../shared/menu.js";
+import type { Advertisement, Menu, PublicMenu } from "../../shared/menu.js";
 import type { PublicSocialLink } from "../../shared/social.js";
 import {
   contrastText,
@@ -32,6 +38,52 @@ import { ItemPhoto, ItemDetails } from "./ItemDetails.js";
 import GuestFeedback from "./GuestFeedback.js";
 import { Dialog } from "../ui/common.js";
 import SocialIcon from "../ui/SocialIcon.js";
+function MenuAd({ ad, preview }: { ad: Advertisement; preview: boolean }) {
+  const format = ad.format ?? "card";
+  if (!ad.enabled) return null;
+  if (format === "banner") {
+    if (!ad.image) return null;
+    const image = (
+      <img src={ad.image} alt={ad.headline.trim() || "Venue promotion"} />
+    );
+    return (
+      <aside className="gm-ad gm-ad-banner" aria-label="Advertisement">
+        <small>Advertisement</small>
+        {ad.link && !preview ? (
+          <a href={ad.link} target="_blank" rel="sponsored noopener noreferrer">
+            {image}
+          </a>
+        ) : (
+          image
+        )}
+      </aside>
+    );
+  }
+  if (!ad.headline.trim()) return null;
+  return (
+    <aside className={`gm-ad gm-ad-${format}`} aria-label="Advertisement">
+      <div className="gm-ad-copy">
+        <small>Advertisement</small>
+        <h2>{ad.headline}</h2>
+        {ad.message && <p>{ad.message}</p>}
+        {ad.link &&
+          (preview ? (
+            <span className="gm-ad-link">Learn More ↗</span>
+          ) : (
+            <a
+              className="gm-ad-link"
+              href={ad.link}
+              target="_blank"
+              rel="sponsored noopener noreferrer"
+            >
+              Learn More ↗
+            </a>
+          ))}
+      </div>
+      {format !== "text" && ad.image && <img src={ad.image} alt="" />}
+    </aside>
+  );
+}
 function GuestWifi({ name, password }: { name: string; password: string }) {
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
@@ -109,6 +161,16 @@ export default function GuestMenu({
     (item) => category === "all" || item.category === category,
   );
   const sections = guestMenuSections(menu, matches, category);
+  const placement = menu.advertisement?.placement ?? "top";
+  const ad = menu.advertisement?.enabled ? (
+    <MenuAd ad={menu.advertisement} preview={preview} />
+  ) : null;
+  const middleItem =
+    ad && placement === "middle"
+      ? sections.flatMap((section) => section.items)[
+          Math.ceil(shown.length / 2) - 1
+        ]
+      : undefined;
   const restaurant = menu.restaurant;
   const hasVenueDetails = Boolean(
     restaurant.description ||
@@ -188,33 +250,7 @@ export default function GuestMenu({
         </div>
       </header>
       <div className="gm-container">
-        {menu.advertisement?.enabled && menu.advertisement.headline.trim() && (
-          <aside className="gm-ad" aria-label="Advertisement">
-            <div className="gm-ad-copy">
-              <small>Advertisement</small>
-              <h2>{menu.advertisement.headline}</h2>
-              {menu.advertisement.message && (
-                <p>{menu.advertisement.message}</p>
-              )}
-              {menu.advertisement.link &&
-                (preview ? (
-                  <span className="gm-ad-link">Learn More ↗</span>
-                ) : (
-                  <a
-                    className="gm-ad-link"
-                    href={menu.advertisement.link}
-                    target="_blank"
-                    rel="sponsored noopener noreferrer"
-                  >
-                    Learn More ↗
-                  </a>
-                ))}
-            </div>
-            {menu.advertisement.image && (
-              <img src={menu.advertisement.image} alt="" />
-            )}
-          </aside>
-        )}
+        {placement === "top" && ad}
         {hasVenueDetails && (
           <section className="gm-venue-details" aria-label="Venue Information">
             {restaurant.description && (
@@ -352,51 +388,53 @@ export default function GuestMenu({
                     </header>
                     <div className="gm-items">
                       {items.map((item) => (
-                        <article
-                          className={`gm-item${getItemOffer(item) ? " gm-item--offer" : ""}`}
-                          key={item.id}
-                        >
-                          <div className="gm-item-copy">
-                            <div className="gm-item-heading">
-                              <h3>{item.name}</h3>
-                              <OfferBadge item={item} />
-                              {item.youtubeVideoId && (
-                                <span className="gm-label">
-                                  <Play size={12} aria-hidden="true" /> Video
-                                </span>
-                              )}
+                        <Fragment key={item.id}>
+                          <article
+                            className={`gm-item${getItemOffer(item) ? " gm-item--offer" : ""}`}
+                          >
+                            <div className="gm-item-copy">
+                              <div className="gm-item-heading">
+                                <h3>{item.name}</h3>
+                                <OfferBadge item={item} />
+                                {item.youtubeVideoId && (
+                                  <span className="gm-label">
+                                    <Play size={12} aria-hidden="true" /> Video
+                                  </span>
+                                )}
+                              </div>
+                              <div className="gm-item-meta">
+                                <ItemPrice
+                                  item={item}
+                                  currency={restaurant.currency}
+                                />
+                                {item.label && (
+                                  <span
+                                    className={`gm-label ${["Vegetarian", "Vegan"].includes(item.label) ? "gm-label--diet" : ""}`}
+                                  >
+                                    {["Vegetarian", "Vegan"].includes(
+                                      item.label,
+                                    ) && <Leaf size={12} aria-hidden="true" />}
+                                    {item.label}
+                                  </span>
+                                )}
+                              </div>
                             </div>
-                            <div className="gm-item-meta">
-                              <ItemPrice
-                                item={item}
-                                currency={restaurant.currency}
-                              />
-                              {item.label && (
-                                <span
-                                  className={`gm-label ${["Vegetarian", "Vegan"].includes(item.label) ? "gm-label--diet" : ""}`}
-                                >
-                                  {["Vegetarian", "Vegan"].includes(
-                                    item.label,
-                                  ) && <Leaf size={12} aria-hidden="true" />}
-                                  {item.label}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                          <ItemPhoto item={item} />
-                          <button
-                            type="button"
-                            className="gm-item-open"
-                            aria-label={`View ${item.name}${item.youtubeVideoId ? " with video" : ""}`}
-                            aria-haspopup="dialog"
-                            onClick={(event) => {
-                              event.currentTarget.focus({
-                                preventScroll: true,
-                              });
-                              setSelectedId(item.id);
-                            }}
-                          />
-                        </article>
+                            <ItemPhoto item={item} />
+                            <button
+                              type="button"
+                              className="gm-item-open"
+                              aria-label={`View ${item.name}${item.youtubeVideoId ? " with video" : ""}`}
+                              aria-haspopup="dialog"
+                              onClick={(event) => {
+                                event.currentTarget.focus({
+                                  preventScroll: true,
+                                });
+                                setSelectedId(item.id);
+                              }}
+                            />
+                          </article>
+                          {middleItem?.id === item.id && ad}
+                        </Fragment>
                       ))}
                     </div>
                   </section>
@@ -429,6 +467,9 @@ export default function GuestMenu({
                 </div>
               )}
             </div>
+            {(placement === "bottom" ||
+              (placement === "middle" && !middleItem)) &&
+              ad}
             <footer className="gm-footer">
               <p>Questions about ingredients? Ask a member of staff.</p>
               <span>

@@ -72,6 +72,68 @@
   max-height: 220px;
   align-self: center;
 }
+.gm-ad-feature {
+  position: relative;
+  isolation: isolate;
+  min-height: clamp(144px, 25cqw, 240px);
+  background: #252b25;
+  border-color: transparent;
+  color: #fff;
+}
+.gm-ad-feature > img {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+}
+.gm-ad-feature::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    90deg,
+    rgb(0 0 0 / 84%),
+    rgb(0 0 0 / 64%) 75%,
+    rgb(0 0 0 / 32%)
+  );
+}
+.gm-ad-feature .gm-ad-copy {
+  flex: 0 1 75%;
+}
+.gm-ad-feature .gm-ad-copy small,
+.gm-ad-feature .gm-ad-link {
+  color: inherit;
+}
+.gm-ad-text {
+  border-inline-start: 4px solid var(--gm-accent);
+}
+.gm-ad-banner {
+  display: block;
+}
+.gm-ad-banner small {
+  display: block;
+  padding: 4px 12px;
+  color: #715735;
+  font-size: 11px;
+}
+.gm-ad-banner > a {
+  display: block;
+}
+.gm-ad-banner > a:focus-visible {
+  outline-offset: -3px;
+}
+.gm-ad-banner img {
+  display: block;
+  width: 100%;
+  max-height: 320px;
+  object-fit: contain;
+}
+.gm-items > .gm-ad {
+  grid-column: 1 / -1;
+}
 .gm-mobile-about {
   position: absolute;
   top: 11px;

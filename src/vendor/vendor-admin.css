@@ -32,7 +32,7 @@
 }
 .va-eyebrow {
   display: block;
-  color: #87917f;
+  color: var(--muted);
   font-size: 10px;
   font-weight: 750;
   letter-spacing: 0.13em;
@@ -49,7 +49,7 @@
 }
 .va-login-card > p {
   margin: 9px 0 25px;
-  color: #6d7b70;
+  color: var(--muted);
   font-size: 13px;
   line-height: 1.7;
 }
@@ -74,7 +74,7 @@
   margin-top: 21px;
   padding-top: 17px;
   border-top: 1px solid #edf0ea;
-  color: #7c897e;
+  color: var(--muted);
   font-size: 11px;
 }
 .va-login-footnote svg {
@@ -162,7 +162,6 @@
   background: #f5f7f4;
   color: #293d31;
   --va-border: #e2e8df;
-  --va-muted: #718073;
   --va-ink: #273d30;
 }
 .va-sidebar {
@@ -195,7 +194,7 @@
 }
 .va-sidebar-label {
   margin: 43px 9px 10px;
-  color: #9aa398;
+  color: var(--muted);
   font-size: 9px;
   font-weight: 750;
   letter-spacing: 0.12em;
@@ -276,7 +275,7 @@
 }
 .va-topbar-title {
   gap: 8px;
-  color: #97a095;
+  color: var(--muted);
   font-size: 11px;
 }
 .va-topbar-title > span {
@@ -339,7 +338,7 @@
 }
 .va-page-heading p {
   margin-top: 6px;
-  color: var(--va-muted);
+  color: var(--muted);
   font-size: 12px;
   line-height: 1.6;
 }
@@ -408,7 +407,7 @@
 }
 .va-metric > div > span {
   overflow: hidden;
-  color: #748173;
+  color: var(--muted);
   font-size: 10px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -450,7 +449,7 @@
 }
 .va-panel-heading p {
   margin-top: 4px;
-  color: #839083;
+  color: var(--muted);
   font-size: 10px;
   line-height: 1.5;
 }
@@ -479,7 +478,7 @@
 .va-table th {
   padding: 11px 13px;
   background: #fafbf9;
-  color: #899387;
+  color: var(--muted);
   font-size: 9px;
   font-weight: 650;
   letter-spacing: 0.02em;
@@ -503,7 +502,7 @@
 .va-cell-sub {
   display: block;
   margin-top: 4px;
-  color: #899387;
+  color: var(--muted);
   font-size: 9px;
 }
 .va-customer-link {
@@ -531,7 +530,7 @@
   font-weight: 650;
 }
 .va-customer-link small {
-  color: #829082;
+  color: var(--muted);
   font-size: 9px;
 }
 .va-customer-link:hover strong {
@@ -615,7 +614,7 @@
   gap: 9px;
   min-height: 90px;
   padding: 20px;
-  color: #829082;
+  color: var(--muted);
   font-size: 12px;
   text-align: center;
 }
@@ -667,13 +666,13 @@
 }
 .va-activity-copy > span,
 .va-activity-copy small {
-  color: #879285;
+  color: var(--muted);
   font-size: 9px;
   line-height: 1.45;
 }
 .va-activity-list time {
   padding-top: 2px;
-  color: #98a095;
+  color: var(--muted);
   font-size: 9px;
   white-space: nowrap;
 }
@@ -750,7 +749,7 @@
   min-height: 54px;
   padding: 8px 16px;
   border-top: 1px solid #edf0ea;
-  color: #829082;
+  color: var(--muted);
   font-size: 10px;
 }
 .va-pagination > div {
@@ -806,7 +805,7 @@
   align-items: center;
   gap: 7px;
   margin-bottom: 19px;
-  color: #617c58;
+  color: var(--muted);
   font-size: 11px;
   font-weight: 650;
 }
@@ -825,6 +824,10 @@
 }
 .va-detail-identity h1 {
   margin-top: 3px;
+}
+.va-detail-identity > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .va-detail-identity p {
   display: flex;
@@ -867,7 +870,7 @@
   min-width: 0;
 }
 .va-account-fields span {
-  color: #859184;
+  color: var(--muted);
   font-size: 9px;
 }
 .va-account-fields strong {

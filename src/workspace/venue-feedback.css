@@ -16,7 +16,7 @@
 }
 .vf-heading > div:first-child > p {
   margin-top: 6px;
-  color: #667b5b;
+  color: var(--muted);
   font-size: 15px;
   line-height: 1.8;
 }
@@ -42,7 +42,7 @@
   font-weight: 650;
 }
 .vf-toggle-copy span {
-  color: #718168;
+  color: var(--muted);
   font-size: 12px;
 }
 .vf-switch {
@@ -107,7 +107,7 @@
   justify-content: center;
   gap: 10px;
   min-height: 190px;
-  color: #687d5e;
+  color: var(--muted);
   font-size: 14px;
 }
 .vf-list-heading {
@@ -129,7 +129,7 @@
   line-height: 1.5;
 }
 .vf-list-heading span {
-  color: #75856b;
+  color: var(--muted);
   font-size: 12px;
 }
 .vf-refresh {
@@ -162,7 +162,7 @@
 .vf-table th {
   padding: 12px 15px;
   background: #f7f9f5;
-  color: #6b7d62;
+  color: var(--muted);
   font-size: 11px;
   font-weight: 650;
   letter-spacing: 0.04em;
@@ -190,9 +190,9 @@
   color: #334832 !important;
   overflow-wrap: anywhere;
 }
-.vf-date {
+.vf-table .vf-date {
   min-width: 155px;
-  color: #718168 !important;
+  color: var(--muted);
   white-space: nowrap;
 }
 .vf-status {

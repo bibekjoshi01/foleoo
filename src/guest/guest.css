@@ -372,7 +372,7 @@
   color: #293e2d;
 }
 .gm-search input::placeholder {
-  color: #74836e;
+  color: var(--muted);
 }
 .gm-search input:focus {
   outline: none;
@@ -672,7 +672,7 @@
 }
 .gm-footer > span {
   font-size: 12px;
-  color: #728469;
+  color: var(--muted);
 }
 .gm-footer strong {
   font:
@@ -854,7 +854,7 @@
 .gm-empty p {
   font-size: 16px;
   line-height: 1.8;
-  color: #667b5b;
+  color: var(--muted);
   max-width: 390px;
 }
 .gm-empty button {
@@ -1039,7 +1039,7 @@
     font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.8px;
-    color: #667b5b;
+    color: var(--muted);
     margin: 0 12px 17px;
   }
   .gm-category-sidebar nav {

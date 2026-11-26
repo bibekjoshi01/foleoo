@@ -12,7 +12,7 @@
 .yp-eyebrow,
 .yp-pro-label {
   display: block;
-  color: #74866b;
+  color: var(--muted);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -27,7 +27,7 @@
 }
 .yp-heading p {
   margin-top: 6px;
-  color: #687d60;
+  color: var(--muted);
   font-size: 14px;
   line-height: 1.7;
 }
@@ -116,7 +116,7 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  color: #687d60;
+  color: var(--muted);
   font-size: 12px;
   font-weight: 600;
 }
@@ -129,14 +129,14 @@
   line-height: 1.2;
 }
 .yp-usage-box > strong span {
-  color: #74836e;
+  color: var(--muted);
   font-size: 14px;
   font-weight: 500;
 }
 .yp-usage-box small {
   display: block;
   margin-top: 5px;
-  color: #788770;
+  color: var(--muted);
   font-size: 11px;
   line-height: 1.5;
 }
@@ -182,7 +182,7 @@
   font-weight: 650;
 }
 .yp-section-title > span {
-  color: #77866f;
+  color: var(--muted);
   font-size: 11px;
 }
 .yp-included ul {

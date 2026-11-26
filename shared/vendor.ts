@@ -21,6 +21,10 @@ export const vendorCustomerListSchema = z
   })
   .strict();
 
+export const vendorPlanSchema = z
+  .object({ plan: z.enum(["free", "pro"]) })
+  .strict();
+
 export const vendorCustomerIdSchema = z.string().uuid();
 
 export const vendorCustomerUpdateSchema = z
@@ -55,6 +59,7 @@ export type VendorVenueUpdate = z.infer<typeof vendorVenueUpdateSchema>;
 export type VendorCustomerStatus = "active" | "banned";
 
 export interface VendorCustomerSummary {
+  plan: import("./plan.js").AccountPlan;
   id: string;
   displayName: string;
   email: string;

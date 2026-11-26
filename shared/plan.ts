@@ -1,10 +1,11 @@
-export const freePlanLimits = {
-  venues: 3,
-  images: 50,
+export const planLimits = {
+  free: { venues: 3, images: 50, venueBytes: 50_000_000 },
+  pro: { venues: 10, images: 500, venueBytes: 500_000_000 },
 } as const;
-
+export type AccountPlan = keyof typeof planLimits;
+export const planNames = { free: "Free", pro: "Pro" } as const;
 export interface AccountPlanResponse {
-  plan: "free";
+  plan: AccountPlan;
   venuesUsed: number;
   venuesLimit: number;
   imagesUsed: number;

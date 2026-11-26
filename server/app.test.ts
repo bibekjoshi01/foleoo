@@ -159,7 +159,7 @@ test("the QR origin migration updates existing venue links to the configured dom
      WHERE id=$1`,
     [venueA, "https://old-domain.example"],
   );
-  await db.pool.query("DELETE FROM schema_migrations WHERE version>=6");
+  await db.pool.query("DELETE FROM schema_migrations WHERE version IN (6,7)");
 
   await db.migrate();
 
@@ -446,7 +446,7 @@ test("published menu openings aggregate by venue and stay owner-scoped", async (
   );
   assert.deepEqual(
     versions.rows.map((row) => row.version),
-    [1, 2, 3, 4, 5, 6, 7],
+    [1, 2, 3, 4, 5, 6, 7, 8],
   );
 
   await supertest(app).post(`/api/public/${venueA}/view`).expect(204);
@@ -897,6 +897,99 @@ test("vendor admin is isolated from owner auth and can safely manage accounts", 
     .expect(204);
   await admin.agent.get("/api/vendor/auth/session").expect(401);
   await admin.agent.get("/api/vendor/overview").expect(401);
+});
+
+test("only a vendor can change plans and quotas follow the account through upgrade and downgrade", async () => {
+  const owner = await login("owner-plan");
+  const admin = await loginVendor();
+  const path = `/api/vendor/customers/${owner.session.user.id}/plan`;
+  const vendorHeaders = {
+    Origin: config.PUBLIC_URL,
+    "X-CSRF-Token": admin.csrfToken,
+  };
+  const ownerHeaders = {
+    Origin: config.PUBLIC_URL,
+    "X-CSRF-Token": owner.session.csrfToken,
+  };
+  const setPlan = (plan: string) =>
+    admin.agent.put(path).set(vendorHeaders).send({ plan });
+  const create = () =>
+    owner.agent
+      .post("/api/venues")
+      .set(ownerHeaders)
+      .send({ name: "Plan venue" });
+  assert.equal(owner.session.user.plan, "free");
+  await owner.agent
+    .put(path)
+    .set(ownerHeaders)
+    .send({ plan: "pro" })
+    .expect(401);
+  await admin.agent
+    .put(path)
+    .set("Origin", config.PUBLIC_URL)
+    .send({ plan: "pro" })
+    .expect(403);
+  await setPlan("invalid").expect(400);
+  const first = (await create().expect(201)).body.id;
+  await create().expect(201);
+  await create().expect(201);
+  await create().expect(429);
+  const png = await sharp({
+    create: { width: 2, height: 2, channels: 3, background: "white" },
+  })
+    .png()
+    .toBuffer();
+  const upload = () =>
+    owner.agent
+      .post(`/api/venues/${first}/images`)
+      .set(ownerHeaders)
+      .set("Content-Type", "image/png")
+      .send(png);
+  const seedPhotos = (count: number) =>
+    db.pool.query(
+      "INSERT INTO uploads(id,venue_id,data,size) SELECT gen_random_uuid(),$1,$2::bytea,1 FROM generate_series(1,$3::int)",
+      [first, Buffer.alloc(1), count],
+    );
+  await seedPhotos(50);
+  await upload().expect(429);
+  await setPlan("pro").expect(204);
+  await setPlan("pro").expect(204);
+  for (let i = 3; i < 10; i++) await create().expect(201);
+  await create().expect(429);
+  await seedPhotos(449);
+  const last = await upload().expect(201);
+  assert.equal(last.body.imagesLimit, 500);
+  assert.equal(last.body.limitReached, true);
+  await upload().expect(429);
+  assert.equal(
+    (await owner.agent.get("/api/auth/session").expect(200)).body.user.plan,
+    "pro",
+  );
+  await setPlan("free").expect(204);
+  assert.deepEqual(
+    (await owner.agent.get("/api/account/plan").expect(200)).body,
+    {
+      plan: "free",
+      venuesUsed: 10,
+      venuesLimit: 3,
+      imagesUsed: 500,
+      imagesLimit: 50,
+    },
+  );
+  await create().expect(429);
+  await upload().expect(429);
+  const detail = (
+    await admin.agent
+      .get(`/api/vendor/customers/${owner.session.user.id}`)
+      .expect(200)
+  ).body;
+  assert.equal(detail.customer.plan, "free");
+  assert.equal(
+    detail.activity.filter(
+      (event: { action: string }) => event.action === "customer.plan.changed",
+    ).length,
+    2,
+  );
 });
 
 test("OAuth requests are throttled across requests", async () => {

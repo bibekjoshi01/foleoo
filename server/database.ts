@@ -10,7 +10,7 @@ import type {
   VenueFeedbackItem,
   VenueFeedbackResponse,
 } from "../shared/feedback.js";
-import { freePlanLimits } from "../shared/plan.js";
+import { planLimits, planNames, type AccountPlan } from "../shared/plan.js";
 import type { AccountPlanResponse } from "../shared/plan.js";
 import { emptyMenu } from "../shared/menu.js";
 import { AppError } from "./errors.js";
@@ -130,9 +130,14 @@ const migrations: Migration[] = [
           revision=revision+1;
     `,
   },
+  {
+    version: 8,
+    sql: "ALTER TABLE users ADD COLUMN plan text NOT NULL DEFAULT 'free' CHECK (plan IN ('free','pro'))",
+  },
 ];
 
 interface VendorCustomerRow {
+  plan: AccountPlan;
   id: string;
   display_name: string;
   email: string;
@@ -180,6 +185,7 @@ interface VendorAuditRow {
 function toVendorCustomer(row: VendorCustomerRow): VendorCustomerSummary {
   return {
     id: row.id,
+    plan: row.plan,
     displayName: row.display_name,
     email: row.email,
     createdAt: row.created_at.toISOString(),
@@ -347,7 +353,7 @@ export class Database {
     return `
       u.id::text AS id,
       COALESCE(u.display_name_override,u.name) AS display_name,
-      u.email,
+      u.plan, u.email,
       u.created_at,
       u.banned_at,
       u.ban_reason,
@@ -511,6 +517,32 @@ export class Database {
         [customerId, JSON.stringify({ changedFields: ["displayName"] })],
       );
     });
+  }
+  async vendorSetPlan(customerId: string, plan: AccountPlan) {
+    await this.transaction(async (client) => {
+      const previous = await this.lockAccountPlan(client, customerId);
+      if (previous === plan) return;
+      await client.query("UPDATE users SET plan=$2 WHERE id=$1", [
+        customerId,
+        plan,
+      ]);
+      await client.query(
+        `INSERT INTO vendor_audit_events(action,target_user_id,details)
+         VALUES('customer.plan.changed',$1,$2::jsonb)`,
+        [customerId, JSON.stringify({ previous, plan })],
+      );
+    });
+  }
+  async lockAccountPlan(
+    client: PoolClient,
+    userId: string,
+  ): Promise<AccountPlan> {
+    const { rows } = await client.query<{ plan: AccountPlan }>(
+      "SELECT plan FROM users WHERE id=$1 FOR UPDATE",
+      [userId],
+    );
+    if (!rows[0]) throw new AppError(404, "Account not found.", "NOT_FOUND");
+    return rows[0].plan;
   }
   async vendorSetCustomerBanned(
     customerId: string,
@@ -676,6 +708,7 @@ export class Database {
   }
   async accountPlan(userId: string): Promise<AccountPlanResponse> {
     const result = await this.pool.query<{
+      plan: AccountPlan;
       venues_used: string;
       images_used: string;
     }>(
@@ -683,15 +716,16 @@ export class Database {
          (SELECT count(*)::text FROM venues WHERE owner_id=$1) AS venues_used,
          (SELECT count(*)::text FROM uploads
           JOIN venues ON venues.id=uploads.venue_id
-          WHERE venues.owner_id=$1) AS images_used`,
+          WHERE venues.owner_id=$1) AS images_used, users.plan FROM users WHERE users.id=$1`,
       [userId],
     );
+    const plan = result.rows[0]!.plan;
     return {
-      plan: "free",
+      plan,
       venuesUsed: Number(result.rows[0]!.venues_used),
-      venuesLimit: freePlanLimits.venues,
+      venuesLimit: planLimits[plan].venues,
       imagesUsed: Number(result.rows[0]!.images_used),
-      imagesLimit: freePlanLimits.images,
+      imagesLimit: planLimits[plan].images,
     };
   }
   async venueFeedback(
@@ -785,17 +819,15 @@ export class Database {
     origin: string,
   ) {
     return this.transaction(async (client) => {
-      await client.query("SELECT id FROM users WHERE id=$1 FOR UPDATE", [
-        userId,
-      ]);
+      const plan = await this.lockAccountPlan(client, userId);
       const { rows } = await client.query<{ count: string }>(
         "SELECT count(*) FROM venues WHERE owner_id=$1",
         [userId],
       );
-      if (Number(rows[0]!.count) >= freePlanLimits.venues)
+      if (Number(rows[0]!.count) >= planLimits[plan].venues)
         throw new AppError(
           429,
-          `Free accounts can create up to ${freePlanLimits.venues} venues.`,
+          `${planNames[plan]} accounts can create up to ${planLimits[plan].venues} venues.`,
           "VENUE_LIMIT",
         );
       const id = randomUUID();

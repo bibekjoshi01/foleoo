@@ -22,7 +22,7 @@ import {
   type Menu,
 } from "../shared/menu.js";
 import { analyticsDaysSchema } from "../shared/analytics.js";
-import { freePlanLimits } from "../shared/plan.js";
+import { planLimits, planNames } from "../shared/plan.js";
 import {
   feedbackEnabledSchema,
   feedbackIdSchema,
@@ -31,6 +31,7 @@ import {
 } from "../shared/feedback.js";
 import {
   vendorBanSchema,
+  vendorPlanSchema,
   vendorCustomerIdSchema,
   vendorCustomerListSchema,
   vendorCustomerUpdateSchema,
@@ -220,6 +221,17 @@ export function createApp(
         String(req.params.customerId),
       );
       res.json(await db.vendorCustomerDetail(customerId));
+    },
+  );
+  vendor.put(
+    "/customers/:customerId/plan",
+    vendorAuth.requireSession,
+    vendorAuth.csrf,
+    async (req, res) => {
+      const id = vendorCustomerIdSchema.parse(req.params.customerId);
+      const { plan } = vendorPlanSchema.parse(req.body);
+      await db.vendorSetPlan(id, plan);
+      res.sendStatus(204);
     },
   );
   vendor.patch(
@@ -491,46 +503,53 @@ export function createApp(
         );
       }
       const id = randomUUID();
-      const imagesUsed = await db.transaction(async (client) => {
-        await db.lockVenue(client, venueId, userId);
-        await client.query("SELECT id FROM users WHERE id=$1 FOR UPDATE", [
-          userId,
-        ]);
-        const quota = await client.query<{
-          account_images: string;
-          venue_bytes: string;
-        }>(
-          `SELECT
+      const { imagesUsed, imagesLimit } = await db.transaction(
+        async (client) => {
+          await db.lockVenue(client, venueId, userId);
+          const plan = await db.lockAccountPlan(client, userId);
+          const limits = planLimits[plan];
+          const quota = await client.query<{
+            account_images: string;
+            venue_bytes: string;
+          }>(
+            `SELECT
              (SELECT count(*)::text FROM uploads
               JOIN venues ON venues.id=uploads.venue_id
               WHERE venues.owner_id=$2) AS account_images,
              (SELECT COALESCE(sum(size),0)::text FROM uploads
               WHERE venue_id=$1) AS venue_bytes`,
-          [venueId, userId],
-        );
-        if (Number(quota.rows[0]!.account_images) >= freePlanLimits.images)
-          throw new AppError(
-            429,
-            "Your Free plan includes 50 menu photos across all venues. You have reached this limit. View Your Plan for Pro details.",
-            "IMAGE_LIMIT",
+            [venueId, userId],
           );
-        if (Number(quota.rows[0]!.venue_bytes) + data.length > 50000000)
-          throw new AppError(
-            429,
-            "This venue has reached its photo storage limit.",
-            "STORAGE_LIMIT",
+          if (Number(quota.rows[0]!.account_images) >= limits.images)
+            throw new AppError(
+              429,
+              `Your ${planNames[plan]} plan includes ${limits.images} menu photos across all venues.`,
+              "IMAGE_LIMIT",
+            );
+          if (
+            Number(quota.rows[0]!.venue_bytes) + data.length >
+            limits.venueBytes
+          )
+            throw new AppError(
+              429,
+              "This venue has reached its photo storage limit.",
+              "STORAGE_LIMIT",
+            );
+          await client.query(
+            "INSERT INTO uploads(id,venue_id,data,size) VALUES($1,$2,$3,$4)",
+            [id, venueId, data, data.length],
           );
-        await client.query(
-          "INSERT INTO uploads(id,venue_id,data,size) VALUES($1,$2,$3,$4)",
-          [id, venueId, data, data.length],
-        );
-        return Number(quota.rows[0]!.account_images) + 1;
-      });
+          return {
+            imagesUsed: Number(quota.rows[0]!.account_images) + 1,
+            imagesLimit: limits.images,
+          };
+        },
+      );
       res.status(201).json({
         url: `/uploads/${id}.webp`,
         imagesUsed,
-        imagesLimit: freePlanLimits.images,
-        limitReached: imagesUsed >= freePlanLimits.images,
+        imagesLimit,
+        limitReached: imagesUsed >= imagesLimit,
       });
     },
   );

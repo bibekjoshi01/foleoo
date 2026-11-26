@@ -49,15 +49,16 @@ export function authService(
       id: string;
       email: string;
       name: string;
+      plan: User["plan"];
       csrf_token: string;
     }>(
-      `UPDATE sessions SET last_seen=now() FROM users WHERE sessions.user_id=users.id AND users.banned_at IS NULL AND token_hash=$1 AND expires_at>now() AND last_seen>now()-interval '24 hours' RETURNING users.id,users.email,COALESCE(users.display_name_override,users.name) AS name,csrf_token`,
+      `UPDATE sessions SET last_seen=now() FROM users WHERE sessions.user_id=users.id AND users.banned_at IS NULL AND token_hash=$1 AND expires_at>now() AND last_seen>now()-interval '24 hours' RETURNING users.plan,users.id,users.email,COALESCE(users.display_name_override,users.name) AS name,csrf_token`,
       [hashToken(raw)],
     );
     const row = result.rows[0];
     if (!row) return;
     return {
-      user: { id: row.id, name: row.name, email: row.email },
+      user: { id: row.id, name: row.name, email: row.email, plan: row.plan },
       csrfToken: row.csrf_token,
       hash: hashToken(raw),
     };

@@ -222,6 +222,7 @@ export interface Venue {
   name: string;
 }
 export interface User {
+  plan: import("./plan.js").AccountPlan;
   id: string;
   name: string;
   email: string;

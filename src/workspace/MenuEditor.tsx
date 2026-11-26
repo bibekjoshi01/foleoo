@@ -224,11 +224,10 @@ function ItemDialog({
           {imageLimitHit && (
             <div className="ws-image-limit-notice" role="status">
               <div>
-                <strong>Free Photo Limit Reached</strong>
+                <strong>Photo Limit Reached</strong>
                 <p>
-                  Your account has used all 50 Free photos. Pro is planned to
-                  include more photo storage, video uploads, and an order
-                  system.
+                  Your account has reached its menu photo limit. View your plan
+                  for usage and limits.
                 </p>
               </div>
               <button

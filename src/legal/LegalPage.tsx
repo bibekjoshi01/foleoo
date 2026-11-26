@@ -269,14 +269,14 @@ const termsSections: { id: string; title: string; body: ReactNode }[] = [
   },
   {
     id: "free-service",
-    title: "Free service and display enquiries",
+    title: "Account plans and display enquiries",
     body: (
       <>
         <p>
-          Foleoo currently provides its digital menu and QR tools without a
-          software subscription charge. We may add, change, or discontinue
-          features. If a paid product or plan is introduced, its price and
-          purchase terms will be shown before you place an order.
+          Foleoo offers Free and Pro account plans. You can request a Pro quote
+          by email or WhatsApp. Foleoo confirms pricing and terms with you
+          before manually activating Pro. Sending an enquiry does not place an
+          order or collect payment.
         </p>
         <p>
           The <strong>Buy Displays</strong> area lets you select a display and

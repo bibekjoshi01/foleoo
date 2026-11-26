@@ -27,6 +27,7 @@ import { AccountControls, useOwner, VenuePicker } from "../auth.js";
 import { Brand, Dialog } from "../ui/common.js";
 import GuestMenu from "../guest/GuestMenu.js";
 import { download } from "../qr.js";
+import { planNames } from "../../shared/plan.js";
 import { guestContent } from "../menu-utils.js";
 import { publicSocialLinks } from "../../shared/social.js";
 import MenuEditor from "./MenuEditor.js";
@@ -81,7 +82,7 @@ function Drawer({
   );
 }
 export default function Workspace() {
-  const { venue, markDirty, refresh } = useOwner();
+  const { session, venue, markDirty, refresh } = useOwner();
   const model = useMenu(venue.id);
   const save: SaveMenu = useCallback(
     async (next) => {
@@ -163,12 +164,12 @@ export default function Workspace() {
         <Brand />
         <button
           type="button"
-          className="ws-plan-badge ws-plan-badge--free"
-          aria-label="Your Plan: Free"
+          className={`ws-plan-badge ws-plan-badge--${session.user.plan}`}
+          aria-label={`Your Plan: ${planNames[session.user.plan]}`}
           title="View Your Plan"
           onClick={() => navigate("plan")}
         >
-          <Crown size={13} aria-hidden="true" /> Free
+          <Crown size={13} aria-hidden="true" /> {planNames[session.user.plan]}
         </button>
         {drawer && (
           <button

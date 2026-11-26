@@ -68,6 +68,7 @@ function actionLabel(action: string) {
   const labels: Record<string, string> = {
     "admin.login": "Admin signed in",
     "admin.logout": "Admin signed out",
+    "customer.plan.changed": "Account plan changed",
     "customer.name.updated": "Customer name updated",
     "customer.banned": "Customer account banned",
     "customer.unbanned": "Customer account restored",
@@ -615,6 +616,31 @@ function CustomerDetail({
     onChanged();
   };
 
+  async function changePlan() {
+    if (!detail || saving) return;
+    const plan = detail.customer.plan === "free" ? "pro" : "free";
+    setSaving(true);
+    setActionError("");
+    setNotice("");
+    try {
+      await vendorRequest<void>(`/api/vendor/customers/${id}/plan`, "PUT", {
+        plan,
+      });
+      setDetail(
+        (current) =>
+          current && { ...current, customer: { ...current.customer, plan } },
+      );
+      setNotice(`Account switched to ${plan === "pro" ? "Pro" : "Free"}.`);
+      refreshDetail();
+    } catch (error) {
+      setActionError(
+        error instanceof Error ? error.message : "Unable to change plan.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function saveName(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSaving(true);
@@ -821,6 +847,20 @@ function CustomerDetail({
           <div>
             <span>Google Account</span>
             <strong>{customer.email}</strong>
+          </div>
+          <div>
+            <span>Account Plan</span>
+            <label className="va-plan-toggle">
+              <input
+                type="checkbox"
+                role="switch"
+                aria-label="Enable Pro plan"
+                checked={customer.plan === "pro"}
+                disabled={saving}
+                onChange={() => void changePlan()}
+              />
+              {customer.plan === "pro" ? "Pro" : "Free"}
+            </label>
           </div>
           <div>
             <span>Feedback Awaiting Review</span>

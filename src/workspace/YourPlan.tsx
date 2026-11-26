@@ -5,18 +5,26 @@ import {
   Image as ImageIcon,
   LoaderCircle,
   Store,
-  Video,
+  Mail,
 } from "lucide-react";
 import type { AccountPlanResponse } from "../../shared/plan.js";
 import { errorMessage, request } from "../api.js";
-import { Dialog } from "../ui/common.js";
+import { useOwner } from "../auth.js";
+import { contactEmail } from "../contact.js";
+import SocialIcon from "../ui/SocialIcon.js";
+import { planLimits, planNames } from "../../shared/plan.js";
 import "./your-plan.css";
 
 export default function YourPlan() {
   const [plan, setPlan] = useState<AccountPlanResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [showProInfo, setShowProInfo] = useState(false);
+  const { session, venue, refresh } = useOwner();
+  const tier = plan?.plan ?? session.user.plan;
+  const title = planNames[tier];
+  const enquiry = encodeURIComponent(
+    `Hello Foleoo, I'd like a Pro quote for ${venue.name}. My Foleoo account is ${session.user.email}. Please share pricing and activation details.`,
+  );
 
   async function load(signal?: AbortSignal) {
     const result = await request<AccountPlanResponse>(
@@ -25,7 +33,9 @@ export default function YourPlan() {
       undefined,
       signal,
     );
+    if (signal?.aborted) return;
     setPlan(result);
+    if (result.plan !== session.user.plan) void refresh();
     setError("");
   }
 
@@ -55,7 +65,7 @@ export default function YourPlan() {
           <p>See what’s included and how much of your plan you’ve used.</p>
         </div>
         <span className="yp-current-pill">
-          <Check size={15} aria-hidden="true" /> Free Plan
+          <Check size={15} aria-hidden="true" /> {title} Plan
         </span>
       </header>
 
@@ -86,7 +96,7 @@ export default function YourPlan() {
         </div>
         <div className="yp-free-title-row">
           <div>
-            <h2 id="yp-free-title">Free</h2>
+            <h2 id="yp-free-title">{title}</h2>
             <p>Everything you need to run your digital menus.</p>
           </div>
           <span className="yp-active-status">Active</span>
@@ -120,7 +130,7 @@ export default function YourPlan() {
                 aria-label="Menu Photo Usage"
                 aria-valuemin={0}
                 aria-valuemax={plan.imagesLimit}
-                aria-valuenow={plan.imagesUsed}
+                aria-valuenow={Math.min(plan.imagesUsed, plan.imagesLimit)}
               >
                 <span style={{ width: `${imagePercent}%` }} />
               </div>
@@ -132,14 +142,10 @@ export default function YourPlan() {
 
       <section className="yp-included" aria-labelledby="yp-included-title">
         <div className="yp-section-title">
-          <h2 id="yp-included-title">What You Can Do</h2>
-          <span>Included in Free</span>
+          <h2 id="yp-included-title">Menu Tools</h2>
+          <span>Included in {title}</span>
         </div>
         <ul>
-          <li>
-            <Check size={17} aria-hidden="true" />
-            <span>Create up to 3 venues</span>
-          </li>
           <li>
             <Check size={17} aria-hidden="true" />
             <span>Build, edit, and publish digital menus any time</span>
@@ -156,56 +162,67 @@ export default function YourPlan() {
             <Check size={17} aria-hidden="true" />
             <span>See menu views and read customer feedback</span>
           </li>
-          <li>
-            <Check size={17} aria-hidden="true" />
-            <span>Store up to 50 menu photos across your account</span>
-          </li>
         </ul>
       </section>
 
-      <section className="yp-pro-card" aria-labelledby="yp-pro-title">
-        <div className="yp-pro-icon">
-          <Video size={20} aria-hidden="true" />
+      <section
+        className="yp-included yp-pro-offer"
+        aria-labelledby="yp-pro-title"
+      >
+        <div className="yp-section-title">
+          <h2 id="yp-pro-title">
+            <Crown size={19} aria-hidden="true" /> Foleoo Pro
+          </h2>
         </div>
-        <div className="yp-pro-copy">
-          <span className="yp-pro-label">COMING SOON</span>
-          <h2 id="yp-pro-title">Need More?</h2>
-          <p>
-            Pro is planned to include more photo storage, video uploads, and an
-            order system.
-          </p>
-        </div>
-        <button
-          type="button"
-          className="button yp-pro-button"
-          onClick={() => setShowProInfo(true)}
-        >
-          <Crown size={16} aria-hidden="true" /> Upgrade to Pro
-        </button>
-      </section>
-
-      {showProInfo && (
-        <Dialog
-          title="Pro Is Coming Soon"
-          description="Everyone is currently on the Free plan. Pro upgrades aren’t available yet."
-          onClose={() => setShowProInfo(false)}
-        >
-          <div className="yp-pro-dialog">
+        <ul>
+          <li>
+            <Check size={17} aria-hidden="true" />
+            All Free plan features
+          </li>
+          <li>
+            <Check size={17} aria-hidden="true" />
+            Up to {planLimits.pro.venues} venues
+          </li>
+          <li>
+            <Check size={17} aria-hidden="true" />
+            {planLimits.pro.images} menu photos across your account
+          </li>
+          <li>
+            <Check size={17} aria-hidden="true" />
+            {planLimits.pro.venueBytes / 1_000_000} MB of photo storage per
+            venue
+          </li>
+        </ul>
+        <p className="yp-roadmap">
+          <strong>Planned for Pro</strong> Video Uploads · Ordering System
+        </p>
+        {tier === "free" && (
+          <>
             <p>
-              We’re planning Pro for venues that need more photo storage, video
-              uploads, and an order system. Your Free plan and existing menus
-              remain available.
+              Request a quote. Foleoo confirms pricing and activates Pro
+              manually.
             </p>
-            <button
-              type="button"
-              className="button secondary"
-              onClick={() => setShowProInfo(false)}
-            >
-              Got It
-            </button>
-          </div>
-        </Dialog>
-      )}
+            <div className="yp-contact-actions">
+              <a
+                className="button secondary"
+                href={`https://wa.me/9779768068838?text=${enquiry}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <SocialIcon platform="whatsapp" size={19} /> WhatsApp Foleoo
+              </a>
+              <a
+                className="button primary"
+                href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(contactEmail)}&su=Foleoo%20Pro%20Quote&body=${enquiry}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Mail size={17} aria-hidden="true" /> Request a Quote
+              </a>
+            </div>
+          </>
+        )}
+      </section>
     </section>
   );
 }

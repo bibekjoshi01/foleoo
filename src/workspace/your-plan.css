@@ -205,65 +205,35 @@
   margin-top: 2px;
   color: #6c9259;
 }
-.yp-pro-card {
+.yp-pro-offer {
+  background: #f4f8ff;
+  border-color: #cadcf2;
+}
+.yp-pro-offer h2,
+.yp-contact-actions {
   display: flex;
   align-items: center;
-  gap: 15px;
+  gap: 10px;
+}
+.yp-pro-offer h2,
+.yp-pro-offer li svg {
+  color: #245494;
+}
+.yp-pro-offer p {
   margin-top: 16px;
-  padding: 17px 19px;
-  border: 1px solid #e4dfcd;
-  border-radius: 10px;
-  background: #fdfbf6;
-}
-.yp-pro-icon {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  flex: 0 0 auto;
-  border-radius: 11px;
-  background: #f2ecdc;
-  color: #8a713e;
-}
-.yp-pro-copy {
-  flex: 1;
-  min-width: 0;
-}
-.yp-pro-label {
-  color: #927b4c;
-  font-size: 9px;
-}
-.yp-pro-copy h2 {
-  margin-top: 2px;
-  color: #51482f;
-  font-size: 15px;
-  font-weight: 650;
-}
-.yp-pro-copy p {
-  margin-top: 3px;
-  color: #7a715b;
-  font-size: 12px;
-  line-height: 1.5;
-}
-.yp-pro-button {
-  border-color: #decea5;
-  background: #f6efd9;
-  color: #745d2e;
-}
-.yp-pro-button:hover:enabled {
-  background: #f0e5c7;
-}
-.yp-pro-dialog {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 20px;
-}
-.yp-pro-dialog p {
-  align-self: stretch;
-  color: #5f7357;
   font-size: 14px;
-  line-height: 1.8;
+  line-height: 1.6;
+}
+.yp-roadmap {
+  border-top: 1px solid #cadcf2;
+  padding-top: 12px;
+}
+.yp-roadmap strong {
+  display: block;
+}
+.yp-contact-actions {
+  flex-wrap: wrap;
+  margin-top: 12px;
 }
 .yp-error {
   display: flex;
@@ -300,16 +270,7 @@
   .yp-included ul {
     grid-template-columns: 1fr;
   }
-  .yp-pro-card {
-    align-items: flex-start;
-    flex-wrap: wrap;
-    padding: 16px;
-  }
-  .yp-pro-copy {
-    width: calc(100% - 60px);
-    flex: 1 1 calc(100% - 60px);
-  }
-  .yp-pro-button {
-    width: 100%;
+  .yp-contact-actions .button {
+    flex: 1 1 165px;
   }
 }

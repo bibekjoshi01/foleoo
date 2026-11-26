@@ -10,7 +10,7 @@ import {
 import { ChevronRight, Coffee, LoaderCircle, LogOut, Plus } from "lucide-react";
 import { request, setCsrfToken, errorMessage, ApiError } from "./api.js";
 import type { AuthSession, Currency, Venue } from "../shared/menu.js";
-import { freePlanLimits } from "../shared/plan.js";
+import { planNames, planLimits } from "../shared/plan.js";
 import Login from "./login.js";
 
 interface OwnerContext {
@@ -289,7 +289,7 @@ export function AccountControls({ onPlanClick }: { onPlanClick: () => void }) {
           onClick={onPlanClick}
         >
           <span>Your Plan</span>
-          <strong>Free</strong>
+          <strong>{planNames[session.user.plan]}</strong>
           <ChevronRight size={14} aria-hidden="true" />
         </button>
       </div>
@@ -327,11 +327,12 @@ export function VenuePicker() {
               {venue.name}
             </option>
           ))}
-          {session.venues.length < freePlanLimits.venues ? (
+          {session.venues.length < planLimits[session.user.plan].venues ? (
             <option value="__new">+ Add a Venue</option>
           ) : (
             <option value="__limit" disabled>
-              Free Limit Reached · {freePlanLimits.venues} Venues
+              {planNames[session.user.plan]} Limit Reached ·{" "}
+              {planLimits[session.user.plan].venues} Venues
             </option>
           )}
         </select>

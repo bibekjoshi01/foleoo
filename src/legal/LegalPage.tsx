@@ -96,9 +96,9 @@ const privacySections: { id: string; title: string; body: ReactNode }[] = [
           details.
         </p>
         <p>
-          Venues can attach YouTube videos to menu items. Selecting Watch Video
-          connects your browser to YouTube to play the video. YouTube receives
-          your IP address and the Foleoo site origin.
+          Venues can attach YouTube videos to menu items. Opening a video player
+          connects your browser to YouTube. YouTube receives your IP address and
+          the Foleoo site origin.
         </p>
       </>
     ),

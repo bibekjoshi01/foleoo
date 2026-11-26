@@ -27,6 +27,14 @@ export const socialPlatforms = [
   { id: "website", name: "Website", placeholder: "https://yourcafe.com" },
 ] as const;
 export type SocialPlatform = (typeof socialPlatforms)[number]["id"];
+export const socialPlatformColors: Record<SocialPlatform, string> = {
+  instagram: "#E4405F",
+  facebook: "#1877F2",
+  tiktok: "#111111",
+  youtube: "#FF0033",
+  whatsapp: "#25D366",
+  website: "#2563EB",
+};
 export interface PublicSocialLink {
   platform: SocialPlatform;
   name: string;

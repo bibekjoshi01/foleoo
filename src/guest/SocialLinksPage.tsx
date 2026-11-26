@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowUpRight, LoaderCircle, RefreshCw, Share2 } from "lucide-react";
-import type { PublicSocialLinksResponse } from "../../shared/social.js";
+import {
+  socialPlatformColors,
+  type PublicSocialLinksResponse,
+} from "../../shared/social.js";
 import { ApiError, request } from "../api.js";
 import { setPageMetadata } from "../seo.js";
 import SocialIcon from "../ui/SocialIcon.js";
@@ -97,7 +100,10 @@ export default function SocialLinksPage() {
                 rel="noopener noreferrer"
                 key={platform}
               >
-                <span className="social-link-icon">
+                <span
+                  className="social-link-icon"
+                  style={{ color: socialPlatformColors[platform] }}
+                >
                   <SocialIcon platform={platform} size={22} />
                 </span>
                 <span>{name}</span>

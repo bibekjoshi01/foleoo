@@ -91,7 +91,7 @@
   place-items: center;
   border-radius: 11px;
   color: #486c4c;
-  background: #edf4eb;
+  background: color-mix(in srgb, currentColor 10%, white);
 }
 .social-links-footer {
   margin-top: 27px;

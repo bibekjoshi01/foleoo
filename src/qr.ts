@@ -1,6 +1,10 @@
 import type { Menu, QrDesign, Restaurant } from "../shared/menu.js";
 import QRCode from "qrcode";
-import { socialPlatforms, type SocialPlatform } from "../shared/social.js";
+import {
+  socialPlatforms,
+  socialPlatformColors,
+  type SocialPlatform,
+} from "../shared/social.js";
 import { contrastText } from "./menu-utils.js";
 import manrope from "./qr-assets/manrope.json" with { type: "json" };
 import socialIcons from "./qr-assets/social-icons.json" with { type: "json" };
@@ -247,10 +251,18 @@ async function makeQrCard(
             .map((platform, index) => {
               const inset = size <= 40 ? 4 : 6;
               const iconSize = size - inset * 2;
-              return `<g data-platform="${platform}" transform="translate(${start + index * (size + gap)} 182)" color="${readableColor}">
-                <rect width="${size}" height="${size}" rx="${size <= 40 ? 12 : 14}" fill="#fff" stroke="${readableColor}" stroke-opacity="0.18"/>
-                <rect x="3" y="3" width="${size - 6}" height="${size - 6}" rx="${size <= 40 ? 9 : 11}" fill="currentColor" opacity="0.07"/>
-                <svg x="${inset}" y="${inset}" width="${iconSize}" height="${iconSize}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${socialIcons[platform]}</svg>
+              const brandColor = socialPlatformColors[platform];
+              const gradientId = `foleoo-social-instagram-${index}`;
+              const instagramGradient =
+                platform === "instagram"
+                  ? `<defs><linearGradient id="${gradientId}" x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0%" stop-color="#FEDA75"/><stop offset="32%" stop-color="#FA7E1E"/><stop offset="62%" stop-color="#D62976"/><stop offset="82%" stop-color="#962FBF"/><stop offset="100%" stop-color="#4F5BD5"/></linearGradient></defs>`
+                  : "";
+              const iconStroke =
+                platform === "instagram" ? `url(#${gradientId})` : brandColor;
+              return `<g data-platform="${platform}" transform="translate(${start + index * (size + gap)} 182)" color="${brandColor}">
+                <rect width="${size}" height="${size}" rx="${size <= 40 ? 12 : 14}" fill="#fff" stroke="${brandColor}" stroke-opacity="0.24"/>
+                <rect x="3" y="3" width="${size - 6}" height="${size - 6}" rx="${size <= 40 ? 9 : 11}" fill="${brandColor}" opacity="0.07"/>
+                <svg x="${inset}" y="${inset}" width="${iconSize}" height="${iconSize}" viewBox="0 0 24 24" fill="none" stroke="${iconStroke}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${instagramGradient}${socialIcons[platform]}</svg>
               </g>`;
             })
             .join("");

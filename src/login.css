@@ -233,29 +233,20 @@
   text-align: center;
 }
 
-.login-legal-consent a,
-.login-legal-links a {
+.login-legal-consent a {
   color: #365d43;
   text-decoration: underline;
   text-decoration-color: #aab9a6;
   text-underline-offset: 3px;
 }
 
-.login-legal-consent a:hover,
-.login-legal-links a:hover {
+.login-legal-consent a:hover {
   color: #203f2d;
   text-decoration-color: currentColor;
 }
 
-.login-legal-links {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
+.login-form .site-legal-footer {
   margin-top: 22px;
-  color: #778276;
-  font-size: 14px;
-  line-height: 1.6;
 }
 
 .login-access-note {

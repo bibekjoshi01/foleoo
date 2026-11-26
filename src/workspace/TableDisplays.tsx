@@ -14,6 +14,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import type { Menu } from "../../shared/menu.js";
+import { contactEmail } from "../contact.js";
 import { makeTableDisplayArtwork } from "./table-display-artwork.js";
 import { Dialog, Field } from "../ui/common.js";
 import "./table-displays.css";
@@ -88,7 +89,7 @@ export default function TableDisplays({
     `Table display pricing — ${menu.restaurant.name}`,
   );
   const enquiryBody = encodeURIComponent(enquirySummary);
-  const emailHref = `https://mail.google.com/mail/?view=cm&fs=1&to=kayobadger%40gmail.com&su=${enquirySubject}&body=${enquiryBody}`;
+  const emailHref = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(contactEmail)}&su=${enquirySubject}&body=${enquiryBody}`;
   const whatsappHref = `https://wa.me/9779768068838?text=${enquiryBody}`;
 
   useEffect(() => {

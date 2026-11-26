@@ -1,12 +1,13 @@
 import { useEffect, type ReactNode } from "react";
-import { ArrowLeft, FileText, ShieldCheck } from "lucide-react";
+import { FileText, ShieldCheck } from "lucide-react";
 import { setPageMetadata } from "../seo.js";
+import { contactEmail as email } from "../contact.js";
+import LegalFooter from "../ui/LegalFooter.js";
 import "./legal.css";
 
 type LegalDocument = "privacy" | "terms";
 
-const email = "contact@foleoo.com";
-const updated = "25 November 2026";
+const updated = "26 November 2026";
 
 const privacySections: { id: string; title: string; body: ReactNode }[] = [
   {
@@ -491,16 +492,7 @@ export default function LegalPage({ document }: { document: LegalDocument }) {
         </article>
       </div>
 
-      <footer className="legal-footer">
-        <a href="/login">
-          <ArrowLeft size={15} aria-hidden="true" /> Back to Foleoo
-        </a>
-        <span>Foleoo · Nepal</span>
-        <nav aria-label="Legal pages">
-          <a href="/privacy">Privacy</a>
-          <a href="/terms">Terms</a>
-        </nav>
-      </footer>
+      <LegalFooter />
     </main>
   );
 }

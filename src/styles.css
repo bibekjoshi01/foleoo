@@ -725,3 +725,26 @@ textarea {
     scroll-behavior: auto !important;
   }
 }
+
+.site-legal-footer {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
+  color: #56685a;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.site-legal-footer small {
+  font-size: inherit;
+}
+.site-legal-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 16px;
+}
+.site-legal-footer a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

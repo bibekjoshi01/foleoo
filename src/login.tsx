@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { ChevronDown, Info, LockKeyhole, QrCode, Store } from "lucide-react";
 import { setPageMetadata } from "./seo.js";
+import LegalFooter from "./ui/LegalFooter.js";
 import "./login.css";
 
 export default function Login() {
@@ -114,11 +115,7 @@ export default function Login() {
             </p>
           </details>
 
-          <nav className="login-legal-links" aria-label="Legal information">
-            <a href="/privacy">Privacy</a>
-            <span aria-hidden="true">·</span>
-            <a href="/terms">Terms</a>
-          </nav>
+          <LegalFooter />
         </div>
       </section>
     </main>

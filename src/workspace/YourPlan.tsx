@@ -202,11 +202,14 @@ export default function YourPlan() {
             <Check size={17} aria-hidden="true" />
             Ordering System
           </li>
+          <li>
+            <Check size={17} aria-hidden="true" />
+            <span>
+              Menu Advertising
+              <small>Show your own ads on the menu guests open by QR.</small>
+            </span>
+          </li>
         </ul>
-        <p className="yp-roadmap">
-          <strong>Menu Advertising · Coming Soon</strong>
-          Run your own ads on the menu customers see when they scan your QR.
-        </p>
         {tier === "free" && (
           <>
             <p>

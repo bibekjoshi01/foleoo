@@ -96,6 +96,7 @@ export function guestContent(menu: Menu | null) {
     restaurant: menu.restaurant,
     categories: menu.categories,
     items: menu.items,
+    advertisement: menu.advertisement,
   });
 }
 export function contrastText(hex: string) {

@@ -188,6 +188,33 @@ export default function GuestMenu({
         </div>
       </header>
       <div className="gm-container">
+        {menu.advertisement?.enabled && menu.advertisement.headline.trim() && (
+          <aside className="gm-ad" aria-label="Advertisement">
+            <div className="gm-ad-copy">
+              <small>Advertisement</small>
+              <h2>{menu.advertisement.headline}</h2>
+              {menu.advertisement.message && (
+                <p>{menu.advertisement.message}</p>
+              )}
+              {menu.advertisement.link &&
+                (preview ? (
+                  <span className="gm-ad-link">Learn More ↗</span>
+                ) : (
+                  <a
+                    className="gm-ad-link"
+                    href={menu.advertisement.link}
+                    target="_blank"
+                    rel="sponsored noopener noreferrer"
+                  >
+                    Learn More ↗
+                  </a>
+                ))}
+            </div>
+            {menu.advertisement.image && (
+              <img src={menu.advertisement.image} alt="" />
+            )}
+          </aside>
+        )}
         {hasVenueDetails && (
           <section className="gm-venue-details" aria-label="Venue Information">
             {restaurant.description && (

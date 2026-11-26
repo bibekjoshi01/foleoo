@@ -17,6 +17,7 @@ import {
   LayoutList,
   LoaderCircle,
   Menu as MenuIcon,
+  Megaphone,
   MessageSquareText,
   QrCode,
   Settings2,
@@ -34,6 +35,8 @@ import { publicSocialLinks } from "../../shared/social.js";
 import MenuEditor from "./MenuEditor.js";
 import QrStudio from "./QrStudio.js";
 import VenueSettings from "./VenueSettings.js";
+import Advertising from "./Advertising.js";
+import type { Advertisement } from "../../shared/menu.js";
 import VenueAnalytics from "./VenueAnalytics.js";
 import VenueFeedback from "./VenueFeedback.js";
 import YourPlan from "./YourPlan.js";
@@ -42,9 +45,10 @@ import { useMenu } from "./useMenu.js";
 import type { Notify, SaveMenu } from "./types.js";
 import "./workspace.css";
 
-type Page = "menu" | "analytics" | "feedbacks" | "qr" | "settings" | "plan";
+type Page = (typeof pages)[number]["id"];
 const pages = [
   { id: "menu", label: "Menu", icon: LayoutList },
+  { id: "advertising", label: "Advertising", icon: Megaphone },
   { id: "analytics", label: "Analytics", icon: BarChart3 },
   { id: "feedbacks", label: "Feedbacks", icon: MessageSquareText },
   { id: "qr", label: "QR Code", icon: QrCode },
@@ -97,15 +101,10 @@ export default function Workspace() {
   );
   const [page, setPage] = useState<Page>(() => {
     const value = new URLSearchParams(window.location.search).get("view");
-    return value === "analytics" ||
-      value === "feedbacks" ||
-      value === "qr" ||
-      value === "settings" ||
-      value === "plan"
-      ? value
-      : "menu";
+    return pages.find((entry) => entry.id === value)?.id ?? "menu";
   });
   const [formDirty, setFormDirty] = useState(false);
+  const [adEdit, setAdEdit] = useState<Advertisement | null>(null);
   const [navOpen, setNavOpen] = useState(false);
   const [preview, setPreview] = useState(false);
   const [previewSize, setPreviewSize] = useState<"phone" | "desktop">("phone");
@@ -152,7 +151,10 @@ export default function Workspace() {
       return;
     setPage(next);
     setNavOpen(false);
-    if (next !== page) setFormDirty(false);
+    if (next !== page) {
+      setFormDirty(false);
+      setAdEdit(null);
+    }
     const url = new URL(window.location.href);
     if (next === "menu") url.searchParams.delete("view");
     else url.searchParams.set("view", next);
@@ -249,8 +251,15 @@ export default function Workspace() {
     );
   const state = model.state;
   const menu = state.draft;
+  const canAdvertise = session.user.plan === "pro";
+  const editingAd = page === "advertising" && canAdvertise;
   const previewMenu = {
     ...menu,
+    advertisement: canAdvertise
+      ? editingAd
+        ? (adEdit ?? menu.advertisement)
+        : menu.advertisement
+      : undefined,
     items: itemsForGuestPlan(menu.items, session.user.plan),
   };
   const changed =
@@ -286,8 +295,9 @@ export default function Workspace() {
             <strong>{pages.find((item) => item.id === page)!.label}</strong>
           </div>
           <div className="ws-topbar-actions">
-            {page === "plan" ? null : page === "analytics" ||
-              page === "feedbacks" ? (
+            {page === "plan" ||
+            (page === "advertising" && !canAdvertise) ? null : page ===
+                "analytics" || page === "feedbacks" ? (
               state.published ? (
                 <a
                   className="button secondary"
@@ -326,12 +336,14 @@ export default function Workspace() {
                   type="button"
                   className="button secondary ws-preview-button"
                   disabled={
-                    formDirty || model.saving || Boolean(model.saveError)
+                    (formDirty && !editingAd) ||
+                    model.saving ||
+                    Boolean(model.saveError)
                   }
                   title={
-                    formDirty
+                    formDirty && !editingAd
                       ? "Save changes before previewing."
-                      : "Preview Saved Draft"
+                      : "Preview Draft"
                   }
                   onClick={() => setPreview(true)}
                 >
@@ -450,6 +462,32 @@ export default function Workspace() {
                     onDirtyChange={onDirtyChange}
                     onGoPlan={() => navigate("plan")}
                   />
+                ) : page === "advertising" ? (
+                  canAdvertise ? (
+                    <Advertising
+                      menu={menu}
+                      save={save}
+                      notify={notify}
+                      onDirtyChange={onDirtyChange}
+                      edit={adEdit}
+                      onEdit={setAdEdit}
+                    />
+                  ) : (
+                    <section className="ws-panel ws-settings-section">
+                      <h1>Advertising</h1>
+                      <p>
+                        Feature an offer below your guest menu header with
+                        Foleoo Pro.
+                      </p>
+                      <button
+                        type="button"
+                        className="button secondary"
+                        onClick={() => navigate("plan")}
+                      >
+                        View Your Plan
+                      </button>
+                    </section>
+                  )
                 ) : page === "qr" ? (
                   <QrStudio
                     menu={menu}
@@ -470,7 +508,7 @@ export default function Workspace() {
               </fieldset>
             )}
           </main>
-          {page === "menu" && (
+          {(page === "menu" || editingAd) && (
             <aside className="ws-draft-aside" aria-label="Draft Phone Preview">
               <div className="ws-draft-heading">
                 <h2>
@@ -498,19 +536,19 @@ export default function Workspace() {
                 />
               </DevicePreview>
               <div
-                className={`ws-preview-save-state${model.unsaved ? " is-unsaved" : ""}`}
+                className={`ws-preview-save-state${model.unsaved || formDirty ? " is-unsaved" : ""}`}
                 role="status"
               >
                 {model.saving ? (
                   <LoaderCircle size={13} className="spin" aria-hidden="true" />
-                ) : model.unsaved ? (
+                ) : model.unsaved || formDirty ? (
                   <Info size={13} aria-hidden="true" />
                 ) : (
                   <CheckCircle2 size={13} aria-hidden="true" />
                 )}
                 {model.saving
                   ? "Updating Preview…"
-                  : model.unsaved
+                  : model.unsaved || formDirty
                     ? "Unsaved Draft"
                     : "Saved Draft"}
               </div>
@@ -563,7 +601,9 @@ export default function Workspace() {
                   Laptop
                 </button>
               </div>
-              <span>Saved Draft</span>
+              <span>
+                {editingAd && formDirty ? "Unsaved Draft" : "Saved Draft"}
+              </span>
             </div>
           }
         >

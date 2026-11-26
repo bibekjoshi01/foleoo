@@ -26,6 +26,52 @@
   background: var(--gm-accent);
   color: var(--gm-on-accent);
 }
+.gm-ad {
+  display: flex;
+  align-items: stretch;
+  overflow: hidden;
+  margin: 16px 0;
+  border: 1px solid #e6d6b7;
+  border-radius: 12px;
+  background: #fcf6eb;
+  color: #382e21;
+}
+.gm-ad-copy {
+  flex: 1;
+  min-width: 0;
+  align-self: center;
+  padding: 14px clamp(14px, 2.5cqw, 30px);
+  overflow-wrap: anywhere;
+}
+.gm-ad-copy small {
+  display: block;
+  color: #715735;
+  font-size: 11px;
+}
+.gm-ad-copy h2 {
+  margin: 4px 0;
+  font-size: clamp(18px, 3cqw, 26px);
+  line-height: 1.25;
+}
+.gm-ad-copy p {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.gm-ad-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  color: #634622;
+  font-size: 14px;
+  font-weight: 650;
+  text-decoration: underline;
+}
+.gm-ad > img {
+  width: min(28%, 260px);
+  object-fit: cover;
+  max-height: 220px;
+  align-self: center;
+}
 .gm-mobile-about {
   position: absolute;
   top: 11px;

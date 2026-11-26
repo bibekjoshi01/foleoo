@@ -2449,3 +2449,17 @@
   border: 1px solid #cbd9c5;
   background: #f1f6ed;
 }
+.ws-ad-image {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ws-ad-image img {
+  width: 100px;
+  height: 65px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+.ws-ad-visibility {
+  margin-bottom: 20px;
+}

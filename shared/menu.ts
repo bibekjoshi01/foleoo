@@ -177,12 +177,34 @@ export const socialQrSchema = z
 export const advertisementSchema = z
   .object({
     enabled: z.boolean(),
-    headline: z.string().trim().min(1, "Enter an ad headline.").max(80),
+    format: z.enum(["card", "banner", "text", "feature"]).optional(),
+    placement: z.enum(["top", "middle", "bottom"]).optional(),
+    headline: z.string().trim().max(80),
     message: z.string().trim().max(180),
     image: uploadedImage,
     link: venueWebsiteSchema,
   })
-  .strict();
+  .strict()
+  .superRefine((ad, context) => {
+    if ((ad.format === "banner" || ad.format === "feature") && !ad.image) {
+      context.addIssue({
+        code: "custom",
+        path: ["image"],
+        message: "Upload an image for your banner.",
+      });
+    } else if (ad.format !== "banner" && !ad.headline) {
+      context.addIssue({
+        code: "custom",
+        path: ["headline"],
+        message: "Enter an ad headline.",
+      });
+    }
+  })
+  .transform((ad) => {
+    if (ad.format === "banner") return { ...ad, message: "" };
+    if (ad.format === "text") return { ...ad, image: "" };
+    return ad;
+  });
 export type Advertisement = z.infer<typeof advertisementSchema>;
 
 export const menuSchema = z

@@ -194,7 +194,10 @@ export default function YourPlan() {
           </li>
         </ul>
         <p className="yp-roadmap">
-          <strong>Planned for Pro</strong> Video Uploads · Ordering System
+          <strong>Planned for Pro</strong>
+          Video Uploads · Ordering System · Menu Advertising
+          <br />
+          Run your own ads on the menu customers see when they scan your QR.
         </p>
         {tier === "free" && (
           <>

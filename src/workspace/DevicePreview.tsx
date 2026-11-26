@@ -1,4 +1,50 @@
-import type { CSSProperties, ReactNode } from "react";
+import {
+  useLayoutEffect,
+  useRef,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
+
+// A 390px menu viewport plus 10px of casing on each side.
+const phoneWidth = 410;
+const phoneHeight = 864;
+
+function PhoneFrame({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className: string;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const frame = ref.current!;
+    const fit = (width: number) => {
+      frame.style.setProperty("--phone-scale", String(width / phoneWidth));
+    };
+    fit(frame.getBoundingClientRect().width);
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) fit(entry.contentRect.width);
+    });
+    observer.observe(frame);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div
+      ref={ref}
+      className={`ws-phone-frame ${className}`}
+      style={
+        {
+          "--phone-width": `${phoneWidth}px`,
+          "--phone-height": `${phoneHeight}px`,
+          "--phone-ratio": phoneWidth / phoneHeight,
+        } as CSSProperties
+      }
+    >
+      {children}
+    </div>
+  );
+}
 
 export default function DevicePreview({
   device,
@@ -11,9 +57,9 @@ export default function DevicePreview({
   children: ReactNode;
   className?: string;
 }) {
-  return (
+  const preview = (
     <div
-      className={`ws-device ws-device--${device} ${className}`}
+      className={`ws-device ws-device--${device} ${device === "laptop" ? className : ""}`}
       style={{ "--device-accent": accent } as CSSProperties}
     >
       <div className="ws-device-shell">
@@ -42,5 +88,10 @@ export default function DevicePreview({
         <div className="ws-device-base" aria-hidden="true" />
       )}
     </div>
+  );
+  return device === "phone" ? (
+    <PhoneFrame className={className}>{preview}</PhoneFrame>
+  ) : (
+    preview
   );
 }

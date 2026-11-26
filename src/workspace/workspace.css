@@ -1521,11 +1521,22 @@
   outline: 2px solid #829a74;
   outline-offset: -2px;
 }
-.ws-device--phone {
+.ws-phone-frame {
   --device-height: min(68dvh, 780px);
-  width: min(100%, calc(var(--device-height) * 0.49));
-  max-width: 411px;
-  height: var(--device-height);
+  position: relative;
+  width: min(100%, calc(var(--device-height) * var(--phone-ratio)));
+  aspect-ratio: var(--phone-ratio);
+  margin-inline: auto;
+  overflow: clip;
+  overflow-clip-margin: 22px;
+}
+.ws-device--phone {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: var(--phone-width);
+  height: var(--phone-height);
+  transform: scale(var(--phone-scale, 1));
+  transform-origin: top left;
   padding: 2px;
   border: 1px solid #7b847d;
   border-radius: 46px;
@@ -2347,7 +2358,7 @@
   .ws-desktop-preview-button {
     display: none;
   }
-  .ws-device--phone.ws-dialog-device {
+  .ws-phone-frame.ws-dialog-device {
     --device-height: min(65dvh, 740px);
   }
   .ws-help-steps p {

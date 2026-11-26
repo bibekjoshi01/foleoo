@@ -956,9 +956,9 @@ test("only a vendor can change plans and quotas follow the account through upgra
   await setPlan("pro").expect(204);
   for (let i = 3; i < 10; i++) await create().expect(201);
   await create().expect(429);
-  await seedPhotos(449);
+  await seedPhotos(949);
   const last = await upload().expect(201);
-  assert.equal(last.body.imagesLimit, 500);
+  assert.equal(last.body.imagesLimit, 1_000);
   assert.equal(last.body.limitReached, true);
   await upload().expect(429);
   assert.equal(
@@ -972,7 +972,7 @@ test("only a vendor can change plans and quotas follow the account through upgra
       plan: "free",
       venuesUsed: 10,
       venuesLimit: 3,
-      imagesUsed: 500,
+      imagesUsed: 1_000,
       imagesLimit: 50,
     },
   );

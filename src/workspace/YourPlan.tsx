@@ -122,7 +122,8 @@ export default function YourPlan() {
                 <ImageIcon size={16} aria-hidden="true" /> Menu Photos
               </div>
               <strong>
-                {plan.imagesUsed} <span>of {plan.imagesLimit}</span>
+                {plan.imagesUsed.toLocaleString("en-US")}{" "}
+                <span>of {plan.imagesLimit.toLocaleString("en-US")}</span>
               </strong>
               <div
                 className="yp-progress-track"
@@ -185,18 +186,25 @@ export default function YourPlan() {
           </li>
           <li>
             <Check size={17} aria-hidden="true" />
-            {planLimits.pro.images} menu photos across your account
+            {planLimits.pro.images.toLocaleString("en-US")} menu photos across
+            your account
           </li>
           <li>
             <Check size={17} aria-hidden="true" />
-            {planLimits.pro.venueBytes / 1_000_000} MB of photo storage per
+            {planLimits.pro.venueBytes / 1_000_000_000} GB of photo storage per
             venue
+          </li>
+          <li>
+            <Check size={17} aria-hidden="true" />
+            Video Uploads
+          </li>
+          <li>
+            <Check size={17} aria-hidden="true" />
+            Ordering System
           </li>
         </ul>
         <p className="yp-roadmap">
-          <strong>Planned for Pro</strong>
-          Video Uploads · Ordering System · Menu Advertising
-          <br />
+          <strong>Menu Advertising · Coming Soon</strong>
           Run your own ads on the menu customers see when they scan your QR.
         </p>
         {tier === "free" && (

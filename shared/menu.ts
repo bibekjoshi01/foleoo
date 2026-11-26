@@ -13,6 +13,12 @@ const id = z
   .max(100)
   .regex(/^[a-zA-Z0-9_-]+$/);
 const color = z.string().regex(/^#[0-9a-f]{6}$/i);
+const uploadedImage = z
+  .string()
+  .max(200)
+  .regex(
+    /^$|^\/uploads\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.webp$/,
+  );
 export const itemPriceSchema = z
   .number()
   .finite()
@@ -37,12 +43,7 @@ export const menuItemSchema = z
       .string()
       .regex(youtubeIdPattern, "Invalid YouTube video ID.")
       .optional(),
-    image: z
-      .string()
-      .max(200)
-      .regex(
-        /^$|^\/uploads\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.webp$/,
-      ),
+    image: uploadedImage,
     available: z.boolean(),
     label: z.enum(["", "Popular", "Vegetarian", "Vegan", "New"]),
   })
@@ -173,6 +174,17 @@ export const socialQrSchema = z
       }
     }
   });
+export const advertisementSchema = z
+  .object({
+    enabled: z.boolean(),
+    headline: z.string().trim().min(1, "Enter an ad headline.").max(80),
+    message: z.string().trim().max(180),
+    image: uploadedImage,
+    link: venueWebsiteSchema,
+  })
+  .strict();
+export type Advertisement = z.infer<typeof advertisementSchema>;
+
 export const menuSchema = z
   .object({
     id,
@@ -185,6 +197,7 @@ export const menuSchema = z
     qr: qrSchema,
     wifiQr: qrSchema.optional(),
     socialQr: socialQrSchema.optional(),
+    advertisement: advertisementSchema.optional(),
   })
   .strict()
   .superRefine((menu, context) => {

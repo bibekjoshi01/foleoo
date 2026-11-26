@@ -1067,6 +1067,95 @@ test("menu item videos require Pro and follow publication, availability and plan
   );
 });
 
+test("one published Pro ad per venue, including its banner image, follows publication and plan changes", async () => {
+  const owner = await login("owner-advertising");
+  const headers = {
+    Origin: config.PUBLIC_URL,
+    "X-CSRF-Token": owner.session.csrfToken,
+  };
+  const { id } = (
+    await owner.agent
+      .post("/api/venues")
+      .set(headers)
+      .send({ name: "Ad Venue" })
+      .expect(201)
+  ).body;
+  const state = await read(owner, id);
+  const menu = draftFor(state);
+  const initial = await put(owner, id, menu, state.revision).expect(200);
+  const live = await publish(owner, id, initial.body.revision).expect(200);
+  const ad = {
+    enabled: true,
+    headline: "Lunch Special",
+    message: "Weekdays until 2 pm",
+    link: "https://example.org/lunch",
+    image: "",
+  };
+  menu.advertisement = ad;
+  const publicAd = async () =>
+    (await supertest(app).get(`/api/public/${id}`).expect(200)).body.menu
+      .advertisement;
+  await put(owner, id, menu, live.body.revision).expect(403);
+  await db.vendorSetPlan(owner.session.user.id, "pro");
+  await put(
+    owner,
+    id,
+    { ...menu, advertisement: { ...ad, link: "http://example.org" } },
+    live.body.revision,
+  ).expect(400);
+  await put(
+    owner,
+    id,
+    { ...menu, advertisement: { ...ad, image: imageUrl } },
+    live.body.revision,
+  ).expect(400);
+  const png = await sharp({
+    create: { width: 3, height: 2, channels: 3, background: "white" },
+  })
+    .png()
+    .toBuffer();
+  ad.image = (
+    await owner.agent
+      .post(`/api/venues/${id}/images`)
+      .set(headers)
+      .set("Content-Type", "image/png")
+      .send(png)
+      .expect(201)
+  ).body.url;
+  const saved = await put(owner, id, menu, live.body.revision).expect(200);
+  assert.equal(await publicAd(), undefined);
+  await supertest(app).get(ad.image).expect(404);
+  const published = await publish(owner, id, saved.body.revision).expect(200);
+  assert.deepEqual(await publicAd(), ad);
+  await supertest(app).get(ad.image).expect(200);
+  await db.vendorSetPlan(owner.session.user.id, "free");
+  assert.equal(await publicAd(), undefined);
+  await supertest(app).get(ad.image).expect(404);
+  const { advertisement: _ad, ...legacyMenu } = menu;
+  const legacy = await put(
+    owner,
+    id,
+    legacyMenu,
+    published.body.revision,
+  ).expect(200);
+  assert.deepEqual(legacy.body.draft.advertisement, ad);
+  await db.vendorSetPlan(owner.session.user.id, "pro");
+  ad.headline = "Weekend Special";
+  const replaced = await put(owner, id, menu, legacy.body.revision).expect(200);
+  assert.equal((await publicAd()).headline, "Lunch Special");
+  const replacement = await publish(owner, id, replaced.body.revision).expect(
+    200,
+  );
+  assert.deepEqual(await publicAd(), ad);
+  ad.enabled = false;
+  const hidden = await put(owner, id, menu, replacement.body.revision).expect(
+    200,
+  );
+  await publish(owner, id, hidden.body.revision).expect(200);
+  assert.equal(await publicAd(), undefined);
+  await supertest(app).get(ad.image).expect(404);
+});
+
 test("OAuth requests are throttled across requests", async () => {
   let status = 0;
   for (let i = 0; i < 22; i++) {

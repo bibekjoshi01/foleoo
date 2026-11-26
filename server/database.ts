@@ -1,5 +1,6 @@
 import { Pool, type PoolClient, type QueryResultRow } from "pg";
 import { randomUUID } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 import type { Config } from "./config.js";
 import type { Menu, MenuState, Venue } from "../shared/menu.js";
 import type {
@@ -896,6 +897,19 @@ export class Database {
       );
     return this.transaction(async (client) => {
       const row = await this.lockVenue(client, venueId, userId, revision);
+      // Older clients omit the ad when saving unrelated menu changes.
+      if (!menu.advertisement && row.draft.advertisement)
+        menu = { ...menu, advertisement: row.draft.advertisement };
+      if (
+        menu.advertisement &&
+        !isDeepStrictEqual(menu.advertisement, row.draft.advertisement) &&
+        (await this.lockAccountPlan(client, userId)) !== "pro"
+      )
+        throw new AppError(
+          403,
+          "Menu advertising requires a Pro plan.",
+          "PRO_REQUIRED",
+        );
       if (menu.items.some((item) => item.youtubeVideoId)) {
         const previousVideos = new Map(
           row.draft.items.map((item) => [item.id, item.youtubeVideoId]),
@@ -916,6 +930,7 @@ export class Database {
         ...new Set(
           menu.items
             .map((item) => item.image)
+            .concat(menu.advertisement?.image || "")
             .filter((image) => image.startsWith("/uploads/"))
             .map((image) => image.slice(9, -5)),
         ),

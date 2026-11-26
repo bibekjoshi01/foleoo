@@ -346,11 +346,15 @@ export function createApp(
       qr: _qr,
       wifiQr: _wifiQr,
       socialQr: _socialQr,
+      advertisement,
       ...menu
     } = row.published;
     res.json({
       menu: {
         ...menu,
+        ...(row.plan === "pro" && advertisement?.enabled
+          ? { advertisement }
+          : {}),
         restaurant: menu.restaurant.wifi.trim()
           ? menu.restaurant
           : { ...menu.restaurant, wifi: "", wifiPassword: "" },
@@ -580,7 +584,9 @@ export function createApp(
        FROM uploads JOIN venues ON venues.id=uploads.venue_id
        JOIN users owner ON owner.id=venues.owner_id
        CROSS JOIN LATERAL (SELECT COALESCE(venues.published->'items' @>
-         jsonb_build_array(jsonb_build_object('image',$2::text,'available',true)),false) AS public) visibility
+         jsonb_build_array(jsonb_build_object('image',$2::text,'available',true)),false)
+         OR (owner.plan='pro' AND COALESCE(venues.published->'advertisement' @>
+             jsonb_build_object('image',$2::text,'enabled',true),false)) AS public) visibility
        WHERE uploads.id=$1 AND owner.banned_at IS NULL
          AND (venues.owner_id=$3::uuid OR visibility.public)`,
       [match[1], `/uploads/${req.params.file}`, session?.user.id ?? null],

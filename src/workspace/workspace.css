@@ -2436,3 +2436,15 @@
     padding: 9px 10px;
   }
 }
+.ws-item-category-picker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  gap: 6px;
+}
+.ws-item-category-picker select {
+  min-width: 0;
+}
+.ws-item-category-picker .icon-button {
+  border: 1px solid #cbd9c5;
+  background: #f1f6ed;
+}

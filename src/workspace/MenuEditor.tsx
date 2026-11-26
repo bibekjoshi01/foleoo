@@ -34,6 +34,7 @@ function ItemDialog({
   menu,
   isNew,
   onSave,
+  onSaveCategories,
   onDelete,
   onClose,
   onGoPlan,
@@ -42,6 +43,7 @@ function ItemDialog({
   menu: Menu;
   isNew: boolean;
   onSave: (item: MenuItem) => Promise<SaveResult>;
+  onSaveCategories: (categories: Category[]) => Promise<SaveResult>;
   onDelete: () => Promise<SaveResult>;
   onClose: () => void;
   onGoPlan: () => void;
@@ -58,6 +60,8 @@ function ItemDialog({
   const [imageLimitHit, setImageLimitHit] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [photoPreviewOpen, setPhotoPreviewOpen] = useState(false);
+  const [managingCategories, setManagingCategories] = useState(false);
+  const categoryId = useId();
   const uploadRef = useRef<HTMLInputElement>(null);
   const uploadId = useId();
   const offerId = useId();
@@ -272,18 +276,32 @@ function ItemDialog({
                 placeholder="0.00"
               />
             </Field>
-            <Field label="Category">
-              <select
-                value={form.category}
-                onChange={(event) => set("category", event.target.value)}
-              >
-                {menu.categories.map((category) => (
-                  <option key={category.id} value={category.id}>
-                    {category.name}
-                  </option>
-                ))}
-              </select>
-            </Field>
+            <div className="field">
+              <label htmlFor={categoryId}>Category</label>
+              <div className="ws-item-category-picker">
+                <select
+                  id={categoryId}
+                  value={form.category}
+                  onChange={(event) => set("category", event.target.value)}
+                >
+                  {menu.categories.map((category) => (
+                    <option key={category.id} value={category.id}>
+                      {category.name}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  className="icon-button"
+                  type="button"
+                  aria-label="Add or Manage Categories"
+                  title="Add or Manage Categories"
+                  aria-haspopup="dialog"
+                  onClick={() => setManagingCategories(true)}
+                >
+                  <Plus size={18} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
           </div>
           <section
             className={`ws-item-offer${form.offer ? " is-enabled" : ""}`}
@@ -432,6 +450,22 @@ function ItemDialog({
           </button>
         </footer>
       </form>
+      {managingCategories && (
+        <CategoriesDialog
+          menu={menu}
+          onClose={() => setManagingCategories(false)}
+          onSave={async (categories, addedId) => {
+            const result = await onSaveCategories(categories);
+            if (result.ok) {
+              if (addedId) set("category", addedId);
+              else if (!categories.some(({ id }) => id === form.category))
+                set("category", categories[0]!.id);
+              setManagingCategories(false);
+            }
+            return result;
+          }}
+        />
+      )}
       {photoPreviewOpen && form.image && (
         <Dialog
           title="Item Photo"
@@ -452,17 +486,16 @@ function CategoriesDialog({
   onClose,
 }: {
   menu: Menu;
-  onSave: (categories: Category[]) => Promise<SaveResult>;
+  onSave: (categories: Category[], addedId?: string) => Promise<SaveResult>;
   onClose: () => void;
 }) {
-  const [categories, setCategories] = useState(
-    menu.categories.map((category) => ({ ...category })),
-  );
+  const [initialCategories] = useState(menu.categories);
+  const [categories, setCategories] = useState(initialCategories);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const dirty =
-    JSON.stringify(categories) !== JSON.stringify(menu.categories) ||
+    JSON.stringify(categories) !== JSON.stringify(initialCategories) ||
     Boolean(name.trim());
   const close = () => {
     if (
@@ -509,22 +542,31 @@ function CategoriesDialog({
         onSubmit={async (event) => {
           event.preventDefault();
           setError("");
-          if (name.trim())
-            return setError("Add the new category before saving.");
-          const names = categories.map((category) =>
-            normalizeSearch(category.name),
-          );
+          if (name.trim() && categories.length >= 30)
+            return setError("A menu supports up to 30 categories.");
+          const next = name.trim()
+            ? [...categories, { id: crypto.randomUUID(), name: name.trim() }]
+            : categories;
+          const names = next.map((category) => normalizeSearch(category.name));
           if (
             names.some((name) => !name) ||
             new Set(names).size !== names.length
           )
             return setError("Give each category a different name.");
           setBusy(true);
+          setCategories(next);
+          setName("");
           const result = await onSave(
-            categories.map((category) => ({
+            next.map((category) => ({
               ...category,
               name: category.name.trim(),
             })),
+            next
+              .filter(
+                ({ id }) =>
+                  !initialCategories.some((original) => original.id === id),
+              )
+              .at(-1)?.id,
           );
           if (!result.ok) setError(result.message);
           setBusy(false);
@@ -693,6 +735,14 @@ export default function MenuEditor({
         ).includes(search)),
   );
   const selected = menu.categories.find((item) => item.id === category);
+  async function saveCategories(categories: Category[]) {
+    const result = await save({ ...menu, categories });
+    if (result.ok) {
+      if (!categories.some((item) => item.id === category)) setCategory("all");
+      notify("Categories saved.");
+    }
+    return result;
+  }
   function addItem() {
     setEditing({
       isNew: true,
@@ -918,6 +968,7 @@ export default function MenuEditor({
           isNew={editing.isNew}
           onClose={() => setEditing(null)}
           onGoPlan={onGoPlan}
+          onSaveCategories={saveCategories}
           onSave={async (item) => {
             const result = await save({
               ...menu,
@@ -953,13 +1004,8 @@ export default function MenuEditor({
           menu={menu}
           onClose={() => setManaging(false)}
           onSave={async (categories) => {
-            const result = await save({ ...menu, categories });
-            if (result.ok) {
-              setManaging(false);
-              if (!categories.some((item) => item.id === category))
-                setCategory("all");
-              notify("Categories saved.");
-            }
+            const result = await saveCategories(categories);
+            if (result.ok) setManaging(false);
             return result;
           }}
         />

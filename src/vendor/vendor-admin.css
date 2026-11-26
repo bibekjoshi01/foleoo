@@ -55,7 +55,10 @@
 }
 .va-login-card form {
   display: grid;
-  gap: 15px;
+  gap: 10px;
+}
+.va-login-card form > .field {
+  margin-bottom: 0;
 }
 .va-login-card .field input,
 .va-edit-form .field input,

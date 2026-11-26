@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">Foleoo</title>
+  <rect width="64" height="64" rx="15" fill="#f3f6ef"/>
+  <g transform="translate(32 32) rotate(-10) scale(1.48) translate(-11 -13)">
+    <rect width="7" height="26" rx="2" fill="#3b6345"/>
+    <rect width="22" height="7" rx="2" fill="#3b6345"/>
+    <rect y="12" width="17" height="7" rx="2" fill="#92b47b"/>
+  </g>
+</svg>

@@ -134,6 +134,13 @@ const migrations: Migration[] = [
     version: 8,
     sql: "ALTER TABLE users ADD COLUMN plan text NOT NULL DEFAULT 'free' CHECK (plan IN ('free','pro'))",
   },
+  {
+    version: 9,
+    sql: `CREATE TABLE revoked_vendor_sessions (
+      id uuid PRIMARY KEY,
+      expires_at timestamptz NOT NULL
+    )`,
+  },
 ];
 
 interface VendorCustomerRow {
@@ -329,6 +336,9 @@ export class Database {
       "DELETE FROM sessions WHERE expires_at < now() OR last_seen < now() - interval '24 hours'",
     );
     await this.pool.query("DELETE FROM auth_flows WHERE expires_at < now()");
+    await this.pool.query(
+      "DELETE FROM revoked_vendor_sessions WHERE expires_at < now()",
+    );
     await this.pool.query("DELETE FROM rate_limits WHERE reset_at < now()");
     await this.pool.query(
       "DELETE FROM audit_events WHERE created_at < now() - interval '180 days'",
@@ -336,6 +346,25 @@ export class Database {
     await this.pool.query(
       "DELETE FROM vendor_audit_events WHERE created_at < now() - interval '365 days'",
     );
+  }
+  async vendorSessionRevoked(id: string) {
+    const result = await this.pool.query(
+      "SELECT 1 FROM revoked_vendor_sessions WHERE id=$1",
+      [id],
+    );
+    return result.rowCount === 1;
+  }
+  async revokeVendorSession(id: string, expiry: number) {
+    await this.transaction(async (client) => {
+      const inserted = await client.query(
+        "INSERT INTO revoked_vendor_sessions(id,expires_at) VALUES($1,to_timestamp($2)) ON CONFLICT DO NOTHING",
+        [id, expiry],
+      );
+      if (inserted.rowCount)
+        await client.query(
+          "INSERT INTO vendor_audit_events(action) VALUES('admin.logout')",
+        );
+    });
   }
   async recordVendorAudit(
     action: string,

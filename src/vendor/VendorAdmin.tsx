@@ -767,7 +767,8 @@ function CustomerDetail({
             <span className="va-eyebrow">CUSTOMER ACCOUNT</span>
             <h1>{customer.displayName}</h1>
             <p>
-              <Mail size={14} aria-hidden="true" /> {customer.email}
+              <Mail size={14} aria-hidden="true" />{" "}
+              <span>{customer.email}</span>
               <span className="va-detail-dot" aria-hidden="true">
                 ·
               </span>
@@ -1243,6 +1244,7 @@ export default function VendorAdmin() {
   const [loginBusy, setLoginBusy] = useState(false);
   const [loginError, setLoginError] = useState("");
   const [authError, setAuthError] = useState("");
+  const [logoutError, setLogoutError] = useState("");
   const [overview, setOverview] = useState<VendorOverviewResponse | null>(null);
   const [overviewError, setOverviewError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
@@ -1332,10 +1334,14 @@ export default function VendorAdmin() {
   }
 
   async function logout() {
+    setLogoutError("");
     try {
       await vendorRequest<void>("/api/vendor/auth/logout", "POST");
-    } catch {
-      // Clear local access even if the network cannot confirm the logout.
+    } catch (error) {
+      if (!(error instanceof VendorApiError && error.status === 401)) {
+        setLogoutError("Sign-out failed. Check your connection and try again.");
+        return;
+      }
     }
     setVendorCsrfToken("");
     setOverview(null);
@@ -1458,6 +1464,14 @@ export default function VendorAdmin() {
             </button>
           </div>
         </header>
+        {logoutError && (
+          <div className="va-inline-error va-global-error" role="alert">
+            <CircleAlert size={17} /> {logoutError}
+            <button type="button" onClick={() => void logout()}>
+              Retry Sign Out
+            </button>
+          </div>
+        )}
         {overviewError && view === "overview" && (
           <div className="va-inline-error va-global-error" role="alert">
             <CircleAlert size={17} /> {overviewError}

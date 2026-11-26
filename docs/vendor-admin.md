@@ -23,7 +23,8 @@ HKDF-derived with a vendor-specific context from the existing database
 connection secret and public origin, so no third vendor secret is required.
 Changing the database URL or either vendor credential invalidates existing
 admin tokens. Mutations require the configured origin and a CSRF token bound to
-the signed session. Login attempts are limited to 10 per IP per 15 minutes.
+the signed session. Sign-out revokes that session across server instances.
+Login attempts are limited to 10 per IP per 15 minutes.
 
 ## Admin capabilities
 

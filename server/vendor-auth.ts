@@ -182,10 +182,14 @@ export function vendorAuthService(config: Config, db: Database) {
     next();
   }
 
-  function requireSession(req: Request, res: Response, next: NextFunction) {
+  async function requireSession(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ) {
     const raw = parseCookie(req.headers.cookie || "")[cookieName];
     const claims = verify(raw);
-    if (!claims)
+    if (!claims || (await db.vendorSessionRevoked(claims.jti)))
       throw new AppError(
         401,
         "Please sign in to the admin panel.",
@@ -203,7 +207,7 @@ export function vendorAuthService(config: Config, db: Database) {
       if (
         !expected ||
         !provided ||
-        expected.length !== provided.length ||
+        !/^[A-Za-z0-9_-]{43}$/.test(provided) ||
         !timingSafeEqual(Buffer.from(expected), Buffer.from(provided))
       )
         throw new AppError(
@@ -239,6 +243,7 @@ export function vendorAuthService(config: Config, db: Database) {
     }
     const csrf = randomBytes(32).toString("base64url");
     const { token, claims } = issue(csrf);
+    await db.recordVendorAudit("admin.login", null, null, {});
     res.append(
       "Set-Cookie",
       cookie(cookieName, token, {
@@ -246,7 +251,6 @@ export function vendorAuthService(config: Config, db: Database) {
         maxAge: TOKEN_LIFETIME_SECONDS,
       }),
     );
-    await db.recordVendorAudit("admin.login", null, null, {});
     res.json({
       authenticated: true,
       expiresAt: new Date(claims.exp * 1000).toISOString(),
@@ -263,7 +267,8 @@ export function vendorAuthService(config: Config, db: Database) {
   }
 
   async function logout(_req: Request, res: Response) {
-    await db.recordVendorAudit("admin.logout", null, null, {});
+    const { jti, exp } = res.locals.vendorSession!;
+    await db.revokeVendorSession(jti, exp);
     res.append(
       "Set-Cookie",
       cookie(cookieName, "", { ...cookieOptions, maxAge: 0 }),

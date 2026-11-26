@@ -345,7 +345,13 @@ export function createApp(
       ...menu
     } = row.published;
     res.json({
-      menu: { ...menu, items: menu.items.filter((item) => item.available) },
+      menu: {
+        ...menu,
+        restaurant: menu.restaurant.wifi.trim()
+          ? menu.restaurant
+          : { ...menu.restaurant, wifi: "", wifiPassword: "" },
+        items: menu.items.filter((item) => item.available),
+      },
       publishedAt: row.published_at.toISOString(),
       feedbackEnabled: row.feedback_enabled,
       socialLinks: publicSocialLinks(row.social_links),
@@ -555,6 +561,7 @@ export function createApp(
   );
   app.use("/api/venues", owner);
   app.get("/uploads/:file", limit("images", 1200, 300000), async (req, res) => {
+    res.set("Cache-Control", "private, no-store");
     const match =
       /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.webp$/.exec(
         String(req.params.file),
@@ -562,24 +569,24 @@ export function createApp(
     if (!match) throw new AppError(404, "Image not found.", "NOT_FOUND");
     const session = await auth.session(req);
     const result = await db.pool.query<{ data: Buffer; public: boolean }>(
-      `SELECT uploads.data, COALESCE(venues.published->'items' @> jsonb_build_array(jsonb_build_object('image',$2::text)),false) AS public
+      `SELECT uploads.data, visibility.public
        FROM uploads JOIN venues ON venues.id=uploads.venue_id
        JOIN users owner ON owner.id=venues.owner_id
+       CROSS JOIN LATERAL (SELECT COALESCE(venues.published->'items' @>
+         jsonb_build_array(jsonb_build_object('image',$2::text,'available',true)),false) AS public) visibility
        WHERE uploads.id=$1 AND owner.banned_at IS NULL
-         AND (venues.owner_id=$3::uuid OR venues.published->'items' @> jsonb_build_array(jsonb_build_object('image',$2::text)))`,
+         AND (venues.owner_id=$3::uuid OR visibility.public)`,
       [match[1], `/uploads/${req.params.file}`, session?.user.id ?? null],
     );
     const image = result.rows[0];
     if (!image) throw new AppError(404, "Image not found.", "NOT_FOUND");
-    res
-      .type("image/webp")
-      .set(
-        "Cache-Control",
-        image.public
-          ? "public, max-age=31536000, immutable"
-          : "private, no-store",
-      )
-      .send(image.data);
+    if (image.public) {
+      res
+        .set("Cache-Control", "private, no-cache")
+        .set("ETag", `"${match[1]}"`);
+      if (req.fresh) return res.status(304).end();
+    }
+    res.type("image/webp").send(image.data);
   });
   app.use("/api", (_req, _res) => {
     throw new AppError(404, "Endpoint not found.", "NOT_FOUND");

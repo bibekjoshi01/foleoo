@@ -79,7 +79,7 @@ async function login(code: string) {
 }
 async function loginVendor() {
   const agent = supertest.agent(app);
-  await agent
+  const signedIn = await agent
     .post("/api/vendor/auth/login")
     .set("Origin", config.PUBLIC_URL)
     .send({
@@ -88,7 +88,10 @@ async function loginVendor() {
     })
     .expect(200);
   const session = await agent.get("/api/vendor/auth/session").expect(200);
-  return { agent, csrfToken: session.body.csrfToken as string };
+  const cookie = (
+    signedIn.headers["set-cookie"] as unknown as string[]
+  )[0]!.split(";")[0]!;
+  return { agent, csrfToken: session.body.csrfToken as string, cookie };
 }
 async function read(owner: typeof ownerA, id: string) {
   return (await owner.agent.get(`/api/venues/${id}/menu`).expect(200))
@@ -372,6 +375,7 @@ test("CSRF token and same-origin checks protect every mutation", async () => {
 test("publishing exposes available dishes only, and draft changes do not leak", async () => {
   const initial = await read(ownerA, venueA);
   const menu = draftFor(initial);
+  menu.restaurant.wifiPassword = "leftover-test-password";
   menu.wifiQr = { ...menu.qr, template: "orbit", heading: "Guest Wi-Fi" };
   menu.socialQr = {
     platform: "instagram",
@@ -391,6 +395,7 @@ test("publishing exposes available dishes only, and draft changes do not leak", 
   assert.deepEqual(persisted.draft.socialQr, menu.socialQr);
   await publish(ownerA, venueA, saved.body.revision as number).expect(200);
   const before = await supertest(app).get(`/api/public/${venueA}`).expect(200);
+  assert.equal(before.body.menu.restaurant.wifiPassword, "");
   assert.equal(before.body.menu.qr, undefined);
   assert.equal(before.body.menu.wifiQr, undefined);
   assert.equal(before.body.menu.socialQr, undefined);
@@ -446,7 +451,7 @@ test("published menu openings aggregate by venue and stay owner-scoped", async (
   );
   assert.deepEqual(
     versions.rows.map((row) => row.version),
-    [1, 2, 3, 4, 5, 6, 7, 8],
+    [1, 2, 3, 4, 5, 6, 7, 8, 9],
   );
 
   await supertest(app).post(`/api/public/${venueA}/view`).expect(204);
@@ -571,7 +576,10 @@ test("uploads reject spoofed and oversized files, strip metadata, and keep draft
   const result = await upload(png).expect(201);
   imageUrl = result.body.url as string;
   assert.match(imageUrl, /^\/uploads\/[0-9a-f-]{36}\.webp$/);
-  await supertest(app).get(imageUrl).expect(404);
+  await supertest(app)
+    .get(imageUrl)
+    .expect("Cache-Control", "private, no-store")
+    .expect(404);
   await ownerB.agent.get(imageUrl).expect(404);
   const image = await ownerA.agent
     .get(imageUrl)
@@ -592,7 +600,28 @@ test("a tenant cannot attach another tenant’s image; published photos become p
   const saved = await put(ownerA, venueA, a.draft, a.revision).expect(200);
   await publish(ownerA, venueA, saved.body.revision as number).expect(200);
   const image = await supertest(app).get(imageUrl).expect(200);
-  assert.match(image.headers["cache-control"], /public.*immutable/);
+  assert.equal(image.headers["cache-control"], "private, no-cache");
+  await supertest(app)
+    .get(imageUrl)
+    .set("If-None-Match", image.headers.etag)
+    .expect(304);
+  const latest = await read(ownerA, venueA);
+  latest.draft.items[0]!.available = false;
+  const hidden = await put(
+    ownerA,
+    venueA,
+    latest.draft,
+    latest.revision,
+  ).expect(200);
+  await publish(ownerA, venueA, hidden.body.revision).expect(200);
+  await supertest(app)
+    .get(imageUrl)
+    .set("If-None-Match", image.headers.etag)
+    .expect(404);
+  await ownerA.agent
+    .get(imageUrl)
+    .expect("Cache-Control", "private, no-store")
+    .expect(200);
 });
 test("storage and rate-limit state survive new database connections", async () => {
   const key = `test:${randomUUID()}`;
@@ -896,6 +925,10 @@ test("vendor admin is isolated from owner auth and can safely manage accounts", 
     .set("X-CSRF-Token", admin.csrfToken)
     .expect(204);
   await admin.agent.get("/api/vendor/auth/session").expect(401);
+  await supertest(app)
+    .get("/api/vendor/auth/session")
+    .set("Cookie", admin.cookie)
+    .expect(401);
   await admin.agent.get("/api/vendor/overview").expect(401);
 });
 

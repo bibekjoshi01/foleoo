@@ -1,16 +1,10 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Leaf, X } from "lucide-react";
 import type { Currency, MenuItem } from "../../shared/menu.js";
 import { ItemPrice, OfferBadge } from "../ui/ItemPricing.js";
-import { YouTubePlayer, YouTubeVideo } from "../ui/YouTubeVideo.js";
+import { YouTubePlayer } from "../ui/YouTubeVideo.js";
 
-function MobileItemMedia({
-  item,
-  videoId,
-}: {
-  item: MenuItem;
-  videoId: string;
-}) {
+function ItemMedia({ item, videoId }: { item: MenuItem; videoId: string }) {
   const track = useRef<HTMLDivElement>(null);
   const trackId = useId();
   const [video, setVideo] = useState(false);
@@ -113,16 +107,6 @@ export function ItemDetails({
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const [failed, setFailed] = useState(false);
-  const [compact, setCompact] = useState(false);
-  useLayoutEffect(() => {
-    const container = ref.current?.closest<HTMLElement>(".gm-root");
-    if (!container || !item.youtubeVideoId) return;
-    const update = () => setCompact(container.clientWidth < 600);
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(container);
-    return () => observer.disconnect();
-  }, [item.youtubeVideoId]);
   useEffect(() => {
     const dialog = ref.current!;
     const overflow = document.body.style.overflow;
@@ -158,8 +142,8 @@ export function ItemDetails({
             <X size={22} aria-hidden="true" />
           </button>
         </header>
-        {compact && item.youtubeVideoId ? (
-          <MobileItemMedia
+        {item.youtubeVideoId ? (
+          <ItemMedia
             key={item.youtubeVideoId}
             item={item}
             videoId={item.youtubeVideoId}
@@ -197,13 +181,6 @@ export function ItemDetails({
           )}
           {item.description && (
             <p className="gm-item-details-description">{item.description}</p>
-          )}
-          {!compact && item.youtubeVideoId && (
-            <YouTubeVideo
-              key={item.youtubeVideoId}
-              id={item.youtubeVideoId}
-              title={item.name}
-            />
           )}
         </div>
       </div>

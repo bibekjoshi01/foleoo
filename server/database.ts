@@ -896,6 +896,22 @@ export class Database {
       );
     return this.transaction(async (client) => {
       const row = await this.lockVenue(client, venueId, userId, revision);
+      if (menu.items.some((item) => item.youtubeVideoId)) {
+        const previousVideos = new Map(
+          row.draft.items.map((item) => [item.id, item.youtubeVideoId]),
+        );
+        const addsVideo = menu.items.some(
+          (item) =>
+            item.youtubeVideoId &&
+            previousVideos.get(item.id) !== item.youtubeVideoId,
+        );
+        if (addsVideo && (await this.lockAccountPlan(client, userId)) !== "pro")
+          throw new AppError(
+            403,
+            "A Pro plan is required to add menu videos.",
+            "PRO_REQUIRED",
+          );
+      }
       const images = [
         ...new Set(
           menu.items

@@ -40,6 +40,8 @@ import {
   vendorVenueUpdateSchema,
 } from "../shared/vendor.js";
 import { publicSocialLinks } from "../shared/social.js";
+import { itemsForGuestPlan } from "../shared/youtube.js";
+import type { AccountPlan } from "../shared/plan.js";
 
 export function createApp(
   config: Config,
@@ -93,6 +95,7 @@ export function createApp(
             : ["'self'", "ws:", "wss:"],
           objectSrc: ["'none'"],
           frameAncestors: ["'none'"],
+          frameSrc: ["https://www.youtube-nocookie.com"],
           formAction: ["'self'"],
           upgradeInsecureRequests: config.production ? [] : null,
         },
@@ -325,11 +328,12 @@ export function createApp(
   app.get("/api/public/:id", async (req, res) => {
     const result = await db.pool.query<{
       published: Menu;
+      plan: AccountPlan;
       published_at: Date;
       feedback_enabled: boolean;
       social_links: Record<string, string> | null;
     }>(
-      `SELECT venue.published,venue.published_at,venue.feedback_enabled,
+      `SELECT owner.plan,venue.published,venue.published_at,venue.feedback_enabled,
               venue.draft->'socialQr'->'links' AS social_links
        FROM venues venue JOIN users owner ON owner.id=venue.owner_id
        WHERE venue.id=$1 AND venue.published IS NOT NULL AND owner.banned_at IS NULL`,
@@ -350,7 +354,10 @@ export function createApp(
         restaurant: menu.restaurant.wifi.trim()
           ? menu.restaurant
           : { ...menu.restaurant, wifi: "", wifiPassword: "" },
-        items: menu.items.filter((item) => item.available),
+        items: itemsForGuestPlan(
+          menu.items.filter((item) => item.available),
+          row.plan,
+        ),
       },
       publishedAt: row.published_at.toISOString(),
       feedbackEnabled: row.feedback_enabled,

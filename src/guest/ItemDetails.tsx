@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Leaf, X } from "lucide-react";
 import type { Currency, MenuItem } from "../../shared/menu.js";
 import { ItemPrice, OfferBadge } from "../ui/ItemPricing.js";
+import { YouTubeVideo } from "../ui/YouTubeVideo.js";
 
 export function ItemPhoto({ item }: { item: MenuItem }) {
   const [failed, setFailed] = useState(false);
@@ -100,6 +101,13 @@ export function ItemDetails({
           )}
           {item.description && (
             <p className="gm-item-details-description">{item.description}</p>
+          )}
+          {item.youtubeVideoId && (
+            <YouTubeVideo
+              key={item.youtubeVideoId}
+              id={item.youtubeVideoId}
+              title={item.name}
+            />
           )}
         </div>
       </div>

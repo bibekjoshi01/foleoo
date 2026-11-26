@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { qrTemplates } from "./qr-templates.js";
+import { youtubeIdPattern } from "./youtube.js";
 import {
   socialPlatforms,
   socialUrlError,
@@ -32,6 +33,10 @@ export const menuItemSchema = z
     // Optional fields keep existing menus and imports valid without backfilling data.
     offer: z.boolean().optional(),
     offerPrice: itemPriceSchema.optional(),
+    youtubeVideoId: z
+      .string()
+      .regex(youtubeIdPattern, "Invalid YouTube video ID.")
+      .optional(),
     image: z
       .string()
       .max(200)

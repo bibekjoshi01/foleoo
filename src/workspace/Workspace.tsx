@@ -28,6 +28,7 @@ import { Brand, Dialog } from "../ui/common.js";
 import GuestMenu from "../guest/GuestMenu.js";
 import { download } from "../qr.js";
 import { planNames } from "../../shared/plan.js";
+import { itemsForGuestPlan } from "../../shared/youtube.js";
 import { guestContent } from "../menu-utils.js";
 import { publicSocialLinks } from "../../shared/social.js";
 import MenuEditor from "./MenuEditor.js";
@@ -248,6 +249,10 @@ export default function Workspace() {
     );
   const state = model.state;
   const menu = state.draft;
+  const previewMenu = {
+    ...menu,
+    items: itemsForGuestPlan(menu.items, session.user.plan),
+  };
   const changed =
     !state.published || guestContent(menu) !== guestContent(state.published);
   const available = menu.items.filter((item) => item.available).length;
@@ -487,7 +492,7 @@ export default function Workspace() {
                 className="ws-sidebar-device"
               >
                 <GuestMenu
-                  menu={menu}
+                  menu={previewMenu}
                   preview
                   socialLinks={publicSocialLinks(menu.socialQr?.links)}
                 />
@@ -568,7 +573,7 @@ export default function Workspace() {
             className="ws-dialog-device"
           >
             <GuestMenu
-              menu={menu}
+              menu={previewMenu}
               preview
               socialLinks={publicSocialLinks(menu.socialQr?.links)}
             />

@@ -21,6 +21,9 @@ import { ApiError, uploadImage, errorMessage } from "../api.js";
 import { compressMenuPhoto } from "../image-compression.js";
 import { getItemOffer, normalizeSearch, plural } from "../menu-utils.js";
 import { Dialog, Field } from "../ui/common.js";
+import { useOwner } from "../auth.js";
+import { youtubeIdFromLink } from "../../shared/youtube.js";
+import { YouTubeVideo } from "../ui/YouTubeVideo.js";
 import { ItemPrice, OfferBadge } from "../ui/ItemPricing.js";
 import type { EditorProps, SaveResult } from "./types.js";
 
@@ -48,6 +51,13 @@ function ItemDialog({
   onClose: () => void;
   onGoPlan: () => void;
 }) {
+  const { session } = useOwner();
+  const pro = session.user.plan === "pro";
+  const savedVideoLink = item.youtubeVideoId
+    ? `https://www.youtube.com/watch?v=${item.youtubeVideoId}`
+    : "";
+  const [videoLink, setVideoLink] = useState(savedVideoLink);
+  const videoId = youtubeIdFromLink(videoLink);
   const [form, setForm] = useState<ItemDraft>({
     ...item,
     price: isNew ? "" : item.price,
@@ -74,7 +84,7 @@ function ItemDialog({
   const close = () => {
     if (busy || uploading) return;
     if (
-      JSON.stringify(form) === original ||
+      (JSON.stringify(form) === original && videoLink === savedVideoLink) ||
       window.confirm("Discard unsaved item changes?")
     )
       onClose();
@@ -120,6 +130,12 @@ function ItemDialog({
         onSubmit={async (event) => {
           event.preventDefault();
           setError("");
+          if (pro && videoLink.trim() && !videoId) {
+            setError(
+              "Enter a YouTube video link, such as a watch, Shorts, or youtu.be link.",
+            );
+            return;
+          }
           const price = Number(form.price);
           if (
             !form.name.trim() ||
@@ -138,6 +154,7 @@ function ItemDialog({
             form.offerPrice === "" ? undefined : Number(form.offerPrice);
           const parsed = menuItemSchema.safeParse({
             ...form,
+            youtubeVideoId: pro ? videoId : item.youtubeVideoId,
             name: form.name.trim(),
             price,
             offerPrice:
@@ -238,6 +255,30 @@ function ItemDialog({
                 View Your Plan
               </button>
             </div>
+          )}
+          {pro && (
+            <>
+              <Field
+                label="YouTube Video (Optional)"
+                hint="Choose a video that allows embedding."
+              >
+                <input
+                  type="url"
+                  inputMode="url"
+                  maxLength={2048}
+                  placeholder="https://www.youtube.com/watch?v=…"
+                  value={videoLink}
+                  onChange={(event) => setVideoLink(event.target.value)}
+                />
+              </Field>
+              {videoId && (
+                <YouTubeVideo
+                  key={videoId}
+                  id={videoId}
+                  title={form.name || "this menu item"}
+                />
+              )}
+            </>
           )}
           <Field label="Item Name">
             <input

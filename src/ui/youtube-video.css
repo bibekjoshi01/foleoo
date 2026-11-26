@@ -1,0 +1,20 @@
+.item-video {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin: 12px 0;
+}
+.item-video iframe {
+  display: block;
+  width: 100%;
+  min-height: 200px;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: 8px;
+  background: #111;
+}
+.item-video a {
+  color: var(--muted);
+  text-decoration: underline;
+  font-size: 14px;
+}

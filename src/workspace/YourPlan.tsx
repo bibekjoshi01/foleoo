@@ -196,7 +196,7 @@ export default function YourPlan() {
           </li>
           <li>
             <Check size={17} aria-hidden="true" />
-            Video Uploads
+            YouTube Videos on Menu Items
           </li>
           <li>
             <Check size={17} aria-hidden="true" />

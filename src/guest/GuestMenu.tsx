@@ -11,12 +11,13 @@ import {
   MessageCircle,
   Globe,
   Phone,
+  Play,
   Search,
   Utensils,
   Wifi,
   X,
 } from "lucide-react";
-import type { Menu, MenuItem, PublicMenu } from "../../shared/menu.js";
+import type { Menu, PublicMenu } from "../../shared/menu.js";
 import type { PublicSocialLink } from "../../shared/social.js";
 import {
   contrastText,
@@ -89,12 +90,13 @@ export default function GuestMenu({
 }) {
   const [category, setCategory] = useState("all");
   const [query, setQuery] = useState("");
-  const [selectedItem, setSelectedItem] = useState<MenuItem | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showFeedback, setShowFeedback] = useState(false);
   const [showVenueAbout, setShowVenueAbout] = useState(false);
   const instanceId = useId();
   const resultsId = `${instanceId}-menu-items`;
   const available = visibleMenuItems(menu);
+  const selectedItem = available.find((item) => item.id === selectedId);
   const matches = visibleMenuItems(menu, query);
   const categories = menu.categories.filter((category) =>
     available.some((item) => item.category === category.id),
@@ -331,6 +333,11 @@ export default function GuestMenu({
                             <div className="gm-item-heading">
                               <h3>{item.name}</h3>
                               <OfferBadge item={item} />
+                              {item.youtubeVideoId && (
+                                <span className="gm-label">
+                                  <Play size={12} aria-hidden="true" /> Video
+                                </span>
+                              )}
                             </div>
                             <div className="gm-item-meta">
                               <ItemPrice
@@ -353,13 +360,13 @@ export default function GuestMenu({
                           <button
                             type="button"
                             className="gm-item-open"
-                            aria-label={`View ${item.name}`}
+                            aria-label={`View ${item.name}${item.youtubeVideoId ? " with video" : ""}`}
                             aria-haspopup="dialog"
                             onClick={(event) => {
                               event.currentTarget.focus({
                                 preventScroll: true,
                               });
-                              setSelectedItem(item);
+                              setSelectedId(item.id);
                             }}
                           />
                         </article>
@@ -446,7 +453,7 @@ export default function GuestMenu({
               (section) => section.id === selectedItem.category,
             )?.name
           }
-          onClose={() => setSelectedItem(null)}
+          onClose={() => setSelectedId(null)}
         />
       )}
       {showVenueAbout && (

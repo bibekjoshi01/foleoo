@@ -1025,6 +1025,48 @@ test("only a vendor can change plans and quotas follow the account through upgra
   );
 });
 
+test("menu item videos require Pro and follow publication, availability and plan changes", async () => {
+  const owner = await login("owner-video");
+  const { id } = (
+    await owner.agent
+      .post("/api/venues")
+      .set("Origin", config.PUBLIC_URL)
+      .set("X-CSRF-Token", owner.session.csrfToken)
+      .send({ name: "Video venue" })
+      .expect(201)
+  ).body;
+  const initial = await read(owner, id);
+  const menu = draftFor(initial);
+  const item = menu.items[0]!;
+  const guests = async () =>
+    (await supertest(app).get(`/api/public/${id}`).expect(200)).body.menu
+      .items as Menu["items"];
+  item.youtubeVideoId = "M7lc1UVf-VE";
+  await put(owner, id, menu, initial.revision).expect(403);
+  await db.vendorSetPlan(owner.session.user.id, "pro");
+  const saved = await put(owner, id, menu, initial.revision).expect(200);
+  await supertest(app).get(`/api/public/${id}`).expect(404);
+  const published = await publish(owner, id, saved.body.revision).expect(200);
+  assert.equal((await guests())[0]?.youtubeVideoId, item.youtubeVideoId);
+  await db.vendorSetPlan(owner.session.user.id, "free");
+  assert.equal((await guests())[0]?.youtubeVideoId, undefined);
+  item.name = "Updated dish";
+  const updated = await put(owner, id, menu, published.body.revision).expect(
+    200,
+  );
+  item.youtubeVideoId = "aqz-KE-bpKQ";
+  await put(owner, id, menu, updated.body.revision).expect(403);
+  await db.vendorSetPlan(owner.session.user.id, "pro");
+  assert.equal((await guests())[0]?.youtubeVideoId, "M7lc1UVf-VE");
+  item.available = false;
+  const hidden = await put(owner, id, menu, updated.body.revision).expect(200);
+  await publish(owner, id, hidden.body.revision).expect(200);
+  assert.equal(
+    (await guests()).find((entry) => entry.id === item.id),
+    undefined,
+  );
+});
+
 test("OAuth requests are throttled across requests", async () => {
   let status = 0;
   for (let i = 0; i < 22; i++) {

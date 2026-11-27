@@ -17,3 +17,14 @@ export interface OrderLocation {
   id: string;
   name: string;
 }
+
+const locationListSchema = z
+  .array(z.object({ id: locationIdSchema, name: locationNameSchema }).strict())
+  .refine(
+    (items) => new Set(items.map((item) => item.id)).size === items.length,
+    "Each location must have a unique ID.",
+  );
+export const locationEditSchema = z
+  .object({ previous: locationListSchema, locations: locationListSchema })
+  .strict();
+export type LocationEdit = z.infer<typeof locationEditSchema>;

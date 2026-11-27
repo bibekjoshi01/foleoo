@@ -1365,7 +1365,7 @@ test("table orders use published offer prices, enter one venue queue once, and r
     guestResult.status === 200 ? "cancelled" : "accepted",
   );
 });
-test("location cards are venue-scoped, keep their URL across renames and preserve receipts after retirement", async () => {
+test("location cards are venue-scoped, keep their URL across renames and preserve receipts after retirement", async (t) => {
   const owner = await login("owner-locations");
   const other = await login("owner-other-locations");
   const headers = {
@@ -1481,6 +1481,56 @@ test("location cards are venue-scoped, keep their URL across renames and preserv
       }).expect(409)
     ).body.code,
     "LOCATION_CHANGED",
+  );
+  await t.test(
+    "location manager saves a whole list atomically and detects stale edits",
+    async () => {
+      const patio = { id: randomUUID(), name: "Patio" },
+        cabin = { id: randomUUID(), name: "Cabin" };
+      const write = (previous: (typeof patio)[], locations: (typeof patio)[]) =>
+        owner.agent.put(path).set(headers).send({ previous, locations });
+      await other.agent
+        .put(path)
+        .set({
+          Origin: config.PUBLIC_URL,
+          "X-CSRF-Token": other.session.csrfToken,
+        })
+        .send({ previous: [], locations: [patio] })
+        .expect(404);
+      const original = [cabin, patio];
+      assert.deepEqual((await write([], original).expect(200)).body, original);
+      await write([], original).expect(200);
+      const swapped = [
+        { ...patio, name: "Cabin" },
+        { ...cabin, name: "Patio" },
+      ];
+      assert.deepEqual(
+        (await write(original, swapped).expect(200)).body,
+        swapped,
+      );
+      assert.equal(
+        (await write(original, []).expect(409)).body.code,
+        "LOCATIONS_CHANGED",
+      );
+      await write(swapped, [
+        { ...cabin, name: "Cabin" },
+        { id: randomUUID(), name: "CABIN" },
+      ]).expect(409);
+      assert.deepEqual((await owner.agent.get(path)).body, swapped);
+      await write(swapped, [swapped[1]!]).expect(200);
+      assert.equal(
+        (await supertest(app).get(guest + "?location=" + patio.id)).body
+          .orderLocation,
+        null,
+      );
+      assert.deepEqual(
+        (await supertest(app).get(guest + "?location=" + cabin.id)).body
+          .orderLocation,
+        swapped[1],
+      );
+      await db.vendorSetPlan(owner.session.user.id, "free");
+      await write([swapped[1]!], []).expect(404);
+    },
   );
 });
 

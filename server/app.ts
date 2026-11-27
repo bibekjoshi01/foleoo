@@ -1,10 +1,12 @@
 import {
   listLocations,
+  editLocations,
   saveLocation,
   retireLocation,
 } from "./order-locations.js";
 import {
   locationInputSchema,
+  locationEditSchema,
   locationIdSchema,
   type OrderLocation,
 } from "../shared/order-locations.js";
@@ -490,6 +492,16 @@ export function createApp(
         db,
         String(req.params.id),
         res.locals.session!.user.id,
+      ),
+    ),
+  );
+  owner.put("/:id/order-locations", async (req, res) =>
+    res.json(
+      await editLocations(
+        db,
+        String(req.params.id),
+        res.locals.session!.user.id,
+        locationEditSchema.parse(req.body),
       ),
     ),
   );

@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { ShoppingBag, ReceiptText } from "lucide-react";
 import { z } from "zod";
 import { orderRequestSchema, type Ticket } from "../../shared/orders.js";
 import type { PublicMenuResponse } from "../../shared/menu.js";
 import { ApiError, errorMessage, request } from "../api.js";
-import { getItemOffer, formatPrice } from "../menu-utils.js";
+import { contrastText, getItemOffer, formatPrice } from "../menu-utils.js";
 import { Dialog, Field } from "../ui/common.js";
 import OrderReceipt from "./OrderReceipt.js";
 import GuestMenu from "./GuestMenu.js";
@@ -196,38 +196,49 @@ export default function GuestOrdering({
   }
   const hasBar = !!(count || state.pending || state.receipt);
   return (
-    <>
+    <div
+      className={hasBar ? "guest-with-order-actions" : undefined}
+      style={
+        {
+          "--gm-accent": menu.restaurant.accent,
+          "--gm-on-accent": contrastText(menu.restaurant.accent),
+        } as CSSProperties
+      }
+    >
+      {hasBar && (
+        <nav className="gm-order-fabs" aria-label="Your order">
+          {(count > 0 || state.pending) && (
+            <button
+              className="gm-fab"
+              aria-haspopup="dialog"
+              onClick={() => {
+                setError("");
+                setPanel("cart");
+              }}
+            >
+              <ShoppingBag size={18} />
+              <span>
+                View Cart ({count})
+                <span className="gm-cart-amount"> {price(total)}</span>
+              </span>
+            </button>
+          )}
+          {state.receipt && (
+            <button
+              className="gm-fab gm-orders-shortcut"
+              aria-haspopup="dialog"
+              onClick={() => {
+                setError("");
+                setPanel("receipt");
+              }}
+            >
+              <ReceiptText size={17} />
+              <span>My Orders ({state.receipts.length})</span>
+            </button>
+          )}
+        </nav>
+      )}
       <GuestMenu
-        orderActions={
-          hasBar && (
-            <nav className="order-dock" aria-label="Your order">
-              {(count > 0 || state.pending) && (
-                <button
-                  className="button primary"
-                  onClick={() => {
-                    setError("");
-                    setPanel("cart");
-                  }}
-                >
-                  <ShoppingBag size={18} />
-                  View Cart ({count}) · {price(total)}
-                </button>
-              )}
-              {state.receipt && (
-                <button
-                  className="button secondary"
-                  onClick={() => {
-                    setError("");
-                    setPanel("receipt");
-                  }}
-                >
-                  <ReceiptText size={17} />
-                  My Orders ({state.receipts.length})
-                </button>
-              )}
-            </nav>
-          )
-        }
         menu={menu}
         feedbackEnabled={data.feedbackEnabled}
         socialLinks={data.socialLinks}
@@ -372,6 +383,6 @@ export default function GuestOrdering({
           />
         </Dialog>
       )}
-    </>
+    </div>
   );
 }

@@ -11,16 +11,41 @@
   font-weight: 650;
   cursor: pointer;
 }
-.order-dock {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding-bottom: 8px;
+.guest-with-order-actions {
+  --order-actions-top: max(10px, env(safe-area-inset-top));
+  --order-actions-space: calc(var(--order-actions-top) + 60px);
+  padding-top: var(--order-actions-space);
+  background: var(--gm-accent);
 }
-.order-dock button {
-  max-width: 100%;
+.guest-with-order-actions .gm-tools {
+  top: var(--order-actions-space);
+}
+.guest-with-order-actions .gm-category-sidebar {
+  top: calc(var(--order-actions-space) + 12px);
+}
+.gm-order-fabs {
+  position: fixed;
+  z-index: 30;
+  top: var(--order-actions-top);
+  right: max(16px, env(safe-area-inset-right));
+  left: max(16px, env(safe-area-inset-left));
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+.gm-order-fabs .gm-fab {
+  pointer-events: auto;
+  min-width: 0;
+  border-color: color-mix(in srgb, var(--gm-on-accent) 50%, var(--gm-accent));
+}
+.gm-cart-amount::before {
+  content: "· ";
+}
+.gm-order-fabs .gm-orders-shortcut {
+  background: white;
+  color: #254336;
+  border-color: #d2ddd4;
 }
 .order-form {
   display: grid;
@@ -58,9 +83,16 @@
   height: 36px;
   cursor: pointer;
 }
-@media (max-width: 700px) {
-  .order-dock button {
-    flex: 1 1 auto;
+@media (max-width: 600px) {
+  .gm-order-fabs .gm-fab {
+    padding: 0 12px;
+  }
+  .gm-cart-amount::before {
+    content: none;
+  }
+  .gm-order-fabs .gm-cart-amount {
+    display: block;
+    font-size: 11px;
   }
 }
 .order-cancel {

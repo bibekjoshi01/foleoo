@@ -4,7 +4,6 @@ import {
   useId,
   useState,
   type CSSProperties,
-  type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -137,7 +136,6 @@ export default function GuestMenu({
   socialLinks = [],
   onAdd,
   quantities = {},
-  orderActions,
 }: {
   menu: Menu | PublicMenu;
   preview?: boolean;
@@ -145,7 +143,6 @@ export default function GuestMenu({
   socialLinks?: PublicSocialLink[];
   onAdd?: (id: string) => void;
   quantities?: Record<string, number>;
-  orderActions?: ReactNode;
 }) {
   const [category, setCategory] = useState("all");
   const [query, setQuery] = useState("");
@@ -335,46 +332,38 @@ export default function GuestMenu({
             <nav aria-label="Menu Categories">{navigation}</nav>
           </aside>
           <div className="gm-main">
-            {(available.length > 0 || orderActions) && (
+            {available.length > 0 && (
               <div className="gm-tools">
-                {orderActions}
-                {available.length > 0 && (
-                  <>
-                    <div className="gm-search-row">
-                      <label className="gm-search">
-                        <Search size={19} aria-hidden="true" />
-                        <input
-                          type="search"
-                          aria-label="Search Menu"
-                          placeholder="Search Menu"
-                          value={query}
-                          onChange={(event) => {
-                            setQuery(event.target.value);
-                            setCategory("all");
-                          }}
-                        />
-                        {query && (
-                          <button
-                            type="button"
-                            aria-label="Clear Search"
-                            onClick={() => setQuery("")}
-                          >
-                            <X size={18} />
-                          </button>
-                        )}
-                      </label>
-                      <span className="gm-currency">
-                        Prices in {restaurant.currency}
-                      </span>
-                    </div>
-                    <nav
-                      className="gm-category-tabs"
-                      aria-label="Menu Categories"
-                    >
-                      {navigation}
-                    </nav>
-                  </>
-                )}
+                <div className="gm-search-row">
+                  <label className="gm-search">
+                    <Search size={19} aria-hidden="true" />
+                    <input
+                      type="search"
+                      aria-label="Search Menu"
+                      placeholder="Search Menu"
+                      value={query}
+                      onChange={(event) => {
+                        setQuery(event.target.value);
+                        setCategory("all");
+                      }}
+                    />
+                    {query && (
+                      <button
+                        type="button"
+                        aria-label="Clear Search"
+                        onClick={() => setQuery("")}
+                      >
+                        <X size={18} />
+                      </button>
+                    )}
+                  </label>
+                  <span className="gm-currency">
+                    Prices in {restaurant.currency}
+                  </span>
+                </div>
+                <nav className="gm-category-tabs" aria-label="Menu Categories">
+                  {navigation}
+                </nav>
               </div>
             )}
             <div id={resultsId} className="gm-results" tabIndex={-1}>
@@ -525,7 +514,7 @@ export default function GuestMenu({
         createPortal(
           <button
             type="button"
-            className="gm-feedback-fab"
+            className="gm-fab gm-feedback-fab"
             aria-haspopup="dialog"
             style={
               {

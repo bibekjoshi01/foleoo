@@ -1,3 +1,11 @@
+import {
+  changeOrderStatus,
+  orderInbox,
+  placeOrder,
+  readReceipt,
+  setOrdering,
+} from "./orders.js";
+import { orderRequestSchema, orderStatusSchema } from "../shared/orders.js";
 import express, {
   type ErrorRequestHandler,
   type RequestHandler,
@@ -331,9 +339,10 @@ export function createApp(
       plan: AccountPlan;
       published_at: Date;
       feedback_enabled: boolean;
+      ordering_enabled: boolean;
       social_links: Record<string, string> | null;
     }>(
-      `SELECT owner.plan,venue.published,venue.published_at,venue.feedback_enabled,
+      `SELECT owner.plan,venue.published,venue.published_at,venue.feedback_enabled,venue.ordering_enabled,
               venue.draft->'socialQr'->'links' AS social_links
        FROM venues venue JOIN users owner ON owner.id=venue.owner_id
        WHERE venue.id=$1 AND venue.published IS NOT NULL AND owner.banned_at IS NULL`,
@@ -365,8 +374,30 @@ export function createApp(
       },
       publishedAt: row.published_at.toISOString(),
       feedbackEnabled: row.feedback_enabled,
+      orderingEnabled: row.plan === "pro" && row.ordering_enabled,
       socialLinks: publicSocialLinks(row.social_links),
     });
+  });
+  app.post(
+    "/api/public/:id/orders",
+    limit("place-order", 30, 60000),
+    async (req, res) => {
+      res
+        .status(201)
+        .json(
+          await placeOrder(
+            db,
+            String(req.params.id),
+            orderRequestSchema.parse(req.body),
+          ),
+        );
+    },
+  );
+  app.post("/api/public/:id/orders/receipt", async (req, res) => {
+    const requestId = orderRequestSchema.shape.requestId.parse(
+      req.body?.requestId,
+    );
+    res.json(await readReceipt(db, String(req.params.id), requestId));
   });
   app.post(
     "/api/public/:id/feedback",
@@ -420,6 +451,37 @@ export function createApp(
         days,
       ),
     );
+  });
+  owner.get("/:id/orders", async (req, res) => {
+    res.json(
+      await orderInbox(
+        db,
+        String(req.params.id),
+        res.locals.session!.user.id,
+        req.query.view === "history",
+        feedbackOffsetSchema.parse(req.query.offset),
+      ),
+    );
+  });
+  owner.put("/:id/orders/enabled", async (req, res) => {
+    const { enabled } = feedbackEnabledSchema.parse(req.body);
+    await setOrdering(
+      db,
+      String(req.params.id),
+      res.locals.session!.user.id,
+      enabled,
+    );
+    res.json({ enabled });
+  });
+  owner.put("/:id/orders/:orderId/status", async (req, res) => {
+    await changeOrderStatus(
+      db,
+      String(req.params.id),
+      res.locals.session!.user.id,
+      orderRequestSchema.shape.requestId.parse(req.params.orderId),
+      orderStatusSchema.exclude(["new"]).parse(req.body?.status),
+    );
+    res.sendStatus(204);
   });
   owner.get("/:id/feedback", async (req, res) => {
     const offset = feedbackOffsetSchema.parse(req.query.offset);

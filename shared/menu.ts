@@ -255,6 +255,7 @@ export interface PublicMenuResponse {
   menu: PublicMenu;
   publishedAt: string;
   feedbackEnabled: boolean;
+  orderingEnabled: boolean;
   socialLinks: PublicSocialLink[];
 }
 export interface Venue {

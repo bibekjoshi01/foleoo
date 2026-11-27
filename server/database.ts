@@ -142,6 +142,25 @@ const migrations: Migration[] = [
       expires_at timestamptz NOT NULL
     )`,
   },
+  {
+    version: 10,
+    sql: `ALTER TABLE venues ADD COLUMN ordering_enabled boolean NOT NULL DEFAULT false;
+      CREATE TABLE venue_orders (
+        id uuid PRIMARY KEY,
+        venue_id text NOT NULL REFERENCES venues(id) ON DELETE CASCADE,
+        request_id uuid NOT NULL,
+        request_hash text NOT NULL,
+        table_label text NOT NULL,
+        currency text NOT NULL,
+        lines jsonb NOT NULL CHECK (jsonb_typeof(lines)='array'),
+        total_minor bigint NOT NULL CHECK (total_minor>=0),
+        status text NOT NULL DEFAULT 'new' CHECK (status IN ('new','accepted','completed','declined')),
+        created_at timestamptz NOT NULL DEFAULT now(),
+        UNIQUE(venue_id,request_id)
+      );
+      CREATE INDEX venue_order_queue ON venue_orders(venue_id,created_at,id) WHERE status IN ('new','accepted');
+      CREATE INDEX venue_order_history ON venue_orders(venue_id,created_at DESC,id DESC) WHERE status IN ('completed','declined');`,
+  },
 ];
 
 interface VendorCustomerRow {

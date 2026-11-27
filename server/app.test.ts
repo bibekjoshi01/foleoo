@@ -451,7 +451,7 @@ test("published menu openings aggregate by venue and stay owner-scoped", async (
   );
   assert.deepEqual(
     versions.rows.map((row) => row.version),
-    [1, 2, 3, 4, 5, 6, 7, 8, 9],
+    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
   );
 
   await supertest(app).post(`/api/public/${venueA}/view`).expect(204);
@@ -1156,6 +1156,114 @@ test("one published Pro ad per venue, including its banner image, follows public
   await supertest(app).get(ad.image).expect(404);
 });
 
+test("table orders use published offer prices, enter one venue queue once, and remain resolvable when paused", async () => {
+  const owner = await login("owner-ordering");
+  const other = await login("owner-order-visibility");
+  const headers = {
+    Origin: config.PUBLIC_URL,
+    "X-CSRF-Token": owner.session.csrfToken,
+  };
+  const otherHeaders = {
+    Origin: config.PUBLIC_URL,
+    "X-CSRF-Token": other.session.csrfToken,
+  };
+  const { id } = (
+    await owner.agent
+      .post("/api/venues")
+      .set(headers)
+      .send({ name: "Order Venue" })
+      .expect(201)
+  ).body;
+  const state = await read(owner, id);
+  const menu = draftFor(state);
+  const item = {
+    ...menu.items[0]!,
+    price: 4.5,
+    available: true,
+    offer: true,
+    offerPrice: 3.25,
+  };
+  menu.items = [item];
+  const saved = await put(owner, id, menu, state.revision).expect(200);
+  await publish(owner, id, saved.body.revision).expect(200);
+  const staff = `/api/venues/${id}/orders`,
+    guest = `/api/public/${id}/orders`;
+  const input = {
+    table: "8",
+    currency: menu.restaurant.currency,
+    requestId: randomUUID(),
+    lines: [{ itemId: item.id, quantity: 3, unitMinor: 325 }],
+  };
+  const post = (body: unknown) =>
+    supertest(app)
+      .post(guest)
+      .send(body as object);
+  const toggle = (enabled: boolean) =>
+    owner.agent
+      .put(staff + "/enabled")
+      .set(headers)
+      .send({ enabled });
+  await toggle(true).expect(403);
+  await post(input).expect(409);
+  await db.vendorSetPlan(owner.session.user.id, "pro");
+  await toggle(true).expect(200);
+  await post({ ...input, lines: [{ ...input.lines[0], quantity: 0 }] }).expect(
+    400,
+  );
+  await post({ ...input, lines: [{ ...input.lines[0], unitMinor: 1 }] }).expect(
+    409,
+  );
+  await post({
+    ...input,
+    lines: [{ ...input.lines[0], itemId: "unpublished" }],
+  }).expect(409);
+  const [one, two] = await Promise.all([
+    post(input).expect(201),
+    post(input).expect(201),
+  ]);
+  assert.deepEqual(one.body, two.body);
+  assert.equal(one.body.totalMinor, 975);
+  assert.equal(one.body.lines[0].name, item.name);
+  await post({ ...input, table: "9" }).expect(409);
+  await supertest(app).get(staff).expect(401);
+  await other.agent.get(staff).expect(404);
+  const inbox = await owner.agent.get(staff).expect(200);
+  assert.equal(inbox.body.orders.length, 1);
+  assert.equal(inbox.body.orders[0].table, "8");
+  assert.equal(inbox.body.orders[0].requestId, undefined);
+  const statusPath = staff + "/" + one.body.id + "/status";
+  await other.agent
+    .put(statusPath)
+    .set(otherHeaders)
+    .send({ status: "accepted" })
+    .expect(409);
+  await owner.agent
+    .put(statusPath)
+    .set(headers)
+    .send({ status: "completed" })
+    .expect(409);
+  await toggle(false).expect(200);
+  await db.vendorSetPlan(owner.session.user.id, "free");
+  await post({ ...input, requestId: randomUUID() }).expect(409);
+  await post(input).expect(201);
+  for (const status of ["accepted", "completed"]) {
+    await owner.agent.put(statusPath).set(headers).send({ status }).expect(204);
+    const receipt = await supertest(app)
+      .post(guest + "/receipt")
+      .send({ requestId: input.requestId })
+      .expect(200);
+    assert.equal(receipt.body.status, status);
+  }
+  await supertest(app)
+    .post(guest + "/receipt")
+    .send({ requestId: one.body.id })
+    .expect(404);
+  assert.equal((await owner.agent.get(staff)).body.orders.length, 0);
+  assert.equal(
+    (await owner.agent.get(staff + "?view=history")).body.orders.length,
+    1,
+  );
+});
 test("OAuth requests are throttled across requests", async () => {
   let status = 0;
   for (let i = 0; i < 22; i++) {

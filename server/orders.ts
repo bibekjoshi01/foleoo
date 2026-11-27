@@ -1,0 +1,184 @@
+import { createHash, randomUUID } from "node:crypto";
+import type { Database } from "./database.js";
+import { AppError } from "./errors.js";
+import type { Menu } from "../shared/menu.js";
+import { getItemOffer } from "../shared/pricing.js";
+import type { OrderRequest, OrderStatus, Ticket } from "../shared/orders.js";
+
+type TicketRow = Omit<Ticket, "createdAt" | "totalMinor"> & {
+  createdAt: Date;
+  totalMinor: string;
+};
+const ticketColumns = `o.id, o.table_label AS "table", o.currency, o.lines, o.total_minor AS "totalMinor", o.status, o.created_at AS "createdAt"`;
+function ticketFromRow(row: TicketRow): Ticket {
+  return {
+    id: row.id,
+    table: row.table,
+    currency: row.currency,
+    lines: row.lines,
+    status: row.status,
+    totalMinor: Number(row.totalMinor),
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
+export async function placeOrder(
+  db: Database,
+  venueId: string,
+  input: OrderRequest,
+): Promise<Ticket> {
+  return db.transaction(async (client) => {
+    const venue = (
+      await client.query<{ published: Menu | null; accepting: boolean }>(
+        `
+      SELECT v.published, (u.plan='pro' AND v.ordering_enabled) AS accepting
+      FROM venues v JOIN users u ON u.id=v.owner_id
+      WHERE v.id=$1 AND u.banned_at IS NULL FOR UPDATE OF v FOR SHARE OF u`,
+        [venueId],
+      )
+    ).rows[0];
+    if (!venue) throw new AppError(404, "Menu unavailable.");
+    const requestHash = createHash("sha256")
+      .update(JSON.stringify(input))
+      .digest("hex");
+    const prior = (
+      await client.query<TicketRow & { same: boolean }>(
+        `SELECT ${ticketColumns}, o.request_hash=$3 AS same FROM venue_orders o WHERE o.venue_id=$1 AND o.request_id=$2`,
+        [venueId, input.requestId, requestHash],
+      )
+    ).rows[0];
+    if (prior) {
+      if (!prior.same)
+        throw new AppError(
+          409,
+          "This order was already submitted. Check its receipt.",
+        );
+      return ticketFromRow(prior);
+    }
+    if (!venue.accepting || !venue.published)
+      throw new AppError(
+        409,
+        "This venue is not taking orders right now.",
+        "ORDERING_PAUSED",
+      );
+    const { items, restaurant } = venue.published;
+    const changed = () =>
+      new AppError(
+        409,
+        "The menu has changed. Review the latest items and prices before sending.",
+        "MENU_CHANGED",
+      );
+    if (input.currency !== restaurant.currency) throw changed();
+    const lines = input.lines.map((line) => {
+      const item = items.find((i) => i.id === line.itemId && i.available);
+      if (!item) throw changed();
+      const unitMinor = Math.round(
+        (getItemOffer(item)?.price ?? item.price) * 100,
+      );
+      if (unitMinor !== line.unitMinor) throw changed();
+      return {
+        itemId: item.id,
+        name: item.name,
+        quantity: line.quantity,
+        unitMinor,
+      };
+    });
+    const totalMinor = lines.reduce(
+      (total, line) => total + line.unitMinor * line.quantity,
+      0,
+    );
+    const result = await client.query<TicketRow>(
+      `INSERT INTO venue_orders AS o(id,venue_id,request_id,request_hash,table_label,currency,lines,total_minor)
+      VALUES($1,$2,$3,$4,$5,$6,$7::jsonb,$8) RETURNING ${ticketColumns}`,
+      [
+        randomUUID(),
+        venueId,
+        input.requestId,
+        requestHash,
+        input.table,
+        restaurant.currency,
+        JSON.stringify(lines),
+        totalMinor,
+      ],
+    );
+    return ticketFromRow(result.rows[0]!);
+  });
+}
+
+export async function readReceipt(
+  db: Database,
+  venueId: string,
+  requestId: string,
+): Promise<Ticket> {
+  const row = (
+    await db.pool.query<TicketRow>(
+      `SELECT ${ticketColumns} FROM venue_orders o JOIN venues v ON v.id=o.venue_id JOIN users u ON u.id=v.owner_id WHERE o.venue_id=$1 AND o.request_id=$2 AND u.banned_at IS NULL`,
+      [venueId, requestId],
+    )
+  ).rows[0];
+  if (!row) throw new AppError(404, "Receipt unavailable.");
+  return ticketFromRow(row);
+}
+export async function orderInbox(
+  db: Database,
+  venueId: string,
+  ownerId: string,
+  history: boolean,
+  offset: number,
+) {
+  const venue = (
+    await db.pool.query<{ enabled: boolean; pro: boolean }>(
+      "SELECT v.ordering_enabled AND u.plan='pro' AS enabled,u.plan='pro' AS pro FROM venues v JOIN users u ON u.id=v.owner_id WHERE v.id=$1 AND v.owner_id=$2",
+      [venueId, ownerId],
+    )
+  ).rows[0];
+  if (!venue) throw new AppError(404, "Venue not found.");
+  const orderBy = history
+    ? "o.status IN ('completed','declined') ORDER BY o.created_at DESC,o.id DESC"
+    : "o.status IN ('new','accepted') ORDER BY o.created_at,o.id";
+  const rows = (
+    await db.pool.query<TicketRow>(
+      `
+    SELECT ${ticketColumns} FROM venue_orders o JOIN venues v ON v.id=o.venue_id
+    WHERE v.id=$1 AND v.owner_id=$2 AND ${orderBy} LIMIT 51 OFFSET $3`,
+      [venueId, ownerId, offset],
+    )
+  ).rows;
+  return {
+    ...venue,
+    orders: rows.slice(0, 50).map(ticketFromRow),
+    hasMore: rows.length > 50,
+  };
+}
+export async function setOrdering(
+  db: Database,
+  venueId: string,
+  ownerId: string,
+  enabled: boolean,
+) {
+  const result = await db.pool.query(
+    "UPDATE venues v SET ordering_enabled=$3 FROM users u WHERE v.id=$1 AND v.owner_id=$2 AND u.id=v.owner_id AND u.plan='pro'",
+    [venueId, ownerId, enabled],
+  );
+  if (!result.rowCount)
+    throw new AppError(403, "A Pro venue is required to change ordering.");
+}
+export async function changeOrderStatus(
+  db: Database,
+  venueId: string,
+  ownerId: string,
+  id: string,
+  status: Exclude<OrderStatus, "new">,
+) {
+  const from = status === "completed" ? "accepted" : "new";
+  const result = await db.pool.query(
+    `UPDATE venue_orders o SET status=$4 FROM venues v
+    WHERE o.id=$3 AND o.venue_id=$1 AND v.id=o.venue_id AND v.owner_id=$2 AND o.status IN ($5,$4) RETURNING o.id`,
+    [venueId, ownerId, id, status, from],
+  );
+  if (!result.rowCount)
+    throw new AppError(
+      409,
+      "This order is unavailable or its status has changed. Refresh the queue.",
+    );
+}

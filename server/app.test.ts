@@ -445,6 +445,46 @@ test("guest feedback trims a supplied name and stores an empty name as null", as
     "Lovely coffee and friendly service.",
   );
 });
+test("order pages return 20 tickets and continue from the last ticket when the queue changes", async () => {
+  const url = `/api/venues/${venueA}/orders`;
+  const lines = JSON.stringify([
+    { itemId: "drink", name: "Coffee", unitMinor: 200, quantity: 1 },
+  ]);
+  await db.pool.query(
+    `INSERT INTO venue_orders (id,venue_id,request_id,request_hash,table_label,currency,lines,total_minor,status,created_at)
+    SELECT gen_random_uuid(),$1,gen_random_uuid(),'qa','8','NPR',$2::jsonb,200,status,
+      timestamptz '2026-01-01 10:00:00+00' + (n/2)*interval '1 microsecond'
+    FROM generate_series(1,45) n CROSS JOIN (VALUES ('new'),('completed')) AS groups(status)`,
+    [venueA, lines],
+  );
+  for (const view of ["active", "history"]) {
+    const readPage = async (cursor?: string) =>
+      (
+        await ownerA.agent
+          .get(url)
+          .query({ view, ...(cursor ? { cursor } : {}) })
+          .expect(200)
+      ).body;
+    const first = await readPage();
+    assert.equal(first.orders.length, 20);
+    assert.equal(first.activeCount, view === "active" ? 45 : 44);
+    if (view === "active")
+      await db.pool.query(
+        "UPDATE venue_orders SET status='cancelled' WHERE id=$1",
+        [first.orders[0].id],
+      );
+    const second = await readPage(first.nextCursor);
+    const third = await readPage(second.nextCursor);
+    assert.equal(second.orders.length, 20);
+    assert.equal(second.activeCount, 44);
+    assert.equal(third.orders.length, view === "active" ? 5 : 6);
+    assert.equal(third.nextCursor, null);
+    const tickets = [...first.orders, ...second.orders, ...third.orders];
+    assert.equal(new Set(tickets.map((t) => t.id)).size, tickets.length);
+  }
+  await ownerA.agent.get(url).query({ cursor: "invalid" }).expect(400);
+});
+
 test("published menu openings aggregate by venue and stay owner-scoped", async () => {
   const versions = await db.pool.query<{ version: number }>(
     "SELECT version FROM schema_migrations ORDER BY version",

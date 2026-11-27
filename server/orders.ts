@@ -3,6 +3,7 @@ import type { Database } from "./database.js";
 import { AppError } from "./errors.js";
 import type { Menu } from "../shared/menu.js";
 import { getItemOffer } from "../shared/pricing.js";
+import { ordersPerPage } from "../shared/orders.js";
 import type { OrderRequest, OrderStatus, Ticket } from "../shared/orders.js";
 
 type TicketRow = Omit<Ticket, "createdAt" | "totalMinor"> & {
@@ -145,29 +146,53 @@ export async function orderInbox(
   ownerId: string,
   history: boolean,
   offset: number,
+  cursor?: [string, string],
 ) {
   const venue = (
-    await db.pool.query<{ enabled: boolean; pro: boolean }>(
-      "SELECT v.ordering_enabled AND u.plan='pro' AS enabled,u.plan='pro' AS pro FROM venues v JOIN users u ON u.id=v.owner_id WHERE v.id=$1 AND v.owner_id=$2",
+    await db.pool.query<{
+      enabled: boolean;
+      pro: boolean;
+      activeCount: string;
+    }>(
+      `SELECT v.ordering_enabled AND u.plan='pro' AS enabled,u.plan='pro' AS pro,
+      (SELECT count(*) FROM venue_orders o WHERE o.venue_id=v.id AND o.status IN ('new','accepted')) AS "activeCount"
+      FROM venues v JOIN users u ON u.id=v.owner_id WHERE v.id=$1 AND v.owner_id=$2`,
       [venueId, ownerId],
     )
   ).rows[0];
   if (!venue) throw new AppError(404, "Venue not found.");
-  const orderBy = history
-    ? "o.status IN ('completed','declined','cancelled') ORDER BY o.created_at DESC,o.id DESC"
-    : "o.status IN ('new','accepted') ORDER BY o.created_at,o.id";
+  const statuses = history
+    ? "('completed','declined','cancelled')"
+    : "('new','accepted')";
+  const direction = history ? "DESC" : "ASC";
+  const boundary = cursor
+    ? `AND (o.created_at,o.id) ${history ? "<" : ">"} ($5::timestamptz,$6::uuid)`
+    : "";
   const rows = (
-    await db.pool.query<TicketRow>(
+    await db.pool.query<TicketRow & { cursor_time: string }>(
       `
-    SELECT ${ticketColumns} FROM venue_orders o JOIN venues v ON v.id=o.venue_id
-    WHERE v.id=$1 AND v.owner_id=$2 AND ${orderBy} LIMIT 51 OFFSET $3`,
-      [venueId, ownerId, offset],
+    SELECT ${ticketColumns},to_char(o.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_time
+    FROM venue_orders o JOIN venues v ON v.id=o.venue_id
+    WHERE v.id=$1 AND v.owner_id=$2 AND o.status IN ${statuses} ${boundary}
+    ORDER BY o.created_at ${direction},o.id ${direction} LIMIT $3 OFFSET $4`,
+      [
+        venueId,
+        ownerId,
+        ordersPerPage + 1,
+        cursor ? 0 : offset,
+        ...(cursor ?? []),
+      ],
     )
   ).rows;
+  const page = rows.slice(0, ordersPerPage);
+  const last = page.at(-1);
+  const hasMore = rows.length > ordersPerPage;
   return {
     ...venue,
-    orders: rows.slice(0, 50).map(ticketFromRow),
-    hasMore: rows.length > 50,
+    activeCount: Number(venue.activeCount),
+    orders: page.map(ticketFromRow),
+    hasMore,
+    nextCursor: hasMore && last ? last.cursor_time + "~" + last.id : null,
   };
 }
 export async function setOrdering(

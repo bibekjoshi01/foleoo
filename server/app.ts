@@ -6,7 +6,11 @@ import {
   readReceipt,
   setOrdering,
 } from "./orders.js";
-import { orderRequestSchema, orderStatusSchema } from "../shared/orders.js";
+import {
+  orderCursorSchema,
+  orderRequestSchema,
+  orderStatusSchema,
+} from "../shared/orders.js";
 import express, {
   type ErrorRequestHandler,
   type RequestHandler,
@@ -471,6 +475,7 @@ export function createApp(
         res.locals.session!.user.id,
         req.query.view === "history",
         feedbackOffsetSchema.parse(req.query.offset),
+        orderCursorSchema.parse(req.query.cursor),
       ),
     );
   });

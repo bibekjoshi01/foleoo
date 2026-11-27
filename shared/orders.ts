@@ -52,9 +52,18 @@ export interface Ticket {
   createdAt: string;
 }
 
+export const ordersPerPage = 20;
+export const orderCursorSchema = z
+  .string()
+  .max(80)
+  .transform((value) => value.split("~"))
+  .pipe(z.tuple([z.iso.datetime({ precision: 6 }), z.uuid()]))
+  .optional();
 export interface OrderInbox {
+  activeCount: number;
   enabled: boolean;
   pro: boolean;
   orders: Ticket[];
   hasMore: boolean;
+  nextCursor: string | null;
 }

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  Volume2,
+  VolumeX,
   ChevronDown,
   ClipboardList,
   LoaderCircle,
@@ -15,6 +17,17 @@ import { formatPrice } from "../menu-utils.js";
 import { VenueSwitch, VenueEmptyState } from "./VenueControls.js";
 import OrderStatusChip from "../ui/OrderStatusChip.js";
 import "./venue-orders.css";
+import { useOrderAlerts } from "./useOrderAlerts.js";
+
+function waitingSince(createdAt: string, now: number) {
+  const minutes = Math.max(
+    0,
+    Math.floor((now - Date.parse(createdAt)) / 60000),
+  );
+  if (minutes === 0) return "Waiting <1 min";
+  if (minutes < 60) return `Waiting ${minutes} min`;
+  return `Waiting ${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+}
 
 function TicketItems({ ticket }: { ticket: Ticket }) {
   const count = ticket.lines.reduce((sum, line) => sum + line.quantity, 0);
@@ -65,11 +78,16 @@ export default function VenueOrders({
   onPlan: () => void;
   published: boolean;
 }) {
+  const { sound, toggleSound, soundError, observe, announcement } =
+    useOrderAlerts();
+  const [now, setNow] = useState(Date.now);
+  const [online, setOnline] = useState(navigator.onLine);
   const [history, setHistory] = useState(false);
   const [cursors, setCursors] = useState<string[]>([]);
   const cursor = cursors.at(-1);
   const listTop = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState<{
+    receivedAt: number;
     inbox: OrderInbox;
     cursor?: string;
     history: boolean;
@@ -79,6 +97,11 @@ export default function VenueOrders({
       ? loaded.inbox
       : null;
   const [error, setError] = useState("");
+  const syncWarning = !online
+    ? "Offline"
+    : error || (loaded && now - loaded.receivedAt > 30000)
+      ? "Updates delayed"
+      : "";
   const [pending, setPending] = useState<Record<string, string>>({});
   const [actionErrors, setActionErrors] = useState<Record<string, string>>({});
   const active = useRef<AbortController | null>(null);
@@ -98,28 +121,42 @@ export default function VenueOrders({
         controller.signal,
       );
       if (!controller.signal.aborted) {
-        setLoaded({ inbox: result, cursor, history });
+        const receivedAt = Date.now();
+        setNow(receivedAt);
+        setLoaded({ inbox: result, cursor, history, receivedAt });
+        observe(result.arrivals);
         setError("");
         if (!result.orders.length && cursor)
           setCursors((current) => current.slice(0, -1));
       }
     } catch (err) {
       if (!controller.signal.aborted) setError(errorMessage(err));
+    } finally {
+      if (active.current === controller) active.current = null;
     }
-  }, [endpoint, history, cursor]);
+  }, [endpoint, history, cursor, observe]);
   const currentLoad = useRef<typeof load | null>(load);
   useEffect(() => {
     currentLoad.current = load;
     void load();
     const refresh = () => {
-      if (!document.hidden) void load();
+      setNow(Date.now());
+      if (!active.current && navigator.onLine) void load();
     };
+    const connection = () => {
+      setOnline(navigator.onLine);
+      if (navigator.onLine) refresh();
+    };
+    window.addEventListener("online", connection);
+    window.addEventListener("offline", connection);
     const timer = setInterval(refresh, 10000);
     window.addEventListener("focus", refresh);
     return () => {
       currentLoad.current = null;
       active.current?.abort();
       clearInterval(timer);
+      window.removeEventListener("online", connection);
+      window.removeEventListener("offline", connection);
       window.removeEventListener("focus", refresh);
     };
   }, [load]);
@@ -170,7 +207,13 @@ export default function VenueOrders({
       <header className="venue-control-heading">
         <div>
           <h1>Orders</h1>
-          <p>Orders placed through your guest menu.</p>
+          <p>
+            {loaded ? (
+              <strong>{loaded.inbox.pendingCount} awaiting acceptance</strong>
+            ) : (
+              "Orders placed through your guest menu."
+            )}
+          </p>
         </div>
         {data?.pro && (
           <VenueSwitch
@@ -215,15 +258,48 @@ export default function VenueOrders({
             </button>
           ))}
         </div>
-        <button
-          className="icon-button"
-          aria-label="Refresh Orders"
-          onClick={() => void load()}
-        >
-          <RefreshCw size={18} />
-        </button>
+        <div className="order-refresh-tools">
+          <button
+            type="button"
+            className="button secondary"
+            aria-pressed={sound}
+            aria-label="New order sound"
+            title="Play a chime while Orders is open"
+            onClick={() => void toggleSound()}
+          >
+            {sound ? <Volume2 size={17} /> : <VolumeX size={17} />} Sound{" "}
+            {sound ? "On" : "Off"}
+          </button>
+          <button
+            className="icon-button"
+            aria-label="Refresh Orders"
+            onClick={() => void load()}
+          >
+            <RefreshCw size={18} />
+          </button>
+        </div>
       </div>
-      {error && (
+      <div className="order-sync">
+        <span className={syncWarning ? "order-sync-warning" : undefined}>
+          {syncWarning && syncWarning + " · "}
+          {loaded
+            ? "Last updated " + new Date(loaded.receivedAt).toLocaleTimeString()
+            : "Waiting for first update"}
+        </span>
+        <span role="status" aria-atomic="true">
+          {announcement && (
+            <strong key={loaded?.inbox.arrivals} className="order-arrival">
+              {announcement}
+            </strong>
+          )}
+        </span>
+      </div>
+      {soundError && (
+        <p className="form-error" role="status">
+          {soundError}
+        </p>
+      )}
+      {error && online && (
         <p className="form-error" role="alert">
           {error}
         </p>
@@ -240,7 +316,11 @@ export default function VenueOrders({
           ),
       )}
       {!data ? (
-        <p role="status">Loading orders…</p>
+        <p role="status">
+          {error || !online
+            ? "The order list is unavailable. Refresh to try again."
+            : "Loading orders…"}
+        </p>
       ) : !data.orders.length ? (
         <VenueEmptyState
           icon={ClipboardList}
@@ -264,6 +344,15 @@ export default function VenueOrders({
                 </div>
                 <OrderStatusChip status={ticket.status} />
               </header>
+              {ticket.status === "new" && loaded && (
+                <small className="order-wait">
+                  {waitingSince(
+                    ticket.createdAt,
+                    Date.parse(loaded.inbox.serverTime) +
+                      Math.max(0, now - loaded.receivedAt),
+                  )}
+                </small>
+              )}
               <TicketItems ticket={ticket} />
               <footer>
                 <strong>

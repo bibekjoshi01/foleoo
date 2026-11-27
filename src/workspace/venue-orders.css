@@ -113,3 +113,36 @@
   color: white;
   background: #294b37;
 }
+.order-refresh-tools,
+.qr-location-actions,
+.order-sync {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.qr-location-actions {
+  margin-top: 12px;
+}
+.order-queue-tools {
+  flex-wrap: wrap;
+}
+.order-sync {
+  color: #526158;
+  font-size: 0.82rem;
+  margin: -4px 0 14px;
+  min-height: 1.5rem;
+}
+.order-arrival,
+.order-sync-warning {
+  border-radius: 6px;
+  background: #fff1ce;
+  color: #694500;
+  padding: 4px 8px;
+}
+.order-ticket .order-wait {
+  display: block;
+  color: #765100;
+  font-weight: 600;
+  margin: 4px 0;
+}

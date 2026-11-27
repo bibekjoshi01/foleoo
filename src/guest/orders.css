@@ -11,41 +11,45 @@
   font-weight: 650;
   cursor: pointer;
 }
-.guest-with-order-actions {
-  --order-actions-top: max(10px, env(safe-area-inset-top));
-  --order-actions-space: calc(var(--order-actions-top) + 60px);
-  padding-top: var(--order-actions-space);
-  background: var(--gm-accent);
-}
-.guest-with-order-actions .gm-tools {
-  top: var(--order-actions-space);
-}
-.guest-with-order-actions .gm-category-sidebar {
-  top: calc(var(--order-actions-space) + 12px);
-}
-.gm-order-fabs {
+.gm-order-rail {
   position: fixed;
   z-index: 30;
-  top: var(--order-actions-top);
-  right: max(16px, env(safe-area-inset-right));
-  left: max(16px, env(safe-area-inset-left));
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  pointer-events: none;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  border: 1px solid #cfdad3;
+  border-right: 0;
+  border-radius: 14px 0 0 14px;
+  overflow: hidden;
+  box-shadow: 0 3px 14px #162d1d26;
 }
-.gm-order-fabs .gm-fab {
-  pointer-events: auto;
-  min-width: 0;
-  border-color: color-mix(in srgb, var(--gm-on-accent) 50%, var(--gm-accent));
+.gm-order-rail button {
+  display: grid;
+  place-items: center;
+  min-height: 46px;
+  width: calc(46px + env(safe-area-inset-right));
+  padding-right: env(safe-area-inset-right);
+  cursor: pointer;
 }
-.gm-cart-amount::before {
-  content: "· ";
+.gm-order-rail button:focus-visible {
+  outline-offset: -4px;
 }
-.gm-order-fabs .gm-orders-shortcut {
+.gm-cart-shortcut {
+  background: var(--gm-accent);
+  color: var(--gm-on-accent);
+}
+.gm-orders-shortcut {
   background: white;
   color: #254336;
-  border-color: #d2ddd4;
+}
+.gm-order-rail button + button {
+  border-top: 1px solid #cfdad3;
+}
+@media (max-width: 1340px) {
+  .guest-with-order-actions .gm-root > .gm-container {
+    padding-right: calc(54px + env(safe-area-inset-right));
+  }
 }
 .order-form {
   display: grid;
@@ -82,18 +86,6 @@
   width: 36px;
   height: 36px;
   cursor: pointer;
-}
-@media (max-width: 600px) {
-  .gm-order-fabs .gm-fab {
-    padding: 0 12px;
-  }
-  .gm-cart-amount::before {
-    content: none;
-  }
-  .gm-order-fabs .gm-cart-amount {
-    display: block;
-    font-size: 11px;
-  }
 }
 .order-cancel {
   color: #8c3232;

@@ -206,34 +206,35 @@ export default function GuestOrdering({
       }
     >
       {hasBar && (
-        <nav className="gm-order-fabs" aria-label="Your order">
+        <nav className="gm-order-rail" aria-label="Your order">
           {(count > 0 || state.pending) && (
             <button
-              className="gm-fab"
+              type="button"
+              className="gm-cart-shortcut"
+              title="View Cart"
+              aria-label={`View Cart (${count})`}
               aria-haspopup="dialog"
               onClick={() => {
                 setError("");
                 setPanel("cart");
               }}
             >
-              <ShoppingBag size={18} />
-              <span>
-                View Cart ({count})
-                <span className="gm-cart-amount"> {price(total)}</span>
-              </span>
+              <ShoppingBag size={21} aria-hidden="true" />
             </button>
           )}
           {state.receipt && (
             <button
-              className="gm-fab gm-orders-shortcut"
+              type="button"
+              className="gm-orders-shortcut"
+              title="My Orders"
+              aria-label={`My Orders (${state.receipts.length})`}
               aria-haspopup="dialog"
               onClick={() => {
                 setError("");
                 setPanel("receipt");
               }}
             >
-              <ReceiptText size={17} />
-              <span>My Orders ({state.receipts.length})</span>
+              <ReceiptText size={21} aria-hidden="true" />
             </button>
           )}
         </nav>

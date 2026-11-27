@@ -134,11 +134,15 @@ export default function GuestMenu({
   preview = false,
   feedbackEnabled = false,
   socialLinks = [],
+  onAdd,
+  quantities = {},
 }: {
   menu: Menu | PublicMenu;
   preview?: boolean;
   feedbackEnabled?: boolean;
   socialLinks?: PublicSocialLink[];
+  onAdd?: (id: string) => void;
+  quantities?: Record<string, number>;
 }) {
   const [category, setCategory] = useState("all");
   const [query, setQuery] = useState("");
@@ -418,6 +422,20 @@ export default function GuestMenu({
                                   </span>
                                 )}
                               </div>
+                              {onAdd && (
+                                <button
+                                  type="button"
+                                  className="gm-order-add"
+                                  disabled={quantities[item.id] === 99}
+                                  aria-label={`Add ${item.name} to cart`}
+                                  onClick={() => onAdd(item.id)}
+                                >
+                                  + Add
+                                  {quantities[item.id]
+                                    ? ` · ${quantities[item.id]}`
+                                    : ""}
+                                </button>
+                              )}
                             </div>
                             <ItemPhoto item={item} />
                             <button
@@ -515,6 +533,14 @@ export default function GuestMenu({
         <ItemDetails
           key={`${selectedItem.id}-${selectedItem.image}`}
           item={selectedItem}
+          onAdd={
+            onAdd && quantities[selectedItem.id] !== 99
+              ? () => {
+                  onAdd(selectedItem.id);
+                  setSelectedId(null);
+                }
+              : undefined
+          }
           currency={restaurant.currency}
           category={
             menu.categories.find(

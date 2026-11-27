@@ -98,11 +98,13 @@ export function ItemDetails({
   currency,
   category,
   onClose,
+  onAdd,
 }: {
   item: MenuItem;
   currency: Currency;
   category?: string;
   onClose: () => void;
+  onAdd?: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -178,6 +180,11 @@ export function ItemDetails({
               )}
               {item.label}
             </span>
+          )}
+          {onAdd && (
+            <button type="button" className="button primary" onClick={onAdd}>
+              Add to Cart
+            </button>
           )}
           {item.description && (
             <p className="gm-item-details-description">{item.description}</p>

@@ -3,7 +3,7 @@ import { LoaderCircle, RefreshCw, Utensils } from "lucide-react";
 import { setPageMetadata } from "../seo.js";
 import type { PublicMenuResponse } from "../../shared/menu.js";
 import { ApiError, request } from "../api.js";
-import GuestMenu from "./GuestMenu.js";
+import GuestOrdering from "./GuestOrdering.js";
 
 export default function GuestPage() {
   const id = window.location.pathname.split("/")[2] || "";
@@ -126,11 +126,7 @@ export default function GuestPage() {
           </button>
         </div>
       )}
-      <GuestMenu
-        menu={data.menu}
-        feedbackEnabled={data.feedbackEnabled}
-        socialLinks={data.socialLinks}
-      />
+      <GuestOrdering key={id} data={data} refresh={load} />
     </main>
   );
 }

@@ -42,6 +42,12 @@ const privacySections: { id: string; title: string; body: ReactNode }[] = [
             combine the totals to understand overall service usage.
           </li>
           <li>
+            <strong>Table orders:</strong> when you place an order, we store
+            your table number, items, quantities, prices, order time and status
+            so the venue can fulfil it. Your browser tab stores your cart and a
+            private receipt reference.
+          </li>
+          <li>
             <strong>Customer feedback:</strong> when a guest sends feedback to a
             venue, we store the message, venue, submission time, read status,
             and any full name the guest chooses to provide. The name is
@@ -466,7 +472,9 @@ export default function LegalPage({ document }: { document: LegalDocument }) {
               : "The practical terms for creating, publishing, and sharing a Foleoo menu."}
           </p>
           <span className="legal-updated">
-            {isPrivacy ? "Last updated" : "Effective"} {updated}
+            {isPrivacy
+              ? "Last updated 27 November 2026"
+              : `Effective ${updated}`}
           </span>
         </div>
       </section>

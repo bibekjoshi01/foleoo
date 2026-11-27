@@ -9,8 +9,7 @@
   align-items: start;
 }
 .order-ticket,
-.order-plan,
-.order-empty {
+.order-plan {
   padding: 20px;
 }
 .order-ticket header,
@@ -31,8 +30,7 @@
   font-size: 21px;
   overflow-wrap: anywhere;
 }
-.order-ticket small,
-.order-empty p {
+.order-ticket small {
   color: #526158;
 }
 .order-ticket ul {
@@ -78,7 +76,4 @@
 .order-status-new {
   color: #714308;
   background: #fff0c9;
-}
-.order-empty {
-  text-align: center;
 }

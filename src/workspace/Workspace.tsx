@@ -447,6 +447,7 @@ export default function Workspace() {
               />
             ) : page === "orders" ? (
               <VenueOrders
+                published={Boolean(state.published)}
                 key={venue.id}
                 venueId={venue.id}
                 onPlan={() => navigate("plan")}

@@ -11,6 +11,7 @@ import type {
   VenueFeedbackResponse,
 } from "../../shared/feedback.js";
 import { errorMessage, request } from "../api.js";
+import { VenueSwitch, VenueEmptyState } from "./VenueControls.js";
 import "./venue-feedback.css";
 
 const pageSize = 50;
@@ -150,39 +151,25 @@ export default function VenueFeedback({
 
   return (
     <section className="vf-page" aria-labelledby="vf-title">
-      <header className="vf-heading">
+      <header className="venue-control-heading">
         <div>
           <h1 id="vf-title">Feedbacks</h1>
           <p>Read messages customers leave from your published menu.</p>
         </div>
         {data && (
-          <div className="vf-toggle-card">
-            <div className="vf-toggle-copy">
-              <strong>Customer Feedback</strong>
-              <span>
-                {data.enabled
-                  ? published
-                    ? "Guests can send a message"
-                    : "Available after you publish"
-                  : "Feedback is turned off"}
-              </span>
-            </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={data.enabled}
-              aria-label="Customer Feedback"
-              className={`vf-switch${data.enabled ? " is-on" : ""}`}
-              disabled={savingEnabled}
-              onClick={() => void toggleEnabled()}
-            >
-              {savingEnabled ? (
-                <LoaderCircle size={17} className="spin" />
-              ) : (
-                <span />
-              )}
-            </button>
-          </div>
+          <VenueSwitch
+            label="Customer Feedback"
+            description={
+              data.enabled
+                ? published
+                  ? "Guests can send a message"
+                  : "Available after you publish"
+                : "Feedback is turned off"
+            }
+            enabled={data.enabled}
+            saving={savingEnabled}
+            onToggle={toggleEnabled}
+          />
         )}
       </header>
 
@@ -305,13 +292,12 @@ export default function VenueFeedback({
               </table>
             </div>
           ) : (
-            <div className="vf-empty">
-              <span>
-                <MessageSquareText size={23} aria-hidden="true" />
-              </span>
-              <h3>No Feedback Yet</h3>
-              <p>New messages from your customers will appear here.</p>
-            </div>
+            <VenueEmptyState
+              icon={MessageSquareText}
+              heading="h3"
+              title="No Feedback Yet"
+              description="New messages from your customers will appear here."
+            />
           )}
           {data.hasMore && (
             <button

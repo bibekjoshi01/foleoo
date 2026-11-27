@@ -7,20 +7,24 @@ import {
 } from "../../shared/orders.js";
 import { request, errorMessage } from "../api.js";
 import { formatPrice } from "../menu-utils.js";
+import { VenueSwitch, VenueEmptyState } from "./VenueControls.js";
 import "./venue-orders.css";
 
 export default function VenueOrders({
   venueId,
   onPlan,
+  published,
 }: {
   venueId: string;
   onPlan: () => void;
+  published: boolean;
 }) {
   const [history, setHistory] = useState(false);
   const [offset, setOffset] = useState(0);
   const [data, setData] = useState<OrderInbox | null>(null);
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [pendingPath, setPendingPath] = useState<string | null>(null);
+  const busy = pendingPath !== null;
   const active = useRef<AbortController | null>(null);
   const endpoint = "/api/venues/" + encodeURIComponent(venueId) + "/orders";
   const load = useCallback(async () => {
@@ -62,7 +66,7 @@ export default function VenueOrders({
     };
   }, [load]);
   async function update(path: string, body: unknown) {
-    setBusy(true);
+    setPendingPath(path);
     setError("");
     try {
       await request(endpoint + path, "PUT", body);
@@ -71,7 +75,7 @@ export default function VenueOrders({
       await load();
       setError(errorMessage(err));
     } finally {
-      setBusy(false);
+      setPendingPath(null);
     }
   }
   function action(
@@ -92,19 +96,26 @@ export default function VenueOrders({
   }
   return (
     <section className="venue-orders">
-      <header className="ws-page-heading">
+      <header className="venue-control-heading">
         <div>
           <h1>Orders</h1>
           <p>Dine-in orders from your guest menu.</p>
         </div>
         {data?.pro && (
-          <button
-            className={"button " + (data.enabled ? "secondary" : "primary")}
+          <VenueSwitch
+            label="Table Ordering"
+            description={
+              data.enabled
+                ? published
+                  ? "Guests can place an order"
+                  : "Available after you publish"
+                : "Ordering is turned off"
+            }
+            enabled={data.enabled}
+            saving={pendingPath === "/enabled"}
             disabled={busy}
-            onClick={() => void update("/enabled", { enabled: !data.enabled })}
-          >
-            {data.enabled ? "Pause Ordering" : "Enable Ordering"}
-          </button>
+            onToggle={() => update("/enabled", { enabled: !data.enabled })}
+          />
         )}
       </header>
       {data && !data.pro && (
@@ -147,17 +158,17 @@ export default function VenueOrders({
       {!data ? (
         <p role="status">Loading orders…</p>
       ) : !data.orders.length ? (
-        <div className="ws-panel order-empty">
-          <ClipboardList size={26} />
-          <h2>{history ? "No Past Orders" : "Queue Is Empty"}</h2>
-          <p>
-            {history
+        <VenueEmptyState
+          icon={ClipboardList}
+          title={history ? "No Past Orders" : "Queue Is Empty"}
+          description={
+            history
               ? "Completed and declined orders appear here."
               : data.enabled
                 ? "New orders appear here automatically."
-                : "Ordering is paused for this venue."}
-          </p>
-        </div>
+                : "Ordering is paused for this venue."
+          }
+        />
       ) : (
         <div className="order-list">
           {data.orders.map((ticket) => (

@@ -1,3 +1,5 @@
+import type { OrderLocation } from "../../shared/order-locations.js";
+import { menuUrl } from "../qr.js";
 import { useEffect, useId, useRef, useState, lazy, Suspense } from "react";
 import {
   ArrowLeft,
@@ -62,9 +64,11 @@ const ProductModel = lazy(() => import("./TableDisplayModel.js"));
 
 export default function TableDisplays({
   menu,
+  location,
   onClose,
 }: {
   menu: Menu;
+  location?: OrderLocation;
   onClose: () => void;
 }) {
   const [selected, setSelected] = useState(1);
@@ -84,7 +88,7 @@ export default function TableDisplays({
   const display = displays[selected]!;
   const validQuantity =
     /^\d+$/.test(quantity) && Number(quantity) >= 1 && Number(quantity) <= 500;
-  const enquirySummary = `Foleoo Table Display Pricing Enquiry\nVenue: ${menu.restaurant.name}\nDisplay: ${display.shape}\nQR Faces: ${display.detail}\nQuantity: ${quantity}\n\nPlease share current pricing, print specifications and delivery options.\nThis is a pricing enquiry, not a confirmed order.`;
+  const enquirySummary = `Foleoo Table Display Pricing Enquiry\nVenue: ${menu.restaurant.name}${location ? `\nOrder location: ${location.name}\nMenu QR: ${menuUrl(menu, location.id)}` : ""}\nDisplay: ${display.shape}\nQR Faces: ${display.detail}\nQuantity: ${quantity}\n\nPlease share current pricing, print specifications and delivery options.\nThis is a pricing enquiry, not a confirmed order.`;
   const enquirySubject = encodeURIComponent(
     `Table display pricing — ${menu.restaurant.name}`,
   );
@@ -95,13 +99,13 @@ export default function TableDisplays({
   useEffect(() => {
     let live = true;
     setArtwork(null);
-    void makeTableDisplayArtwork(menu).then((faces) => {
+    void makeTableDisplayArtwork(menu, location).then((faces) => {
       if (live) setArtwork(faces);
     });
     return () => {
       live = false;
     };
-  }, [menu]);
+  }, [menu, location]);
   useEffect(() => {
     if (review) reviewHeading.current?.focus();
   }, [review]);
@@ -305,6 +309,12 @@ export default function TableDisplays({
                   <dt>Venue</dt>
                   <dd>{menu.restaurant.name}</dd>
                 </div>
+                {location && (
+                  <div>
+                    <dt>Order Location</dt>
+                    <dd>{location.name}</dd>
+                  </div>
+                )}
               </dl>
               <div className="td-order-notice">
                 <strong>Request current pricing from Foleoo.</strong>

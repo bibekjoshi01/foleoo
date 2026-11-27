@@ -1,3 +1,5 @@
+import type { OrderLocation } from "../../shared/order-locations.js";
+import LocationQrPicker from "./LocationQrPicker.js";
 import { useCallback, useEffect, useState } from "react";
 import { Info } from "lucide-react";
 import type { QrDesign, SocialQr } from "../../shared/menu.js";
@@ -9,6 +11,7 @@ import {
 } from "../../shared/social.js";
 import {
   makePrintSvg,
+  menuPath,
   makeSocialPrintSvg,
   makeWifiPrintSvg,
   socialHubUrl,
@@ -38,13 +41,22 @@ export function MenuQrEditor({
   saveTarget,
   published,
   onGoMenu,
-}: QrEditorProps & { published: boolean; onGoMenu: () => void }) {
+  location,
+  onLocationChange,
+  canAssignLocations,
+}: QrEditorProps & {
+  location?: OrderLocation;
+  onLocationChange: (location?: OrderLocation) => void;
+  canAssignLocations: boolean;
+  published: boolean;
+  onGoMenu: () => void;
+}) {
   const [design, setDesign] = useState(menu.qr);
   const dirty = menuSnapshot(design) !== menuSnapshot(menu.qr);
   useDirty(dirty, onDirtyChange);
   const generate = useCallback(
-    (next: QrDesign) => makePrintSvg(menu, next),
-    [menu],
+    (next: QrDesign) => makePrintSvg(menu, next, location),
+    [menu, location],
   );
   return (
     <>
@@ -63,7 +75,7 @@ export function MenuQrEditor({
       <QrCardEditor
         active={active}
         saveTarget={saveTarget}
-        guestMenuUrl={published ? `/m/${menu.id}` : undefined}
+        guestMenuUrl={published ? menuPath(menu.id, location?.id) : undefined}
         design={design}
         onChange={setDesign}
         generate={generate}
@@ -72,10 +84,18 @@ export function MenuQrEditor({
         canExport={published}
         emptyText="Your menu QR preview will appear here."
         venueName={menu.restaurant.name}
-        filename={`foleoo-menu-${menu.id}`}
+        filename={`foleoo-menu-${menu.id}${location ? "-" + location.name.replace(/[^\p{L}\p{N}_-]+/gu, "-") + "-" + location.id.slice(0, 8) : ""}`}
         label="Menu"
         notify={notify}
-      />
+      >
+        {canAssignLocations && (
+          <LocationQrPicker
+            venueId={menu.id}
+            selected={location}
+            onChange={onLocationChange}
+          />
+        )}
+      </QrCardEditor>
     </>
   );
 }

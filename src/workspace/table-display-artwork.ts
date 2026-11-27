@@ -1,3 +1,4 @@
+import type { OrderLocation } from "../../shared/order-locations.js";
 import type { Menu } from "../../shared/menu.js";
 import {
   publicSocialLinks,
@@ -20,7 +21,10 @@ export interface DisplayFaceArtwork {
 
 // Each face uses its own saved design and destination. Missing details never
 // fall back to another QR type or an invented destination.
-export async function makeTableDisplayArtwork(menu: Menu) {
+export async function makeTableDisplayArtwork(
+  menu: Menu,
+  location?: OrderLocation,
+) {
   const social = menu.socialQr;
   const displayPlatforms = socialQrDisplayPlatforms(social);
   const availableSocialLinks = publicSocialLinks(social?.links);
@@ -38,7 +42,7 @@ export async function makeTableDisplayArtwork(menu: Menu) {
     {
       kind: "menu",
       label: "Menu",
-      generate: () => makePrintSvg(menu, menu.qr),
+      generate: () => makePrintSvg(menu, menu.qr, location),
       unavailable: "Menu preview unavailable",
     },
     {

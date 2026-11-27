@@ -60,6 +60,8 @@ export default function GuestOrdering({
   const key = "foleoo-order-" + menu.id;
   const [state, setState] = useState(() => restore(key));
   const panel = state.panel;
+  const locationName =
+    state.pending?.table ?? data.orderLocation?.name ?? state.table;
   const receiptCache = useRef(new Map<string, Ticket>());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -165,7 +167,8 @@ export default function GuestOrdering({
     const current = stateRef.current;
     const payload = current.pending ?? {
       requestId: crypto.randomUUID(),
-      table: current.table.trim(),
+      table: locationName.trim(),
+      ...(data.orderLocation ? { locationId: data.orderLocation.id } : {}),
       currency: menu.restaurant.currency,
       lines: lines.map(({ id, unitMinor, quantity }) => ({
         itemId: id,
@@ -180,7 +183,11 @@ export default function GuestOrdering({
     } catch (err) {
       if (err instanceof ApiError && [400, 404, 409].includes(err.status)) {
         store({ ...current, pending: null });
-        if (err.code === "MENU_CHANGED" || err.code === "ORDERING_PAUSED")
+        if (
+          err.code === "MENU_CHANGED" ||
+          err.code === "ORDERING_PAUSED" ||
+          err.code === "LOCATION_CHANGED"
+        )
           await refresh();
         setError(errorMessage(err));
       } else
@@ -297,12 +304,22 @@ export default function GuestOrdering({
               </div>
             ))}
             {!count && <p>Your cart is empty.</p>}
-            <Field label="Order Location">
+            <Field
+              label="Order Location"
+              hint={
+                data.orderLocation
+                  ? "From this QR. Confirm the location before placing your order."
+                  : data.orderLocation === null
+                    ? "Enter your current location for this order."
+                    : undefined
+              }
+            >
               <input
                 required
                 maxLength={40}
                 placeholder="e.g. Cabin 2, Table 8 or Patio"
-                value={state.table}
+                readOnly={Boolean(data.orderLocation)}
+                value={locationName}
                 disabled={!!state.pending}
                 onChange={(e) => store({ ...state, table: e.target.value })}
               />
@@ -331,7 +348,7 @@ export default function GuestOrdering({
                 (!state.pending &&
                   (!orderingEnabled ||
                     !count ||
-                    !state.table.trim() ||
+                    !locationName.trim() ||
                     lines.some((l) => !l.available)))
               }
             >

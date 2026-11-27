@@ -1,3 +1,4 @@
+import type { OrderLocation } from "../../shared/order-locations.js";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { QrCode, Share2, ShoppingBag, Wifi } from "lucide-react";
 import { MenuQrEditor, SocialQrEditor, WifiQrEditor } from "./QrEditors.js";
@@ -17,7 +18,14 @@ export default function QrStudio({
   onDirtyChange,
   published,
   onGoMenu,
-}: EditorProps & { published: boolean; onGoMenu: () => void }) {
+  canAssignLocations,
+}: EditorProps & {
+  canAssignLocations: boolean;
+  published: boolean;
+  onGoMenu: () => void;
+}) {
+  const [selectedLocation, setLocation] = useState<OrderLocation>();
+  const location = canAssignLocations ? selectedLocation : undefined;
   const [active, setActive] = useState<Tab>(() => {
     const value = new URLSearchParams(window.location.search).get("qrTab");
     return value === "wifi" || value === "social" ? value : "menu";
@@ -126,6 +134,9 @@ export default function QrStudio({
               {...props}
               active={active === "menu"}
               onDirtyChange={menuDirty}
+              location={location}
+              onLocationChange={setLocation}
+              canAssignLocations={canAssignLocations}
               published={published}
               onGoMenu={onGoMenu}
             />
@@ -145,7 +156,11 @@ export default function QrStudio({
         </div>
       ))}
       {showDisplays && (
-        <TableDisplays menu={menu} onClose={() => setShowDisplays(false)} />
+        <TableDisplays
+          menu={menu}
+          location={location}
+          onClose={() => setShowDisplays(false)}
+        />
       )}
     </>
   );

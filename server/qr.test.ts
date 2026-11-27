@@ -282,3 +282,24 @@ test("downloaded cards embed their font and replace redundant social names with 
     "Long headings use two readable lines",
   );
 });
+
+test("every menu card template scans to the selected location and prints its escaped name", async () => {
+  const venue = { ...menu, id: "d0d448e0-9c78-4010-91ae-4709c13c6b53" };
+  const location = {
+    id: "c8f7562c-4936-49ab-857a-c2c76101a76b",
+    name: "Cabin <2> & Patio",
+  };
+  for (const { id: template } of qrTemplates) {
+    const svg = await makePrintSvg(venue, { ...venue.qr, template }, location);
+    assert.ok(svg.includes("Cabin &lt;2&gt; &amp; Patio"));
+    const { data, info } = await sharp(Buffer.from(svg))
+      .ensureAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    assert.equal(
+      jsQR(new Uint8ClampedArray(data), info.width, info.height)?.data,
+      menuUrl(venue) + "?location=" + location.id,
+      template,
+    );
+  }
+});

@@ -22,8 +22,14 @@ export default function GuestPage() {
       if (initial) setLoading(true);
       else setRefreshing(true);
       try {
+        const locationId = new URLSearchParams(window.location.search).get(
+          "location",
+        );
+        const query = locationId
+          ? "?location=" + encodeURIComponent(locationId)
+          : "";
         const result = await request<PublicMenuResponse>(
-          `/api/public/${encodeURIComponent(id)}`,
+          `/api/public/${encodeURIComponent(id)}${query}`,
           "GET",
           undefined,
           controller.signal,

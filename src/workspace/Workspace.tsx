@@ -502,6 +502,8 @@ export default function Workspace() {
                   )
                 ) : page === "qr" ? (
                   <QrStudio
+                    key={venue.id}
+                    canAssignLocations={session.user.plan === "pro"}
                     menu={menu}
                     save={save}
                     notify={notify}

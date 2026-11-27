@@ -1,3 +1,4 @@
+import type { OrderLocation } from "../shared/order-locations.js";
 import type { Menu, QrDesign, Restaurant } from "../shared/menu.js";
 import QRCode from "qrcode";
 import {
@@ -33,8 +34,15 @@ export function qrPrintInk(color: string) {
   return `#${channels.map((value) => value.toString(16).padStart(2, "0")).join("")}`;
 }
 
-export function menuUrl(menu: Menu) {
-  return `${(menu.qr.baseUrl || window.location.origin).replace(/\/$/, "")}/m/${menu.id}`;
+export function menuPath(id: string, locationId?: string) {
+  return (
+    "/m/" +
+    encodeURIComponent(id) +
+    (locationId ? "?location=" + encodeURIComponent(locationId) : "")
+  );
+}
+export function menuUrl(menu: Menu, locationId?: string) {
+  return `${(menu.qr.baseUrl || window.location.origin).replace(/\/$/, "")}${menuPath(menu.id, locationId)}`;
 }
 
 export function socialHubUrl(menu: Menu) {
@@ -96,12 +104,18 @@ function printText(
     .join("");
 }
 
-export async function makePrintSvg(menu: Menu, design: QrDesign) {
+export async function makePrintSvg(
+  menu: Menu,
+  design: QrDesign,
+  location?: OrderLocation,
+) {
   return makeQrCard(
     menu.restaurant.name,
     design,
-    menuUrl({ ...menu, qr: design }),
+    menuUrl({ ...menu, qr: design }, location?.id),
     "menu",
+    [],
+    location?.name,
   );
 }
 
@@ -177,6 +191,7 @@ async function makeQrCard(
   payload: string,
   kind: "menu" | "wifi" | "social",
   platforms: SocialPlatform[] = [],
+  locationName?: string,
 ) {
   const hasBadge = kind === "wifi" || platforms.length > 0;
   const readableColor = qrPrintInk(design.color);
@@ -278,7 +293,7 @@ async function makeQrCard(
     ${inner}
     ${iconBadge}
     <text x="200" y="509" text-anchor="middle" font-family="${family}" font-size="10" font-weight="600" letter-spacing="1.8" fill="${footerInk}">${kind === "wifi" ? "SCAN TO JOIN WI-FI" : kind === "social" ? "SCAN TO CONNECT" : "SCAN TO VIEW OUR MENU"}</text>
-    <text x="200" y="536" text-anchor="middle" font-family="${family}" font-size="10" fill="${footerInk}" opacity="0.65">${kind === "menu" ? "Menu by Foleoo" : "Made with Foleoo"}</text>
+    <text x="200" y="536" text-anchor="middle" font-family="${family}" font-size="${locationName ? 13 : 10}" font-weight="${locationName ? 600 : 400}" fill="${footerInk}" opacity="${locationName ? 1 : 0.65}">${locationName ? escape(locationName) : kind === "menu" ? "Menu by Foleoo" : "Made with Foleoo"}</text>
   </svg>`;
 }
 

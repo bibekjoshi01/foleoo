@@ -98,3 +98,23 @@ test("an unavailable selected legacy social link is not printed and incomplete W
   );
   assert.ok(faces.menu.svg);
 });
+
+test("location assignment changes only the menu face of a physical display", async () => {
+  const menu = configuredMenu();
+  const location = {
+    id: "93cdc03b-699b-42d5-a1eb-07a97ab877e3",
+    name: "Garden",
+  };
+  const general = await makeTableDisplayArtwork(menu);
+  const assigned = await makeTableDisplayArtwork(menu, location);
+  assert.deepEqual(general.social, assigned.social);
+  assert.deepEqual(general.wifi, assigned.wifi);
+  const { data, info } = await sharp(Buffer.from(assigned.menu.svg!))
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  assert.equal(
+    jsQR(new Uint8ClampedArray(data), info.width, info.height)?.data,
+    `https://menu.example.com/m/${menu.id}?location=${location.id}`,
+  );
+});

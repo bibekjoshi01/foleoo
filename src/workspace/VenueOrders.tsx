@@ -270,7 +270,7 @@ export default function VenueOrders({
               <TicketItems ticket={ticket} />
               <footer>
                 <strong>
-                  Total ·{" "}
+                  <span className="sr-only">Order total </span>
                   {formatPrice(ticket.totalMinor / 100, ticket.currency)}
                 </strong>
                 <div>

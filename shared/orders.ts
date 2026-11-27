@@ -36,6 +36,7 @@ export const orderLinesSchema = z
 export const orderRequestSchema = z
   .object({
     requestId: z.string().uuid(),
+    locationId: z.uuid().optional(),
     table: z.string().trim().min(1).max(40),
     currency: currencySchema,
     lines: orderLinesSchema,
@@ -61,6 +62,9 @@ export const orderCursorSchema = z
   .optional();
 export interface OrderInbox {
   activeCount: number;
+  pendingCount: number;
+  arrivals: string;
+  serverTime: string;
   enabled: boolean;
   pro: boolean;
   orders: Ticket[];

@@ -1,4 +1,14 @@
 import {
+  listLocations,
+  saveLocation,
+  retireLocation,
+} from "./order-locations.js";
+import {
+  locationInputSchema,
+  locationIdSchema,
+  type OrderLocation,
+} from "../shared/order-locations.js";
+import {
   cancelGuestOrder,
   changeOrderStatus,
   orderInbox,
@@ -339,19 +349,23 @@ export function createApp(
     res.json({ venueName: row.venue_name, links });
   });
   app.get("/api/public/:id", async (req, res) => {
+    const scan = locationIdSchema.safeParse(req.query.location);
     const result = await db.pool.query<{
       published: Menu;
       plan: AccountPlan;
       published_at: Date;
       feedback_enabled: boolean;
       ordering_enabled: boolean;
+      location: OrderLocation | null;
       social_links: Record<string, string> | null;
     }>(
       `SELECT owner.plan,venue.published,venue.published_at,venue.feedback_enabled,venue.ordering_enabled,
+              CASE WHEN l.id IS NOT NULL THEN json_build_object('id',l.id,'name',l.name) END AS location,
               venue.draft->'socialQr'->'links' AS social_links
        FROM venues venue JOIN users owner ON owner.id=venue.owner_id
+       LEFT JOIN order_locations l ON l.venue_id=venue.id AND l.id=$2::uuid AND l.active AND owner.plan='pro'
        WHERE venue.id=$1 AND venue.published IS NOT NULL AND owner.banned_at IS NULL`,
-      [req.params.id],
+      [req.params.id, scan.success ? scan.data : null],
     );
     const row = result.rows[0];
     if (!row)
@@ -377,6 +391,9 @@ export function createApp(
           row.plan,
         ),
       },
+      ...(req.query.location !== undefined
+        ? { orderLocation: row.location }
+        : {}),
       publishedAt: row.published_at.toISOString(),
       feedbackEnabled: row.feedback_enabled,
       orderingEnabled: row.plan === "pro" && row.ordering_enabled,
@@ -466,6 +483,47 @@ export function createApp(
         days,
       ),
     );
+  });
+  owner.get("/:id/order-locations", async (req, res) =>
+    res.json(
+      await listLocations(
+        db,
+        String(req.params.id),
+        res.locals.session!.user.id,
+      ),
+    ),
+  );
+  owner.post("/:id/order-locations", async (req, res) =>
+    res
+      .status(201)
+      .json(
+        await saveLocation(
+          db,
+          String(req.params.id),
+          res.locals.session!.user.id,
+          locationInputSchema.parse(req.body).name,
+        ),
+      ),
+  );
+  owner.put("/:id/order-locations/:locationId", async (req, res) =>
+    res.json(
+      await saveLocation(
+        db,
+        String(req.params.id),
+        res.locals.session!.user.id,
+        locationInputSchema.parse(req.body).name,
+        locationIdSchema.parse(req.params.locationId),
+      ),
+    ),
+  );
+  owner.delete("/:id/order-locations/:locationId", async (req, res) => {
+    await retireLocation(
+      db,
+      String(req.params.id),
+      res.locals.session!.user.id,
+      locationIdSchema.parse(req.params.locationId),
+    );
+    res.sendStatus(204);
   });
   owner.get("/:id/orders", async (req, res) => {
     res.json(

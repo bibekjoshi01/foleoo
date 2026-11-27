@@ -1,3 +1,4 @@
+import type { OrderLocation } from "./order-locations.js";
 import { z } from "zod";
 import { qrTemplates } from "./qr-templates.js";
 import { youtubeIdPattern } from "./youtube.js";
@@ -252,6 +253,7 @@ export interface MenuState {
   revision: number;
 }
 export interface PublicMenuResponse {
+  orderLocation?: OrderLocation | null;
   menu: PublicMenu;
   publishedAt: string;
   feedbackEnabled: boolean;

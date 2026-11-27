@@ -491,7 +491,7 @@ test("published menu openings aggregate by venue and stay owner-scoped", async (
   );
   assert.deepEqual(
     versions.rows.map((row) => row.version),
-    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
   );
 
   await supertest(app).post(`/api/public/${venueA}/view`).expect(204);
@@ -1268,6 +1268,9 @@ test("table orders use published offer prices, enter one venue queue once, and r
   await supertest(app).get(staff).expect(401);
   await other.agent.get(staff).expect(404);
   const inbox = await owner.agent.get(staff).expect(200);
+  assert.equal(inbox.body.arrivals, "1");
+  assert.equal(inbox.body.pendingCount, 1);
+  assert.ok(Number.isFinite(Date.parse(inbox.body.serverTime)));
   assert.equal(inbox.body.orders.length, 1);
   assert.equal(inbox.body.orders[0].table, "8");
   assert.equal(inbox.body.orders[0].requestId, undefined);
@@ -1312,6 +1315,9 @@ test("table orders use published offer prices, enter one venue queue once, and r
     (await owner.agent.get(staff + "?view=history")).body.orders[0].status,
     "cancelled",
   );
+  const historyCounts = (await owner.agent.get(staff + "?view=history")).body;
+  assert.equal(historyCounts.arrivals, "2");
+  assert.equal(historyCounts.pendingCount, 1);
   assert.equal((await owner.agent.get(staff)).body.orders[0].id, one.body.id);
   await toggle(false).expect(200);
   await db.vendorSetPlan(owner.session.user.id, "free");
@@ -1359,6 +1365,125 @@ test("table orders use published offer prices, enter one venue queue once, and r
     guestResult.status === 200 ? "cancelled" : "accepted",
   );
 });
+test("location cards are venue-scoped, keep their URL across renames and preserve receipts after retirement", async () => {
+  const owner = await login("owner-locations");
+  const other = await login("owner-other-locations");
+  const headers = {
+    Origin: config.PUBLIC_URL,
+    "X-CSRF-Token": owner.session.csrfToken,
+  };
+  const { id } = (
+    await owner.agent
+      .post("/api/venues")
+      .set(headers)
+      .send({ name: "Location QA" })
+      .expect(201)
+  ).body;
+  const path = "/api/venues/" + id + "/order-locations",
+    guest = "/api/public/" + id;
+  await owner.agent
+    .post(path)
+    .set(headers)
+    .send({ name: "Cabin 2" })
+    .expect(404);
+  await db.vendorSetPlan(owner.session.user.id, "pro");
+  await db.vendorSetPlan(other.session.user.id, "pro");
+  await other.agent.get(path).expect(404);
+  await supertest(app).get(path).expect(401);
+  await owner.agent.post(path).send({ name: "Cabin 2" }).expect(403);
+  const location = (
+    await owner.agent
+      .post(path)
+      .set(headers)
+      .send({ name: " Cabin 2 " })
+      .expect(201)
+  ).body;
+  await owner.agent
+    .post(path)
+    .set(headers)
+    .send({ name: "cabin 2" })
+    .expect(409);
+  assert.deepEqual((await owner.agent.get(path)).body, [location]);
+  const state = await read(owner, id),
+    menu = draftFor(state),
+    item = menu.items[0]!;
+  item.available = true;
+  item.offer = false;
+  const saved = await put(owner, id, menu, state.revision).expect(200);
+  await publish(owner, id, saved.body.revision).expect(200);
+  const link = guest + "?location=" + location.id;
+  assert.deepEqual(
+    (await supertest(app).get(link)).body.orderLocation,
+    location,
+  );
+  assert.equal((await supertest(app).get(guest)).body.orderLocation, undefined);
+  assert.equal(
+    (await supertest(app).get(guest + "?location=invalid")).body.orderLocation,
+    null,
+  );
+  assert.equal(
+    (
+      await supertest(app).get(
+        "/api/public/" + venueA + "?location=" + location.id,
+      )
+    ).body.orderLocation,
+    null,
+  );
+  await owner.agent
+    .put("/api/venues/" + id + "/orders/enabled")
+    .set(headers)
+    .send({ enabled: true })
+    .expect(200);
+  const order = {
+    table: location.name,
+    locationId: location.id,
+    requestId: randomUUID(),
+    currency: menu.restaurant.currency,
+    lines: [
+      { itemId: item.id, quantity: 1, unitMinor: Math.round(item.price * 100) },
+    ],
+  };
+  const send = (body: typeof order) =>
+    supertest(app)
+      .post(guest + "/orders")
+      .send(body);
+  await send({ ...order, locationId: randomUUID() }).expect(409);
+  const first = (await send(order).expect(201)).body;
+  const renamed = (
+    await owner.agent
+      .put(path + "/" + location.id)
+      .set(headers)
+      .send({ name: "Garden Cabin" })
+      .expect(200)
+  ).body;
+  assert.equal(renamed.id, location.id);
+  assert.deepEqual(
+    (await supertest(app).get(link)).body.orderLocation,
+    renamed,
+  );
+  assert.equal(
+    (await send({ ...order, requestId: randomUUID() }).expect(409)).body.code,
+    "LOCATION_CHANGED",
+  );
+  await owner.agent
+    .delete(path + "/" + location.id)
+    .set(headers)
+    .expect(204);
+  assert.deepEqual((await owner.agent.get(path)).body, []);
+  assert.equal((await supertest(app).get(link)).body.orderLocation, null);
+  assert.deepEqual((await send(order).expect(201)).body, first);
+  assert.equal(
+    (
+      await send({
+        ...order,
+        requestId: randomUUID(),
+        table: renamed.name,
+      }).expect(409)
+    ).body.code,
+    "LOCATION_CHANGED",
+  );
+});
+
 test("OAuth requests are throttled across requests", async () => {
   let status = 0;
   for (let i = 0; i < 22; i++) {

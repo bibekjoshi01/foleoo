@@ -168,6 +168,18 @@ const migrations: Migration[] = [
       DROP INDEX venue_order_history;
       CREATE INDEX venue_order_history ON venue_orders(venue_id,created_at DESC,id DESC) WHERE status IN ('completed','declined','cancelled');`,
   },
+  {
+    version: 12,
+    sql: `ALTER TABLE venues ADD COLUMN order_arrivals bigint NOT NULL DEFAULT 0;
+      CREATE TABLE order_locations (
+        id uuid PRIMARY KEY,
+        venue_id text NOT NULL REFERENCES venues(id) ON DELETE CASCADE,
+        name text NOT NULL CHECK (length(trim(name)) BETWEEN 1 AND 40),
+        active boolean NOT NULL DEFAULT true
+      );
+      CREATE UNIQUE INDEX venue_active_location_names ON order_locations(venue_id,lower(name)) WHERE active;
+      ALTER TABLE venue_orders ADD COLUMN location_id uuid REFERENCES order_locations(id) ON DELETE SET NULL;`,
+  },
 ];
 
 interface VendorCustomerRow {

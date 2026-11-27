@@ -62,6 +62,18 @@ export async function placeOrder(
         "This venue is not taking orders right now.",
         "ORDERING_PAUSED",
       );
+    if (input.locationId) {
+      const location = await client.query<{ name: string }>(
+        "SELECT name FROM order_locations WHERE venue_id=$1 AND id=$2 AND active FOR SHARE",
+        [venueId, input.locationId],
+      );
+      if (location.rows[0]?.name !== input.table)
+        throw new AppError(
+          409,
+          "The order location has changed. Confirm your location before sending.",
+          "LOCATION_CHANGED",
+        );
+    }
     const { items, restaurant } = venue.published;
     const changed = () =>
       new AppError(
@@ -89,8 +101,8 @@ export async function placeOrder(
       0,
     );
     const result = await client.query<TicketRow>(
-      `INSERT INTO venue_orders AS o(id,venue_id,request_id,request_hash,table_label,currency,lines,total_minor)
-      VALUES($1,$2,$3,$4,$5,$6,$7::jsonb,$8) RETURNING ${ticketColumns}`,
+      `INSERT INTO venue_orders AS o(id,venue_id,request_id,request_hash,table_label,currency,lines,total_minor,location_id)
+      VALUES($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9) RETURNING ${ticketColumns}`,
       [
         randomUUID(),
         venueId,
@@ -100,7 +112,12 @@ export async function placeOrder(
         restaurant.currency,
         JSON.stringify(lines),
         totalMinor,
+        input.locationId ?? null,
       ],
+    );
+    await client.query(
+      "UPDATE venues SET order_arrivals=order_arrivals+1 WHERE id=$1",
+      [venueId],
     );
     return ticketFromRow(result.rows[0]!);
   });
@@ -153,10 +170,15 @@ export async function orderInbox(
       enabled: boolean;
       pro: boolean;
       activeCount: string;
+      pendingCount: string;
+      arrivals: string;
+      serverTime: Date;
     }>(
       `SELECT v.ordering_enabled AND u.plan='pro' AS enabled,u.plan='pro' AS pro,
-      (SELECT count(*) FROM venue_orders o WHERE o.venue_id=v.id AND o.status IN ('new','accepted')) AS "activeCount"
-      FROM venues v JOIN users u ON u.id=v.owner_id WHERE v.id=$1 AND v.owner_id=$2`,
+      counts.*, v.order_arrivals::text AS arrivals, now() AS "serverTime"
+      FROM venues v JOIN users u ON u.id=v.owner_id
+      CROSS JOIN LATERAL (SELECT count(*) AS "activeCount", count(*) FILTER(WHERE o.status='new') AS "pendingCount"
+        FROM venue_orders o WHERE o.venue_id=v.id AND o.status IN ('new','accepted')) counts WHERE v.id=$1 AND v.owner_id=$2`,
       [venueId, ownerId],
     )
   ).rows[0];
@@ -190,6 +212,8 @@ export async function orderInbox(
   return {
     ...venue,
     activeCount: Number(venue.activeCount),
+    pendingCount: Number(venue.pendingCount),
+    serverTime: venue.serverTime.toISOString(),
     orders: page.map(ticketFromRow),
     hasMore,
     nextCursor: hasMore && last ? last.cursor_time + "~" + last.id : null,

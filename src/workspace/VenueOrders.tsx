@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ClipboardList, RefreshCw } from "lucide-react";
+import { ClipboardList, LoaderCircle, RefreshCw } from "lucide-react";
 import { type OrderInbox, type OrderStatus } from "../../shared/orders.js";
 import { request, errorMessage } from "../api.js";
 import { formatPrice } from "../menu-utils.js";
@@ -20,8 +20,8 @@ export default function VenueOrders({
   const [offset, setOffset] = useState(0);
   const [data, setData] = useState<OrderInbox | null>(null);
   const [error, setError] = useState("");
-  const [pendingPath, setPendingPath] = useState<string | null>(null);
-  const busy = pendingPath !== null;
+  const [pending, setPending] = useState<Record<string, string>>({});
+  const [actionErrors, setActionErrors] = useState<Record<string, string>>({});
   const active = useRef<AbortController | null>(null);
   const endpoint = "/api/venues/" + encodeURIComponent(venueId) + "/orders";
   const load = useCallback(async () => {
@@ -48,7 +48,9 @@ export default function VenueOrders({
       if (!controller.signal.aborted) setError(errorMessage(err));
     }
   }, [endpoint, history, offset]);
+  const currentLoad = useRef<typeof load | null>(load);
   useEffect(() => {
+    currentLoad.current = load;
     setData(null);
     void load();
     const refresh = () => {
@@ -57,22 +59,32 @@ export default function VenueOrders({
     const timer = setInterval(refresh, 10000);
     window.addEventListener("focus", refresh);
     return () => {
+      currentLoad.current = null;
       active.current?.abort();
       clearInterval(timer);
       window.removeEventListener("focus", refresh);
     };
   }, [load]);
-  async function update(path: string, body: unknown) {
-    setPendingPath(path);
-    setError("");
+  async function update(path: string, body: unknown, action: string) {
+    if (pending[path]) return;
+    setPending((current) => ({ ...current, [path]: action }));
+    setActionErrors((current) => {
+      if (!(path in current)) return current;
+      const remaining = { ...current };
+      delete remaining[path];
+      return remaining;
+    });
     try {
       await request(endpoint + path, "PUT", body);
-      await load();
     } catch (err) {
-      await load();
-      setError(errorMessage(err));
+      setActionErrors((current) => ({ ...current, [path]: errorMessage(err) }));
     } finally {
-      setPendingPath(null);
+      await currentLoad.current?.();
+      setPending((current) => {
+        const remaining = { ...current };
+        delete remaining[path];
+        return remaining;
+      });
     }
   }
   function action(
@@ -81,12 +93,16 @@ export default function VenueOrders({
     label: string,
     primary = false,
   ) {
+    const path = "/" + id + "/status";
     return (
       <button
         className={"button " + (primary ? "primary" : "secondary")}
-        disabled={busy}
-        onClick={() => void update("/" + id + "/status", { status })}
+        disabled={Boolean(pending[path])}
+        onClick={() => void update(path, { status }, status)}
       >
+        {pending[path] === status && (
+          <LoaderCircle size={16} className="spin" aria-hidden="true" />
+        )}
         {label}
       </button>
     );
@@ -109,9 +125,10 @@ export default function VenueOrders({
                 : "Ordering is turned off"
             }
             enabled={data.enabled}
-            saving={pendingPath === "/enabled"}
-            disabled={busy}
-            onToggle={() => update("/enabled", { enabled: !data.enabled })}
+            saving={Boolean(pending["/enabled"])}
+            onToggle={() =>
+              update("/enabled", { enabled: !data.enabled }, "toggle")
+            }
           />
         )}
       </header>
@@ -151,6 +168,17 @@ export default function VenueOrders({
         <p className="form-error" role="alert">
           {error}
         </p>
+      )}
+      {Object.entries(actionErrors).map(
+        ([path, message]) =>
+          message && (
+            <p key={path} className="form-error" role="alert">
+              {path === "/enabled"
+                ? "Table ordering"
+                : "Order #" + path.slice(1, 9).toUpperCase()}{" "}
+              · {message}
+            </p>
+          ),
       )}
       {!data ? (
         <p role="status">Loading orders…</p>

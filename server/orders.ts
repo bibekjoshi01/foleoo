@@ -119,6 +119,26 @@ export async function readReceipt(
   if (!row) throw new AppError(404, "Receipt unavailable.");
   return ticketFromRow(row);
 }
+export async function cancelGuestOrder(
+  db: Database,
+  venueId: string,
+  requestId: string,
+): Promise<Ticket> {
+  const result = await db.pool.query<TicketRow>(
+    `
+    UPDATE venue_orders o SET status='cancelled' FROM venues v JOIN users u ON u.id=v.owner_id
+    WHERE o.venue_id=v.id AND v.id=$1 AND o.request_id=$2 AND u.banned_at IS NULL
+      AND o.status IN ('new','cancelled') RETURNING ${ticketColumns}`,
+    [venueId, requestId],
+  );
+  if (result.rows[0]) return ticketFromRow(result.rows[0]);
+  await readReceipt(db, venueId, requestId);
+  throw new AppError(
+    409,
+    "Only pending orders can be cancelled.",
+    "ORDER_STATUS_CHANGED",
+  );
+}
 export async function orderInbox(
   db: Database,
   venueId: string,
@@ -134,7 +154,7 @@ export async function orderInbox(
   ).rows[0];
   if (!venue) throw new AppError(404, "Venue not found.");
   const orderBy = history
-    ? "o.status IN ('completed','declined') ORDER BY o.created_at DESC,o.id DESC"
+    ? "o.status IN ('completed','declined','cancelled') ORDER BY o.created_at DESC,o.id DESC"
     : "o.status IN ('new','accepted') ORDER BY o.created_at,o.id";
   const rows = (
     await db.pool.query<TicketRow>(
@@ -168,7 +188,7 @@ export async function changeOrderStatus(
   venueId: string,
   ownerId: string,
   id: string,
-  status: Exclude<OrderStatus, "new">,
+  status: Exclude<OrderStatus, "new" | "cancelled">,
 ) {
   const from = status === "completed" ? "accepted" : "new";
   const result = await db.pool.query(

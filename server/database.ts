@@ -161,6 +161,13 @@ const migrations: Migration[] = [
       CREATE INDEX venue_order_queue ON venue_orders(venue_id,created_at,id) WHERE status IN ('new','accepted');
       CREATE INDEX venue_order_history ON venue_orders(venue_id,created_at DESC,id DESC) WHERE status IN ('completed','declined');`,
   },
+  {
+    version: 11,
+    sql: `ALTER TABLE venue_orders DROP CONSTRAINT venue_orders_status_check,
+      ADD CONSTRAINT venue_orders_status_check CHECK(status IN ('new','accepted','completed','declined','cancelled'));
+      DROP INDEX venue_order_history;
+      CREATE INDEX venue_order_history ON venue_orders(venue_id,created_at DESC,id DESC) WHERE status IN ('completed','declined','cancelled');`,
+  },
 ];
 
 interface VendorCustomerRow {

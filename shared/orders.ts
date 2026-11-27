@@ -7,13 +7,15 @@ export const orderStatusSchema = z.enum([
   "accepted",
   "completed",
   "declined",
+  "cancelled",
 ]);
 export type OrderStatus = z.infer<typeof orderStatusSchema>;
 export const statusLabels = {
-  new: "New",
+  new: "Pending",
   accepted: "Accepted",
   completed: "Completed",
   declined: "Declined",
+  cancelled: "Cancelled",
 } as const;
 export const orderLinesSchema = z
   .array(

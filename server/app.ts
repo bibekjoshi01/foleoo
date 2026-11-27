@@ -1,4 +1,5 @@
 import {
+  cancelGuestOrder,
   changeOrderStatus,
   orderInbox,
   placeOrder,
@@ -393,6 +394,16 @@ export function createApp(
         );
     },
   );
+  app.post(
+    "/api/public/:id/orders/cancel",
+    limit("cancel-order", 30, 60000),
+    async (req, res) => {
+      const requestId = orderRequestSchema.shape.requestId.parse(
+        req.body?.requestId,
+      );
+      res.json(await cancelGuestOrder(db, String(req.params.id), requestId));
+    },
+  );
   app.post("/api/public/:id/orders/receipt", async (req, res) => {
     const requestId = orderRequestSchema.shape.requestId.parse(
       req.body?.requestId,
@@ -479,7 +490,7 @@ export function createApp(
       String(req.params.id),
       res.locals.session!.user.id,
       orderRequestSchema.shape.requestId.parse(req.params.orderId),
-      orderStatusSchema.exclude(["new"]).parse(req.body?.status),
+      orderStatusSchema.exclude(["new", "cancelled"]).parse(req.body?.status),
     );
     res.sendStatus(204);
   });

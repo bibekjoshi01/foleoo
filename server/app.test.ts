@@ -451,7 +451,7 @@ test("published menu openings aggregate by venue and stay owner-scoped", async (
   );
   assert.deepEqual(
     versions.rows.map((row) => row.version),
-    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
   );
 
   await supertest(app).post(`/api/public/${venueA}/view`).expect(204);
@@ -1242,12 +1242,44 @@ test("table orders use published offer prices, enter one venue queue once, and r
     .set(headers)
     .send({ status: "completed" })
     .expect(409);
+  const second = { ...input, requestId: randomUUID() };
+  const extra = await post(second).expect(201);
+  const cancel = (key: string) =>
+    supertest(app)
+      .post(guest + "/cancel")
+      .send({ requestId: key });
+  await cancel(extra.body.id).expect(404);
+  await supertest(app)
+    .post(`/api/public/${venueB}/orders/cancel`)
+    .send({ requestId: second.requestId })
+    .expect(404);
+  await owner.agent
+    .put(statusPath)
+    .set(headers)
+    .send({ status: "cancelled" })
+    .expect(400);
+  for (let attempt = 0; attempt < 2; attempt++)
+    assert.equal(
+      (await cancel(second.requestId).expect(200)).body.status,
+      "cancelled",
+    );
+  await owner.agent
+    .put(staff + "/" + extra.body.id + "/status")
+    .set(headers)
+    .send({ status: "accepted" })
+    .expect(409);
+  assert.equal(
+    (await owner.agent.get(staff + "?view=history")).body.orders[0].status,
+    "cancelled",
+  );
+  assert.equal((await owner.agent.get(staff)).body.orders[0].id, one.body.id);
   await toggle(false).expect(200);
   await db.vendorSetPlan(owner.session.user.id, "free");
   await post({ ...input, requestId: randomUUID() }).expect(409);
   await post(input).expect(201);
   for (const status of ["accepted", "completed"]) {
     await owner.agent.put(statusPath).set(headers).send({ status }).expect(204);
+    await cancel(input.requestId).expect(409);
     const receipt = await supertest(app)
       .post(guest + "/receipt")
       .send({ requestId: input.requestId })
@@ -1261,7 +1293,30 @@ test("table orders use published offer prices, enter one venue queue once, and r
   assert.equal((await owner.agent.get(staff)).body.orders.length, 0);
   assert.equal(
     (await owner.agent.get(staff + "?view=history")).body.orders.length,
-    1,
+    2,
+  );
+  await db.vendorSetPlan(owner.session.user.id, "pro");
+  await toggle(true).expect(200);
+  const competing = { ...input, requestId: randomUUID() };
+  const ticket = (await post(competing).expect(201)).body;
+  const [guestResult, staffResult] = await Promise.all([
+    cancel(competing.requestId),
+    owner.agent
+      .put(staff + "/" + ticket.id + "/status")
+      .set(headers)
+      .send({ status: "accepted" }),
+  ]);
+  assert.deepEqual(
+    [guestResult.status, staffResult.status],
+    guestResult.status === 200 ? [200, 409] : [409, 204],
+  );
+  const winner = await supertest(app)
+    .post(guest + "/receipt")
+    .send({ requestId: competing.requestId })
+    .expect(200);
+  assert.equal(
+    winner.body.status,
+    guestResult.status === 200 ? "cancelled" : "accepted",
   );
 });
 test("OAuth requests are throttled across requests", async () => {

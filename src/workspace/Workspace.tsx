@@ -7,6 +7,7 @@ import {
 } from "react";
 import {
   BarChart3,
+  ClipboardList,
   Check,
   CheckCircle2,
   CircleHelp,
@@ -38,6 +39,7 @@ import VenueSettings from "./VenueSettings.js";
 import Advertising from "./Advertising.js";
 import type { Advertisement } from "../../shared/menu.js";
 import VenueAnalytics from "./VenueAnalytics.js";
+import VenueOrders from "./VenueOrders.js";
 import VenueFeedback from "./VenueFeedback.js";
 import YourPlan from "./YourPlan.js";
 import DevicePreview from "./DevicePreview.js";
@@ -48,6 +50,7 @@ import "./workspace.css";
 type Page = (typeof pages)[number]["id"];
 const pages = [
   { id: "menu", label: "Menu", icon: LayoutList },
+  { id: "orders", label: "Orders", icon: ClipboardList },
   { id: "advertising", label: "Advertising", icon: Megaphone },
   { id: "analytics", label: "Analytics", icon: BarChart3 },
   { id: "feedbacks", label: "Feedbacks", icon: MessageSquareText },
@@ -297,7 +300,9 @@ export default function Workspace() {
           <div className="ws-topbar-actions">
             {page === "plan" ||
             (page === "advertising" && !canAdvertise) ? null : page ===
-                "analytics" || page === "feedbacks" ? (
+                "analytics" ||
+              page === "feedbacks" ||
+              page === "orders" ? (
               state.published ? (
                 <a
                   className="button secondary"
@@ -439,6 +444,12 @@ export default function Workspace() {
               <VenueAnalytics
                 venueId={venue.id}
                 published={Boolean(state.published)}
+              />
+            ) : page === "orders" ? (
+              <VenueOrders
+                key={venue.id}
+                venueId={venue.id}
+                onPlan={() => navigate("plan")}
               />
             ) : page === "feedbacks" ? (
               <VenueFeedback

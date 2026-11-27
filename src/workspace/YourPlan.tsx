@@ -200,7 +200,12 @@ export default function YourPlan() {
           </li>
           <li>
             <Check size={17} aria-hidden="true" />
-            Ordering System
+            <span>
+              Table Ordering
+              <small>
+                Guests order from their table and staff manage the queue.
+              </small>
+            </span>
           </li>
           <li>
             <Check size={17} aria-hidden="true" />

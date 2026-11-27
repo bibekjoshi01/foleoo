@@ -1,0 +1,84 @@
+.venue-orders {
+  width: 100%;
+  min-width: 0;
+}
+.order-list {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 325px), 1fr));
+  align-items: start;
+}
+.order-ticket,
+.order-plan,
+.order-empty {
+  padding: 20px;
+}
+.order-ticket header,
+.order-ticket footer,
+.order-ticket li,
+.order-queue-tools,
+.order-plan {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.order-ticket header {
+  align-items: flex-start;
+}
+.order-ticket h2 {
+  margin: 4px 0;
+  font-size: 21px;
+  overflow-wrap: anywhere;
+}
+.order-ticket small,
+.order-empty p {
+  color: #526158;
+}
+.order-ticket ul {
+  list-style: none;
+  padding: 12px 0;
+  margin: 12px 0;
+  border-block: 1px solid #e2e8df;
+}
+.order-ticket li {
+  padding: 4px 0;
+  overflow-wrap: anywhere;
+}
+.order-ticket footer,
+.order-plan {
+  flex-wrap: wrap;
+}
+.order-ticket footer div,
+.order-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.order-queue-tools {
+  margin: 16px 0;
+}
+.order-tabs button {
+  padding: 8px 14px;
+  border-radius: 8px;
+  color: #384b3f;
+  background: #f1f4ee;
+}
+.order-tabs button[aria-pressed="true"] {
+  color: white;
+  background: #294b37;
+}
+.order-status {
+  border-radius: 12px;
+  background: #e9f3e9;
+  color: #24482b;
+  font-size: 13px;
+  padding: 4px 10px;
+}
+.order-status-new {
+  color: #714308;
+  background: #fff0c9;
+}
+.order-empty {
+  text-align: center;
+}

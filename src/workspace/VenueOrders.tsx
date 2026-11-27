@@ -1,0 +1,235 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ClipboardList, RefreshCw } from "lucide-react";
+import {
+  statusLabels,
+  type OrderInbox,
+  type OrderStatus,
+} from "../../shared/orders.js";
+import { request, errorMessage } from "../api.js";
+import { formatPrice } from "../menu-utils.js";
+import "./venue-orders.css";
+
+export default function VenueOrders({
+  venueId,
+  onPlan,
+}: {
+  venueId: string;
+  onPlan: () => void;
+}) {
+  const [history, setHistory] = useState(false);
+  const [offset, setOffset] = useState(0);
+  const [data, setData] = useState<OrderInbox | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const active = useRef<AbortController | null>(null);
+  const endpoint = "/api/venues/" + encodeURIComponent(venueId) + "/orders";
+  const load = useCallback(async () => {
+    active.current?.abort();
+    const controller = new AbortController();
+    active.current = controller;
+    try {
+      const result = await request<OrderInbox>(
+        endpoint +
+          "?view=" +
+          (history ? "history" : "active") +
+          "&offset=" +
+          offset,
+        "GET",
+        undefined,
+        controller.signal,
+      );
+      if (!controller.signal.aborted) {
+        setData(result);
+        setError("");
+        if (!result.orders.length && offset) setOffset(0);
+      }
+    } catch (err) {
+      if (!controller.signal.aborted) setError(errorMessage(err));
+    }
+  }, [endpoint, history, offset]);
+  useEffect(() => {
+    setData(null);
+    void load();
+    const refresh = () => {
+      if (!document.hidden) void load();
+    };
+    const timer = setInterval(refresh, 10000);
+    window.addEventListener("focus", refresh);
+    return () => {
+      active.current?.abort();
+      clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [load]);
+  async function update(path: string, body: unknown) {
+    setBusy(true);
+    setError("");
+    try {
+      await request(endpoint + path, "PUT", body);
+      await load();
+    } catch (err) {
+      await load();
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+  function action(
+    id: string,
+    status: OrderStatus,
+    label: string,
+    primary = false,
+  ) {
+    return (
+      <button
+        className={"button " + (primary ? "primary" : "secondary")}
+        disabled={busy}
+        onClick={() => void update("/" + id + "/status", { status })}
+      >
+        {label}
+      </button>
+    );
+  }
+  return (
+    <section className="venue-orders">
+      <header className="ws-page-heading">
+        <div>
+          <h1>Orders</h1>
+          <p>Dine-in orders from your guest menu.</p>
+        </div>
+        {data?.pro && (
+          <button
+            className={"button " + (data.enabled ? "secondary" : "primary")}
+            disabled={busy}
+            onClick={() => void update("/enabled", { enabled: !data.enabled })}
+          >
+            {data.enabled ? "Pause Ordering" : "Enable Ordering"}
+          </button>
+        )}
+      </header>
+      {data && !data.pro && (
+        <div className="ws-panel order-plan">
+          <span>Guest ordering is included with Pro.</span>
+          <button className="button secondary" onClick={onPlan}>
+            View Your Plan
+          </button>
+        </div>
+      )}
+      <div className="order-queue-tools">
+        <div className="order-tabs" aria-label="Order list">
+          {["Active Queue", "History"].map((label, i) => (
+            <button
+              key={label}
+              type="button"
+              aria-pressed={history === !!i}
+              onClick={() => {
+                setHistory(!!i);
+                setOffset(0);
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <button
+          className="icon-button"
+          aria-label="Refresh Orders"
+          onClick={() => void load()}
+        >
+          <RefreshCw size={18} />
+        </button>
+      </div>
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+      {!data ? (
+        <p role="status">Loading orders…</p>
+      ) : !data.orders.length ? (
+        <div className="ws-panel order-empty">
+          <ClipboardList size={26} />
+          <h2>{history ? "No Past Orders" : "Queue Is Empty"}</h2>
+          <p>
+            {history
+              ? "Completed and declined orders appear here."
+              : data.enabled
+                ? "New orders appear here automatically."
+                : "Ordering is paused for this venue."}
+          </p>
+        </div>
+      ) : (
+        <div className="order-list">
+          {data.orders.map((ticket) => (
+            <article className="ws-panel order-ticket" key={ticket.id}>
+              <header>
+                <div>
+                  <small>
+                    #{ticket.id.slice(0, 8).toUpperCase()} ·{" "}
+                    {new Date(ticket.createdAt).toLocaleString(undefined, {
+                      dateStyle: "short",
+                      timeStyle: "short",
+                    })}
+                  </small>
+                  <h2>Table {ticket.table}</h2>
+                </div>
+                <span className={"order-status order-status-" + ticket.status}>
+                  {statusLabels[ticket.status]}
+                </span>
+              </header>
+              <ul>
+                {ticket.lines.map((line) => (
+                  <li key={line.itemId}>
+                    <span>
+                      {line.quantity} × {line.name}
+                    </span>
+                    <span>
+                      {formatPrice(
+                        (line.quantity * line.unitMinor) / 100,
+                        ticket.currency,
+                      )}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <footer>
+                <strong>
+                  Total ·{" "}
+                  {formatPrice(ticket.totalMinor / 100, ticket.currency)}
+                </strong>
+                <div>
+                  {ticket.status === "new" && (
+                    <>
+                      {action(ticket.id, "declined", "Decline")}
+                      {action(ticket.id, "accepted", "Accept Order", true)}
+                    </>
+                  )}
+                  {ticket.status === "accepted" &&
+                    action(ticket.id, "completed", "Mark Completed", true)}
+                </div>
+              </footer>
+            </article>
+          ))}
+        </div>
+      )}
+      {data && (offset > 0 || data.hasMore) && (
+        <div className="order-queue-tools">
+          <button
+            className="button secondary"
+            disabled={!offset}
+            onClick={() => setOffset(Math.max(0, offset - 50))}
+          >
+            Previous
+          </button>
+          <button
+            className="button secondary"
+            disabled={!data.hasMore}
+            onClick={() => setOffset(offset + 50)}
+          >
+            Next
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}

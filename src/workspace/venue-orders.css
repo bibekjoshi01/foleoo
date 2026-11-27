@@ -66,14 +66,3 @@
   color: white;
   background: #294b37;
 }
-.order-status {
-  border-radius: 12px;
-  background: #e9f3e9;
-  color: #24482b;
-  font-size: 13px;
-  padding: 4px 10px;
-}
-.order-status-new {
-  color: #714308;
-  background: #fff0c9;
-}

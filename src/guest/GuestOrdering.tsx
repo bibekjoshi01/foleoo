@@ -1,15 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { ShoppingBag, ReceiptText } from "lucide-react";
 import { z } from "zod";
-import {
-  orderRequestSchema,
-  statusLabels,
-  type Ticket,
-} from "../../shared/orders.js";
+import { orderRequestSchema, type Ticket } from "../../shared/orders.js";
 import type { PublicMenuResponse } from "../../shared/menu.js";
 import { ApiError, errorMessage, request } from "../api.js";
 import { getItemOffer, formatPrice } from "../menu-utils.js";
 import { Dialog, Field } from "../ui/common.js";
+import OrderReceipt from "./OrderReceipt.js";
 import GuestMenu from "./GuestMenu.js";
 import "./orders.css";
 
@@ -26,6 +23,8 @@ const cartState = z.object({
   table: z.string().max(40),
   pending: orderRequestSchema.nullable(),
   receipt: z.string().uuid().nullable(),
+  receipts: z.array(z.string().uuid()).default([]),
+  panel: z.enum(["cart", "receipt"]).nullable().default(null),
 });
 type CartState = z.infer<typeof cartState>;
 function restore(key: string): CartState {
@@ -33,9 +32,22 @@ function restore(key: string): CartState {
     const result = cartState.safeParse(
       JSON.parse(sessionStorage.getItem(key) ?? "null"),
     );
-    if (result.success) return result.data;
+    if (result.success) {
+      const value = result.data;
+      if (value.receipt && !value.receipts.includes(value.receipt))
+        value.receipts.unshift(value.receipt);
+      if (value.pending) value.panel = "cart";
+      return value;
+    }
   } catch {}
-  return { cart: [], table: "", pending: null, receipt: null };
+  return {
+    cart: [],
+    table: "",
+    pending: null,
+    receipt: null,
+    receipts: [],
+    panel: null,
+  };
 }
 export default function GuestOrdering({
   data,
@@ -47,8 +59,8 @@ export default function GuestOrdering({
   const { menu, orderingEnabled } = data;
   const key = "foleoo-order-" + menu.id;
   const [state, setState] = useState(() => restore(key));
-  const [panel, setPanel] = useState<"cart" | "receipt" | null>(null);
-  const [ticket, setTicket] = useState<Ticket | null>(null);
+  const panel = state.panel;
+  const receiptCache = useRef(new Map<string, Ticket>());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const sending = useRef(false);
@@ -60,42 +72,49 @@ export default function GuestOrdering({
       sessionStorage.setItem(key, JSON.stringify(next));
     } catch {}
   }
+  function setPanel(panel: CartState["panel"]) {
+    store({ ...stateRef.current, panel });
+  }
+  function finish(requestId: string, ticket: Ticket) {
+    receiptCache.current.set(requestId, ticket);
+    const current = stateRef.current;
+    store({
+      ...current,
+      cart: [],
+      pending: null,
+      receipt: requestId,
+      receipts: [
+        requestId,
+        ...current.receipts.filter((key) => key !== requestId),
+      ],
+      panel: "receipt",
+    });
+  }
   const endpoint = "/api/public/" + encodeURIComponent(menu.id) + "/orders";
+  // Recover an acknowledged order when the connection was lost during checkout.
   useEffect(() => {
-    if (panel !== "receipt" || !state.receipt) return;
+    const pending = stateRef.current.pending;
+    if (!pending) return;
     const controller = new AbortController();
-    let done = false;
-    let loading = false;
-    const update = async () => {
-      if (done || loading) return;
-      loading = true;
-      try {
-        const value = await request<Ticket>(
-          endpoint + "/receipt",
-          "POST",
-          { requestId: state.receipt },
-          controller.signal,
-        );
-        if (!controller.signal.aborted) {
-          done = value.status === "completed" || value.status === "declined";
-          setTicket(value);
-          setError("");
-        }
-      } catch (err) {
-        if (!controller.signal.aborted) setError(errorMessage(err));
-      } finally {
-        loading = false;
-      }
-    };
-    void update();
-    const timer = setInterval(() => {
-      if (!document.hidden) void update();
-    }, 10000);
-    return () => {
-      controller.abort();
-      clearInterval(timer);
-    };
-  }, [panel, state.receipt, endpoint]);
+    void request<Ticket>(
+      endpoint + "/receipt",
+      "POST",
+      { requestId: pending.requestId },
+      controller.signal,
+    )
+      .then((ticket) => {
+        if (
+          !controller.signal.aborted &&
+          !sending.current &&
+          stateRef.current.pending?.requestId === pending.requestId
+        )
+          finish(pending.requestId, ticket);
+      })
+      .catch(() => {
+        /* The existing cart can retry with the same request ID. */
+      });
+    return () => controller.abort();
+  }, [endpoint]);
   const lines = state.cart.map((line) => {
     const item = menu.items.find(
       (item) => item.id === line.id && item.available,
@@ -157,14 +176,7 @@ export default function GuestOrdering({
     store({ ...current, pending: payload });
     try {
       const result = await request<Ticket>(endpoint, "POST", payload);
-      store({
-        ...current,
-        cart: [],
-        pending: null,
-        receipt: payload.requestId,
-      });
-      setTicket(result);
-      setPanel("receipt");
+      finish(payload.requestId, result);
     } catch (err) {
       if (err instanceof ApiError && [400, 404, 409].includes(err.status)) {
         store({ ...current, pending: null });
@@ -219,7 +231,7 @@ export default function GuestOrdering({
               }}
             >
               <ReceiptText size={17} />
-              Last Order
+              My Orders ({state.receipts.length})
             </button>
           )}
         </nav>
@@ -286,7 +298,11 @@ export default function GuestOrdering({
               <strong>Total</strong>
               <strong>{price(total)}</strong>
             </div>
-            <small>Pay at the venue. Staff will confirm your order.</small>
+            <small>
+              {state.receipts.length
+                ? "Additional items will be sent as a new order for this table."
+                : "Pay at the venue. Staff will confirm your order."}
+            </small>
             {!orderingEnabled && (
               <p role="status">This venue has paused ordering.</p>
             )}
@@ -315,47 +331,43 @@ export default function GuestOrdering({
           </form>
         </Dialog>
       )}
-      {panel === "receipt" && (
-        <Dialog title="Order Receipt" onClose={() => setPanel(null)}>
-          {ticket ? (
-            <div className="order-form">
-              <strong>
-                Order #{ticket.id.slice(0, 8).toUpperCase()} · Table{" "}
-                {ticket.table}
-              </strong>
-              <p role="status">
-                {ticket.status === "new"
-                  ? "Sent · Waiting for staff"
-                  : statusLabels[ticket.status]}
-              </p>
-              {ticket.lines.map((line) => (
-                <div className="cart-line" key={line.itemId}>
-                  <span>
-                    {line.quantity} × {line.name}
-                  </span>
-                  <span>
-                    {formatPrice(
-                      (line.quantity * line.unitMinor) / 100,
-                      ticket.currency,
-                    )}
-                  </span>
-                </div>
-              ))}
-              <div className="cart-total">
-                <strong>Total</strong>
-                <strong>
-                  {formatPrice(ticket.totalMinor / 100, ticket.currency)}
-                </strong>
-              </div>
-            </div>
-          ) : (
-            <p>Loading receipt…</p>
+      {panel === "receipt" && state.receipt && (
+        <Dialog title="My Orders" onClose={() => setPanel(null)}>
+          {state.receipts.length > 1 && (
+            <Field label="Order Receipt">
+              <select
+                value={state.receipt}
+                onChange={(e) =>
+                  store({ ...stateRef.current, receipt: e.target.value })
+                }
+              >
+                {state.receipts.map((id, index) => (
+                  <option key={id} value={id}>
+                    Order {state.receipts.length - index}
+                    {index === 0 ? " · Latest" : ""}
+                  </option>
+                ))}
+              </select>
+            </Field>
           )}
-          {error && (
-            <p className="form-error" role="alert">
-              {error}
-            </p>
-          )}
+          <OrderReceipt
+            key={state.receipt}
+            endpoint={endpoint}
+            requestId={state.receipt}
+            cache={receiptCache.current}
+            canAdd={orderingEnabled && !state.pending}
+            onAdd={(table) => {
+              const current = stateRef.current;
+              store({
+                ...current,
+                table: current.cart.length ? current.table : table,
+                panel: null,
+              });
+              document
+                .querySelector(".gm-section")
+                ?.scrollIntoView({ block: "start" });
+            }}
+          />
         </Dialog>
       )}
     </div>

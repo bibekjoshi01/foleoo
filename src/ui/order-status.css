@@ -1,0 +1,31 @@
+.order-status {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  width: fit-content;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.order-status-new {
+  color: #714308;
+  background: #fff0c9;
+}
+.order-status-accepted {
+  color: #174c82;
+  background: #e2efff;
+}
+.order-status-completed {
+  color: #195534;
+  background: #e0f3e6;
+}
+.order-status-declined {
+  color: #912d36;
+  background: #ffe7e9;
+}
+.order-status-cancelled {
+  color: #534d63;
+  background: #efebf5;
+}

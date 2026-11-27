@@ -78,3 +78,15 @@
     flex-wrap: wrap;
   }
 }
+
+.order-cancel {
+  color: #8c3232;
+}
+.order-cancel-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.order-cancel-confirm p {
+  width: 100%;
+}

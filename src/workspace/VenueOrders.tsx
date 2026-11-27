@@ -1,13 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ClipboardList, RefreshCw } from "lucide-react";
-import {
-  statusLabels,
-  type OrderInbox,
-  type OrderStatus,
-} from "../../shared/orders.js";
+import { type OrderInbox, type OrderStatus } from "../../shared/orders.js";
 import { request, errorMessage } from "../api.js";
 import { formatPrice } from "../menu-utils.js";
 import { VenueSwitch, VenueEmptyState } from "./VenueControls.js";
+import OrderStatusChip from "../ui/OrderStatusChip.js";
 import "./venue-orders.css";
 
 export default function VenueOrders({
@@ -163,7 +160,7 @@ export default function VenueOrders({
           title={history ? "No Past Orders" : "Queue Is Empty"}
           description={
             history
-              ? "Completed and declined orders appear here."
+              ? "Completed, declined and cancelled orders appear here."
               : data.enabled
                 ? "New orders appear here automatically."
                 : "Ordering is paused for this venue."
@@ -184,9 +181,7 @@ export default function VenueOrders({
                   </small>
                   <h2>Table {ticket.table}</h2>
                 </div>
-                <span className={"order-status order-status-" + ticket.status}>
-                  {statusLabels[ticket.status]}
-                </span>
+                <OrderStatusChip status={ticket.status} />
               </header>
               <ul>
                 {ticket.lines.map((line) => (

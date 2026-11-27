@@ -286,11 +286,11 @@ export default function GuestOrdering({
               </div>
             ))}
             {!count && <p>Your cart is empty.</p>}
-            <Field label="Table Number">
+            <Field label="Order Location">
               <input
                 required
                 maxLength={40}
-                placeholder="e.g. 8"
+                placeholder="e.g. Cabin 2, Table 8 or Patio"
                 value={state.table}
                 disabled={!!state.pending}
                 onChange={(e) => store({ ...state, table: e.target.value })}
@@ -302,7 +302,7 @@ export default function GuestOrdering({
             </div>
             <small>
               {state.receipts.length
-                ? "Additional items will be sent as a new order for this table."
+                ? "Additional items will be sent as a new order for this location."
                 : "Pay at the venue. Staff will confirm your order."}
             </small>
             {!orderingEnabled && (

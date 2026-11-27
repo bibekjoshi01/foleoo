@@ -42,8 +42,8 @@ const privacySections: { id: string; title: string; body: ReactNode }[] = [
             combine the totals to understand overall service usage.
           </li>
           <li>
-            <strong>Table orders:</strong> when you place an order, we store
-            your table number, items, quantities, prices, order time and status
+            <strong>Guest orders:</strong> when you place an order, we store the
+            location you enter, items, quantities, prices, order time and status
             so the venue can fulfil it. Your browser tab stores your cart and a
             private receipt reference.
           </li>

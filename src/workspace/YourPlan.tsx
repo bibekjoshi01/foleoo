@@ -201,9 +201,10 @@ export default function YourPlan() {
           <li>
             <Check size={17} aria-hidden="true" />
             <span>
-              Table Ordering
+              Guest Ordering
               <small>
-                Guests order from their table and staff manage the queue.
+                Guests enter their order location so staff know where to serve
+                them.
               </small>
             </span>
           </li>

@@ -97,11 +97,15 @@ export default function OrderReceipt({
     <div className="order-form">
       {ticket ? (
         <>
-          <strong>
-            Order #{ticket.id.slice(0, 8).toUpperCase()} · Table {ticket.table}
-          </strong>
-          <div role="status">
-            <OrderStatusChip status={ticket.status} />
+          <div className="cart-total">
+            <strong>Order #{ticket.id.slice(0, 8).toUpperCase()}</strong>
+            <span role="status">
+              <OrderStatusChip status={ticket.status} />
+            </span>
+          </div>
+          <div className="cart-line">
+            <span>Order Location</span>
+            <strong>{ticket.table}</strong>
           </div>
           {ticket.lines.map((line) => (
             <div className="cart-line" key={line.itemId}>
@@ -135,7 +139,7 @@ export default function OrderReceipt({
           {ticket.status === "new" &&
             (confirming ? (
               <div className="order-cancel-confirm">
-                <p>Cancel this order for table {ticket.table}?</p>
+                <p>Cancel the order for {ticket.table}?</p>
                 <button
                   type="button"
                   className="button secondary"

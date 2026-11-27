@@ -166,11 +166,11 @@ export default function VenueOrders({
       <header className="venue-control-heading">
         <div>
           <h1>Orders</h1>
-          <p>Dine-in orders from your guest menu.</p>
+          <p>Orders placed through your guest menu.</p>
         </div>
         {data?.pro && (
           <VenueSwitch
-            label="Table Ordering"
+            label="Guest Ordering"
             description={
               data.enabled
                 ? published
@@ -229,7 +229,7 @@ export default function VenueOrders({
           message && (
             <p key={path} className="form-error" role="alert">
               {path === "/enabled"
-                ? "Table ordering"
+                ? "Guest ordering"
                 : "Order #" + path.slice(1, 9).toUpperCase()}{" "}
               · {message}
             </p>
@@ -255,6 +255,8 @@ export default function VenueOrders({
             <article className="ws-panel order-ticket" key={ticket.id}>
               <header>
                 <div>
+                  <small>Order Location</small>
+                  <h2>{ticket.table}</h2>
                   <small>
                     #{ticket.id.slice(0, 8).toUpperCase()} ·{" "}
                     {new Date(ticket.createdAt).toLocaleString(undefined, {
@@ -262,7 +264,6 @@ export default function VenueOrders({
                       timeStyle: "short",
                     })}
                   </small>
-                  <h2>Table {ticket.table}</h2>
                 </div>
                 <OrderStatusChip status={ticket.status} />
               </header>

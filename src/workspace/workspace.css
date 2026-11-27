@@ -2437,15 +2437,15 @@
     padding: 9px 10px;
   }
 }
-.ws-item-category-picker {
+.ws-managed-select {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 44px;
   gap: 6px;
 }
-.ws-item-category-picker select {
+.ws-managed-select select {
   min-width: 0;
 }
-.ws-item-category-picker .icon-button {
+.ws-managed-select .icon-button {
   border: 1px solid #cbd9c5;
   background: #f1f6ed;
 }

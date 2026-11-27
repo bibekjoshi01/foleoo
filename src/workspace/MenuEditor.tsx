@@ -1,3 +1,4 @@
+import ManagedSelect from "./ManagedSelect.js";
 import { useEffect, useId, useRef, useState, type ChangeEvent } from "react";
 import {
   ArrowDown,
@@ -71,7 +72,6 @@ function ItemDialog({
   const [deleting, setDeleting] = useState(false);
   const [photoPreviewOpen, setPhotoPreviewOpen] = useState(false);
   const [managingCategories, setManagingCategories] = useState(false);
-  const categoryId = useId();
   const uploadRef = useRef<HTMLInputElement>(null);
   const uploadId = useId();
   const offerId = useId();
@@ -316,32 +316,19 @@ function ItemDialog({
                 placeholder="0.00"
               />
             </Field>
-            <div className="field">
-              <label htmlFor={categoryId}>Category</label>
-              <div className="ws-item-category-picker">
-                <select
-                  id={categoryId}
-                  value={form.category}
-                  onChange={(event) => set("category", event.target.value)}
-                >
-                  {menu.categories.map((category) => (
-                    <option key={category.id} value={category.id}>
-                      {category.name}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  className="icon-button"
-                  type="button"
-                  aria-label="Add or Manage Categories"
-                  title="Add or Manage Categories"
-                  aria-haspopup="dialog"
-                  onClick={() => setManagingCategories(true)}
-                >
-                  <Plus size={18} aria-hidden="true" />
-                </button>
-              </div>
-            </div>
+            <ManagedSelect
+              label="Category"
+              manageLabel="Add or Manage Categories"
+              value={form.category}
+              onChange={(value) => set("category", value)}
+              onManage={() => setManagingCategories(true)}
+            >
+              {menu.categories.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.name}
+                </option>
+              ))}
+            </ManagedSelect>
           </div>
           <section
             className={`ws-item-offer${form.offer ? " is-enabled" : ""}`}

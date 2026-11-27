@@ -114,15 +114,11 @@
   background: #294b37;
 }
 .order-refresh-tools,
-.qr-location-actions,
 .order-sync {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-}
-.qr-location-actions {
-  margin-top: 12px;
 }
 .order-queue-tools {
   flex-wrap: wrap;

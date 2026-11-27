@@ -12,26 +12,15 @@
   cursor: pointer;
 }
 .order-dock {
-  position: fixed;
-  bottom: max(16px, env(safe-area-inset-bottom));
-  left: 50%;
-  transform: translateX(-50%);
   display: flex;
-  justify-content: center;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 6px;
-  z-index: 9;
-  background: white;
-  border: 1px solid #d9dfda;
-  border-radius: 14px;
-  padding: 6px;
-  box-shadow: 0 4px 20px #19271d26;
-  max-width: calc(100% - 20px);
+  padding-bottom: 8px;
 }
 .order-dock button {
-  white-space: nowrap;
-}
-.guest-has-cart {
-  padding-bottom: 88px;
+  max-width: 100%;
 }
 .order-form {
   display: grid;
@@ -70,15 +59,10 @@
   cursor: pointer;
 }
 @media (max-width: 700px) {
-  body:has(.guest-has-cart) .gm-feedback-fab {
-    bottom: calc(84px + env(safe-area-inset-bottom));
-  }
-  .order-dock {
-    width: max-content;
-    flex-wrap: wrap;
+  .order-dock button {
+    flex: 1 1 auto;
   }
 }
-
 .order-cancel {
   color: #8c3232;
 }

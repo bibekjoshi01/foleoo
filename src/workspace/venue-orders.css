@@ -33,11 +33,48 @@
 .order-ticket small {
   color: #526158;
 }
-.order-ticket ul {
-  list-style: none;
+.order-ticket-items {
   padding: 12px 0;
   margin: 12px 0;
   border-block: 1px solid #e2e8df;
+}
+.order-ticket-items > strong {
+  font-size: 13px;
+  color: #526158;
+}
+.order-ticket-items ul {
+  list-style: none;
+  padding: 0;
+  margin: 4px 0;
+}
+.order-ticket-items li > :last-child {
+  white-space: nowrap;
+}
+.order-ticket-items summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  width: fit-content;
+  padding: 8px 0;
+  color: #285234;
+  font-weight: 600;
+}
+.order-ticket-items summary::-webkit-details-marker {
+  display: none;
+}
+.order-ticket-items .order-more-open,
+.order-ticket-items details[open] .order-more-closed {
+  display: none;
+}
+.order-ticket-items details[open] .order-more-open {
+  display: inline;
+}
+.order-ticket-items details[open] svg {
+  transform: rotate(180deg);
+}
+.order-pagination {
+  flex-wrap: wrap;
 }
 .order-ticket li {
   padding: 4px 0;

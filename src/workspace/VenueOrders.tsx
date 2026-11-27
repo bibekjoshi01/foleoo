@@ -1,11 +1,56 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ClipboardList, LoaderCircle, RefreshCw } from "lucide-react";
-import { type OrderInbox, type OrderStatus } from "../../shared/orders.js";
+import {
+  ChevronDown,
+  ClipboardList,
+  LoaderCircle,
+  RefreshCw,
+} from "lucide-react";
+import {
+  type OrderInbox,
+  type OrderStatus,
+  type Ticket,
+} from "../../shared/orders.js";
 import { request, errorMessage } from "../api.js";
 import { formatPrice } from "../menu-utils.js";
 import { VenueSwitch, VenueEmptyState } from "./VenueControls.js";
 import OrderStatusChip from "../ui/OrderStatusChip.js";
 import "./venue-orders.css";
+
+function TicketItems({ ticket }: { ticket: Ticket }) {
+  const visible = 2;
+  const more = ticket.lines.length - visible;
+  const count = ticket.lines.reduce((sum, line) => sum + line.quantity, 0);
+  function item(line: Ticket["lines"][number]) {
+    return (
+      <li key={line.itemId}>
+        <span>
+          <b>{line.quantity} ×</b> {line.name}
+        </span>
+        <span>
+          {formatPrice((line.quantity * line.unitMinor) / 100, ticket.currency)}
+        </span>
+      </li>
+    );
+  }
+  return (
+    <div className="order-ticket-items">
+      <strong>
+        {count} {count === 1 ? "Item" : "Items"}
+      </strong>
+      <ul>{ticket.lines.slice(0, visible).map(item)}</ul>
+      {more > 0 && (
+        <details>
+          <summary>
+            <span className="order-more-closed">Show {more} More</span>
+            <span className="order-more-open">Show Less</span>
+            <ChevronDown size={15} />
+          </summary>
+          <ul>{ticket.lines.slice(visible).map(item)}</ul>
+        </details>
+      )}
+    </div>
+  );
+}
 
 export default function VenueOrders({
   venueId,
@@ -17,8 +62,18 @@ export default function VenueOrders({
   published: boolean;
 }) {
   const [history, setHistory] = useState(false);
-  const [offset, setOffset] = useState(0);
-  const [data, setData] = useState<OrderInbox | null>(null);
+  const [cursors, setCursors] = useState<string[]>([]);
+  const cursor = cursors.at(-1);
+  const listTop = useRef<HTMLDivElement>(null);
+  const [loaded, setLoaded] = useState<{
+    inbox: OrderInbox;
+    cursor?: string;
+    history: boolean;
+  } | null>(null);
+  const data =
+    loaded?.cursor === cursor && loaded?.history === history
+      ? loaded.inbox
+      : null;
   const [error, setError] = useState("");
   const [pending, setPending] = useState<Record<string, string>>({});
   const [actionErrors, setActionErrors] = useState<Record<string, string>>({});
@@ -33,25 +88,24 @@ export default function VenueOrders({
         endpoint +
           "?view=" +
           (history ? "history" : "active") +
-          "&offset=" +
-          offset,
+          (cursor ? "&cursor=" + encodeURIComponent(cursor) : ""),
         "GET",
         undefined,
         controller.signal,
       );
       if (!controller.signal.aborted) {
-        setData(result);
+        setLoaded({ inbox: result, cursor, history });
         setError("");
-        if (!result.orders.length && offset) setOffset(0);
+        if (!result.orders.length && cursor)
+          setCursors((current) => current.slice(0, -1));
       }
     } catch (err) {
       if (!controller.signal.aborted) setError(errorMessage(err));
     }
-  }, [endpoint, history, offset]);
+  }, [endpoint, history, cursor]);
   const currentLoad = useRef<typeof load | null>(load);
   useEffect(() => {
     currentLoad.current = load;
-    setData(null);
     void load();
     const refresh = () => {
       if (!document.hidden) void load();
@@ -140,7 +194,7 @@ export default function VenueOrders({
           </button>
         </div>
       )}
-      <div className="order-queue-tools">
+      <div className="order-queue-tools" ref={listTop}>
         <div className="order-tabs" aria-label="Order list">
           {["Active Queue", "History"].map((label, i) => (
             <button
@@ -149,10 +203,11 @@ export default function VenueOrders({
               aria-pressed={history === !!i}
               onClick={() => {
                 setHistory(!!i);
-                setOffset(0);
+                setCursors([]);
               }}
             >
               {label}
+              {i === 0 && loaded ? ` (${loaded.inbox.activeCount})` : ""}
             </button>
           ))}
         </div>
@@ -211,21 +266,7 @@ export default function VenueOrders({
                 </div>
                 <OrderStatusChip status={ticket.status} />
               </header>
-              <ul>
-                {ticket.lines.map((line) => (
-                  <li key={line.itemId}>
-                    <span>
-                      {line.quantity} × {line.name}
-                    </span>
-                    <span>
-                      {formatPrice(
-                        (line.quantity * line.unitMinor) / 100,
-                        ticket.currency,
-                      )}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              <TicketItems ticket={ticket} />
               <footer>
                 <strong>
                   Total ·{" "}
@@ -246,23 +287,38 @@ export default function VenueOrders({
           ))}
         </div>
       )}
-      {data && (offset > 0 || data.hasMore) && (
-        <div className="order-queue-tools">
+      {data && (cursor || data.nextCursor) && (
+        <nav
+          className="order-queue-tools order-pagination"
+          aria-label="Order pages"
+        >
           <button
+            type="button"
             className="button secondary"
-            disabled={!offset}
-            onClick={() => setOffset(Math.max(0, offset - 50))}
+            disabled={!cursor}
+            onClick={() => {
+              setCursors((current) => current.slice(0, -1));
+              listTop.current?.scrollIntoView({ block: "start" });
+            }}
           >
             Previous
           </button>
+          <span aria-live="polite">
+            Page {cursors.length + 1} · {data.orders.length}{" "}
+            {data.orders.length === 1 ? "order" : "orders"}
+          </span>
           <button
+            type="button"
             className="button secondary"
-            disabled={!data.hasMore}
-            onClick={() => setOffset(offset + 50)}
+            disabled={!data.nextCursor}
+            onClick={() => {
+              if (data.nextCursor) setCursors([...cursors, data.nextCursor]);
+              listTop.current?.scrollIntoView({ block: "start" });
+            }}
           >
             Next
           </button>
-        </div>
+        </nav>
       )}
     </section>
   );

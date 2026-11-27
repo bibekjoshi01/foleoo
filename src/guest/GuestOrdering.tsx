@@ -196,8 +196,38 @@ export default function GuestOrdering({
   }
   const hasBar = !!(count || state.pending || state.receipt);
   return (
-    <div className={hasBar ? "guest-has-cart" : undefined}>
+    <>
       <GuestMenu
+        orderActions={
+          hasBar && (
+            <nav className="order-dock" aria-label="Your order">
+              {(count > 0 || state.pending) && (
+                <button
+                  className="button primary"
+                  onClick={() => {
+                    setError("");
+                    setPanel("cart");
+                  }}
+                >
+                  <ShoppingBag size={18} />
+                  View Cart ({count}) · {price(total)}
+                </button>
+              )}
+              {state.receipt && (
+                <button
+                  className="button secondary"
+                  onClick={() => {
+                    setError("");
+                    setPanel("receipt");
+                  }}
+                >
+                  <ReceiptText size={17} />
+                  My Orders ({state.receipts.length})
+                </button>
+              )}
+            </nav>
+          )
+        }
         menu={menu}
         feedbackEnabled={data.feedbackEnabled}
         socialLinks={data.socialLinks}
@@ -208,34 +238,6 @@ export default function GuestOrdering({
           state.cart.map((line) => [line.id, line.quantity]),
         )}
       />
-      {hasBar && (
-        <nav className="order-dock" aria-label="Your order">
-          {(count > 0 || state.pending) && (
-            <button
-              className="button primary"
-              onClick={() => {
-                setError("");
-                setPanel("cart");
-              }}
-            >
-              <ShoppingBag size={18} />
-              View Cart ({count}) · {price(total)}
-            </button>
-          )}
-          {state.receipt && (
-            <button
-              className="button secondary"
-              onClick={() => {
-                setError("");
-                setPanel("receipt");
-              }}
-            >
-              <ReceiptText size={17} />
-              My Orders ({state.receipts.length})
-            </button>
-          )}
-        </nav>
-      )}
       {panel === "cart" && (
         <Dialog
           title="Your Cart"
@@ -370,6 +372,6 @@ export default function GuestOrdering({
           />
         </Dialog>
       )}
-    </div>
+    </>
   );
 }

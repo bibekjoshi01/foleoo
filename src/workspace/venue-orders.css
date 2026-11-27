@@ -33,10 +33,12 @@
 .order-ticket small {
   color: #526158;
 }
+.order-ticket-details {
+  margin-bottom: 10px;
+  border-bottom: 1px solid #e2e8df;
+}
 .order-ticket-items {
-  padding: 12px 0;
-  margin: 12px 0;
-  border-block: 1px solid #e2e8df;
+  padding: 4px 0 8px;
 }
 .order-ticket-items > strong {
   font-size: 13px;
@@ -50,27 +52,35 @@
 .order-ticket-items li > :last-child {
   white-space: nowrap;
 }
-.order-ticket-items summary {
+.order-ticket-details > summary {
   display: flex;
   align-items: center;
-  gap: 6px;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+  padding: 4px 0;
   cursor: pointer;
-  width: fit-content;
-  padding: 8px 0;
-  color: #285234;
+}
+.order-ticket-details > summary::-webkit-details-marker {
+  display: none;
+}
+.order-details-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  font-size: 13px;
   font-weight: 600;
+  color: #285234;
 }
-.order-ticket-items summary::-webkit-details-marker {
+.order-ticket-details .when-open,
+.order-ticket-details[open] .when-closed {
   display: none;
 }
-.order-ticket-items .order-more-open,
-.order-ticket-items details[open] .order-more-closed {
-  display: none;
-}
-.order-ticket-items details[open] .order-more-open {
+.order-ticket-details[open] .when-open {
   display: inline;
 }
-.order-ticket-items details[open] svg {
+.order-ticket-details[open] .order-details-action svg {
   transform: rotate(180deg);
 }
 .order-pagination {

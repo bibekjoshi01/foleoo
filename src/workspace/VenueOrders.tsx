@@ -17,8 +17,6 @@ import OrderStatusChip from "../ui/OrderStatusChip.js";
 import "./venue-orders.css";
 
 function TicketItems({ ticket }: { ticket: Ticket }) {
-  const visible = 2;
-  const more = ticket.lines.length - visible;
   const count = ticket.lines.reduce((sum, line) => sum + line.quantity, 0);
   function item(line: Ticket["lines"][number]) {
     return (
@@ -33,22 +31,28 @@ function TicketItems({ ticket }: { ticket: Ticket }) {
     );
   }
   return (
-    <div className="order-ticket-items">
-      <strong>
-        {count} {count === 1 ? "Item" : "Items"}
-      </strong>
-      <ul>{ticket.lines.slice(0, visible).map(item)}</ul>
-      {more > 0 && (
-        <details>
-          <summary>
-            <span className="order-more-closed">Show {more} More</span>
-            <span className="order-more-open">Show Less</span>
-            <ChevronDown size={15} />
-          </summary>
-          <ul>{ticket.lines.slice(visible).map(item)}</ul>
-        </details>
-      )}
-    </div>
+    <details className="order-ticket-details">
+      <summary>
+        <small>
+          #{ticket.id.slice(0, 8).toUpperCase()} ·{" "}
+          {new Date(ticket.createdAt).toLocaleString(undefined, {
+            dateStyle: "short",
+            timeStyle: "short",
+          })}
+        </small>
+        <span className="order-details-action">
+          <span className="when-closed">View Details</span>
+          <span className="when-open">Hide Details</span>
+          <ChevronDown size={15} aria-hidden="true" />
+        </span>
+      </summary>
+      <div className="order-ticket-items">
+        <strong>
+          {count} {count === 1 ? "Item" : "Items"}
+        </strong>
+        <ul>{ticket.lines.map(item)}</ul>
+      </div>
+    </details>
   );
 }
 
@@ -257,13 +261,6 @@ export default function VenueOrders({
                 <div>
                   <small>Order Location</small>
                   <h2>{ticket.table}</h2>
-                  <small>
-                    #{ticket.id.slice(0, 8).toUpperCase()} ·{" "}
-                    {new Date(ticket.createdAt).toLocaleString(undefined, {
-                      dateStyle: "short",
-                      timeStyle: "short",
-                    })}
-                  </small>
                 </div>
                 <OrderStatusChip status={ticket.status} />
               </header>

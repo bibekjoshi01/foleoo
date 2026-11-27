@@ -197,7 +197,6 @@ export default function GuestOrdering({
   const hasBar = !!(count || state.pending || state.receipt);
   return (
     <div
-      className={hasBar ? "guest-with-order-actions" : undefined}
       style={
         {
           "--gm-accent": menu.restaurant.accent,

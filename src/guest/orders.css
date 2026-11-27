@@ -46,11 +46,6 @@
 .gm-order-rail button + button {
   border-top: 1px solid #cfdad3;
 }
-@media (max-width: 1340px) {
-  .guest-with-order-actions .gm-root > .gm-container {
-    padding-right: calc(54px + env(safe-area-inset-right));
-  }
-}
 .order-form {
   display: grid;
   gap: 14px;

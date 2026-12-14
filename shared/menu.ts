@@ -46,7 +46,7 @@ export const menuItemSchema = z
       .optional(),
     image: uploadedImage,
     available: z.boolean(),
-    label: z.enum(["", "Popular", "Vegetarian", "Vegan", "New"]),
+    label: z.enum(["", "Popular","Non-Veg", "Veg", "Vegan", "New"]),
   })
   .strict()
   .superRefine((item, context) => {

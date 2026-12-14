@@ -173,9 +173,9 @@ export function ItemDetails({
           </div>
           {item.label && (
             <span
-              className={`gm-label ${["Vegetarian", "Vegan"].includes(item.label) ? "gm-label--diet" : ""}`}
+              className={`gm-label ${["Veg", "Vegan"].includes(item.label) ? "gm-label--diet" : ""}`}
             >
-              {["Vegetarian", "Vegan"].includes(item.label) && (
+              {["Veg", "Vegan"].includes(item.label) && (
                 <Leaf size={12} aria-hidden="true" />
               )}
               {item.label}

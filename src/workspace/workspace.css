@@ -2565,3 +2565,40 @@
 .ws-ad-visibility {
   margin-bottom: 20px;
 }
+.ws-settings-section .form-row + .ws-ad-visibility {
+  margin-top: 20px;
+}
+/* Tablets: a narrower sidebar, and short landscape screens. */
+@media (min-width: 801px) and (max-width: 1200px) {
+  .owner-app:not(.is-sidebar-collapsed) .ws-sidebar .ws-logo-row {
+    padding: 0 4px;
+  }
+  .owner-app:not(.is-sidebar-collapsed) .ws-sidebar .folio-brand {
+    font-size: 27px;
+    letter-spacing: -1.3px;
+  }
+}
+@media (min-width: 801px) and (max-height: 860px) {
+  .ws-sidebar {
+    padding-top: 22px;
+  }
+  .ws-sidebar .venue-picker {
+    margin: 18px 0;
+    padding: 9px 10px;
+  }
+  .ws-sidebar .ws-navigation {
+    gap: 12px;
+  }
+  .ws-sidebar .ws-sidebar-bottom {
+    padding-top: 14px;
+  }
+  .ws-sidebar .ws-guest-link,
+  .ws-sidebar .ws-help-link {
+    min-height: 38px;
+    padding-top: 7px;
+    padding-bottom: 7px;
+  }
+  .ws-sidebar .account-controls {
+    padding: 12px 0 0;
+  }
+}

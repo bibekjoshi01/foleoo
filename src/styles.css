@@ -567,6 +567,7 @@ textarea {
   font-size: 14px;
   line-height: 1.6;
   font-weight: 550;
+  text-overflow: ellipsis;
   cursor: pointer;
 }
 .account-controls {

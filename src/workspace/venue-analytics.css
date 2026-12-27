@@ -231,9 +231,10 @@
   transition: height 180ms ease;
 }
 .va-bar-date {
+  display: flex;
+  justify-content: center;
   width: 100%;
   height: 24px;
-  overflow: hidden;
   color: var(--muted);
   font-size: 9px;
   text-align: center;
@@ -280,6 +281,34 @@
 .va-error .button {
   flex-shrink: 0;
 }
+/* Size amounts to their card so large totals stay on one line. */
+@media (max-width: 1200px) {
+  .va-stat-card {
+    container-type: inline-size;
+    align-items: center;
+  }
+  .va-stat-card .va-stat-icon {
+    grid-row: auto;
+  }
+  .va-stat-card > strong,
+  .va-stat-card > .va-stat-caption {
+    grid-column: 1 / -1;
+  }
+  .va-stat-card > strong {
+    font-size: clamp(16px, 13cqi, 32px);
+  }
+}
+@media (min-width: 801px) and (max-width: 1000px) {
+  .va-heading {
+    align-items: start;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .va-controls {
+    justify-content: space-between;
+    width: 100%;
+  }
+}
 @media (max-width: 760px) {
   .va-page {
     gap: 16px;
@@ -316,7 +345,6 @@
   }
   .va-stat-card > strong {
     margin-top: 1px;
-    font-size: clamp(21px, 6vw, 27px);
   }
   .va-stat-caption {
     line-height: 1.4;
@@ -344,9 +372,6 @@
   .va-stat-card--primary {
     grid-column: 1 / -1;
     grid-template-columns: 38px 1fr;
-  }
-  .va-stat-card--primary .va-stat-icon {
-    grid-row: span 3;
   }
   .va-stat-card--primary > strong {
     font-size: 29px;

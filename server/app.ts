@@ -116,8 +116,8 @@ export function createApp(
           fontSrc: ["'self'", "https://fonts.gstatic.com"],
           imgSrc: ["'self'", "data:", "blob:"],
           connectSrc: config.production
-            ? ["'self'"]
-            : ["'self'", "ws:", "wss:"],
+            ? ["'self'", "https://api.frankfurter.dev"]
+            : ["'self'", "ws:", "wss:", "https://api.frankfurter.dev"],
           objectSrc: ["'none'"],
           frameAncestors: ["'none'"],
           frameSrc: ["https://www.youtube-nocookie.com"],

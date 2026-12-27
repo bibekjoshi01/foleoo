@@ -1397,6 +1397,78 @@ test("table orders use published offer prices, enter one venue queue once, and r
     guestResult.status === 200 ? "cancelled" : "accepted",
   );
 });
+test("staff place accepted orders for a table with the same checks as guests", async () => {
+  const owner = await login("owner-staff-order");
+  const other = await login("owner-staff-order-other");
+  const headers = {
+    Origin: config.PUBLIC_URL,
+    "X-CSRF-Token": owner.session.csrfToken,
+  };
+  const { id } = (
+    await owner.agent
+      .post("/api/venues")
+      .set(headers)
+      .send({ name: "Staff Orders" })
+      .expect(201)
+  ).body;
+  const path = `/api/venues/${id}/orders`;
+  const state = await read(owner, id);
+  const menu = draftFor(state);
+  const item = { ...menu.items[0]!, price: 4.5, available: true, offer: false };
+  menu.items = [item];
+  const input = {
+    table: "Table 4",
+    currency: menu.restaurant.currency,
+    requestId: randomUUID(),
+    lines: [{ itemId: item.id, quantity: 2, unitMinor: 450 }],
+  };
+  const post = (body: object) => owner.agent.post(path).set(headers).send(body);
+
+  await db.vendorSetPlan(owner.session.user.id, "pro");
+  await post(input).expect(409); // Nothing is published yet.
+  const saved = await put(owner, id, menu, state.revision).expect(200);
+  await publish(owner, id, saved.body.revision).expect(200);
+  await db.vendorSetPlan(owner.session.user.id, "free");
+  await post(input).expect(409);
+  await db.vendorSetPlan(owner.session.user.id, "pro");
+
+  await supertest(app).post(path).send(input).expect(401);
+  await owner.agent.post(path).send(input).expect(403);
+  await other.agent
+    .post(path)
+    .set({ ...headers, "X-CSRF-Token": other.session.csrfToken })
+    .send(input)
+    .expect(404);
+  const stale = await post({
+    ...input,
+    lines: [{ ...input.lines[0]!, unitMinor: 1 }],
+  }).expect(409);
+  assert.equal(stale.body.code, "MENU_CHANGED");
+  await post({ ...input, locationId: randomUUID() }).expect(409);
+
+  // Guest ordering is off for this venue: guests are refused, staff are not.
+  await supertest(app)
+    .post(`/api/public/${id}/orders`)
+    .send({ ...input, requestId: randomUUID() })
+    .expect(409);
+  const [first, retry] = await Promise.all([
+    post(input).expect(201),
+    post(input).expect(201),
+  ]);
+  assert.deepEqual(first.body, retry.body);
+  assert.equal(first.body.status, "accepted");
+  assert.equal(first.body.totalMinor, 900);
+  const inbox = (await owner.agent.get(path).expect(200)).body;
+  assert.equal(inbox.activeCount, 1);
+  assert.equal(inbox.pendingCount, 0);
+  assert.equal(inbox.arrivals, "1");
+  assert.equal(inbox.orders[0].table, "Table 4");
+  await owner.agent
+    .put(`${path}/${first.body.id}/status`)
+    .set(headers)
+    .send({ status: "completed" })
+    .expect(204);
+});
 test("location cards are venue-scoped, keep their URL across renames and preserve receipts after retirement", async (t) => {
   const owner = await login("owner-locations");
   const other = await login("owner-other-locations");

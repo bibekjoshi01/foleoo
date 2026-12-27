@@ -5,6 +5,7 @@ import {
   ChevronDown,
   ClipboardList,
   LoaderCircle,
+  Plus,
   RefreshCw,
 } from "lucide-react";
 import {
@@ -15,6 +16,8 @@ import {
 import { request, errorMessage } from "../api.js";
 import { formatPrice } from "../menu-utils.js";
 import { VenueSwitch, VenueEmptyState } from "./VenueControls.js";
+import StaffOrder from "./StaffOrder.js";
+import type { Notify } from "./types.js";
 import OrderStatusChip from "../ui/OrderStatusChip.js";
 import "./venue-orders.css";
 import { useOrderAlerts } from "./useOrderAlerts.js";
@@ -71,15 +74,18 @@ function TicketItems({ ticket }: { ticket: Ticket }) {
 
 export default function VenueOrders({
   venueId,
+  notify,
   onPlan,
   published,
 }: {
   venueId: string;
+  notify: Notify;
   onPlan: () => void;
   published: boolean;
 }) {
   const { sound, toggleSound, soundError, observe, announcement } =
     useOrderAlerts();
+  const [ordering, setOrdering] = useState(false);
   const [now, setNow] = useState(Date.now);
   const [online, setOnline] = useState(navigator.onLine);
   const [history, setHistory] = useState(false);
@@ -215,22 +221,36 @@ export default function VenueOrders({
             )}
           </p>
         </div>
-        {data?.pro && (
-          <VenueSwitch
-            label="Guest Ordering"
-            description={
-              data.enabled
-                ? published
-                  ? "Guests can place an order"
-                  : "Available after you publish"
-                : "Ordering is turned off"
-            }
-            enabled={data.enabled}
-            saving={Boolean(pending["/enabled"])}
-            onToggle={() =>
-              update("/enabled", { enabled: !data.enabled }, "toggle")
-            }
-          />
+        {loaded?.inbox.pro && (
+          <div className="order-heading-actions">
+            <VenueSwitch
+              label="Guest Ordering"
+              description={
+                loaded.inbox.enabled
+                  ? published
+                    ? "Guests can place an order"
+                    : "Available after you publish"
+                  : "Ordering is turned off"
+              }
+              enabled={loaded.inbox.enabled}
+              saving={Boolean(pending["/enabled"])}
+              onToggle={() =>
+                update("/enabled", { enabled: !loaded.inbox.enabled }, "toggle")
+              }
+            />
+            <button
+              type="button"
+              className="button primary"
+              disabled={!published}
+              title={
+                published ? undefined : "Publish your menu to place orders."
+              }
+              onClick={() => setOrdering(true)}
+            >
+              <Plus size={18} aria-hidden="true" />
+              New Order
+            </button>
+          </div>
         )}
       </header>
       {data && !data.pro && (
@@ -406,6 +426,21 @@ export default function VenueOrders({
             Next
           </button>
         </nav>
+      )}
+      {ordering && (
+        <StaffOrder
+          venueId={venueId}
+          onClose={() => setOrdering(false)}
+          onPlaced={(ticket) => {
+            setOrdering(false);
+            notify(`Order placed for ${ticket.table}.`);
+            // Changing the view reloads the queue; otherwise refresh it here.
+            if (history || cursor) {
+              setHistory(false);
+              setCursors([]);
+            } else void load();
+          }}
+        />
       )}
     </section>
   );

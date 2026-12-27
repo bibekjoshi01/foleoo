@@ -549,6 +549,18 @@ export function createApp(
       ),
     );
   });
+  owner.post("/:id/orders", async (req, res) => {
+    res
+      .status(201)
+      .json(
+        await placeOrder(
+          db,
+          String(req.params.id),
+          orderRequestSchema.parse(req.body),
+          res.locals.session!.user.id,
+        ),
+      );
+  });
   owner.put("/:id/orders/enabled", async (req, res) => {
     const { enabled } = feedbackEnabledSchema.parse(req.body);
     await setOrdering(

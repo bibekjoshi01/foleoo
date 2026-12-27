@@ -142,6 +142,109 @@
   font-weight: 600;
   margin: 4px 0;
 }
+.order-heading-actions {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 12px;
+}
+.order-heading-actions .venue-toggle-card {
+  min-width: 270px;
+}
+.staff-order-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 26px 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.staff-order .staff-order-tabs {
+  margin-top: 12px;
+}
+.staff-order-items {
+  min-height: 160px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.staff-order-items li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 58px;
+  padding: 8px 0;
+  border-bottom: 1px solid #e6ebe2;
+}
+.staff-order-items li:last-child {
+  border-bottom: 0;
+}
+.staff-order-items li > div:first-child {
+  min-width: 0;
+}
+.staff-order-items strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.staff-order-items small,
+.staff-order-footer small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.staff-order-stepper {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 6px;
+}
+.staff-order-stepper button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #cdd9c6;
+  border-radius: 8px;
+  background: #fff;
+  color: #2e503c;
+}
+.staff-order-stepper button:hover:enabled {
+  background: #f1f5ed;
+}
+.staff-order-stepper span {
+  min-width: 24px;
+  font-size: 14px;
+  font-weight: 650;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+/* Total and submit stay in reach while the item list scrolls. */
+.staff-order-footer {
+  position: sticky;
+  bottom: 0;
+  padding: 14px 0 20px;
+  margin-bottom: -27px;
+  border-top: 1px solid #dfe7d8;
+  background: #fff;
+}
+.staff-order-footer > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.staff-order-footer .form-error {
+  margin-bottom: 10px;
+}
+.staff-order-footer strong {
+  font-size: 19px;
+}
 @media (max-width: 680px) {
   .order-queue-tools {
     flex-wrap: nowrap;
@@ -165,5 +268,26 @@
   }
   .order-sound > span {
     display: none;
+  }
+  .order-heading-actions {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
+  .staff-order-footer {
+    margin-bottom: -22px;
+  }
+}
+/* Beside the sidebar there is no room for the title and actions in one row. */
+@media (min-width: 801px) and (max-width: 1000px) {
+  .venue-orders .venue-control-heading {
+    flex-direction: column;
+    gap: 16px;
+  }
+  .order-heading-actions {
+    width: 100%;
+  }
+  .order-heading-actions .venue-toggle-card {
+    flex: 1;
   }
 }

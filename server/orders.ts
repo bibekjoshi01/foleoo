@@ -27,15 +27,18 @@ export async function placeOrder(
   db: Database,
   venueId: string,
   input: OrderRequest,
+  /** Set when staff order from the workspace, which works while guest ordering is paused. */
+  ownerId?: string,
 ): Promise<Ticket> {
   return db.transaction(async (client) => {
     const venue = (
       await client.query<{ published: Menu | null; accepting: boolean }>(
         `
-      SELECT v.published, (u.plan='pro' AND v.ordering_enabled) AS accepting
+      SELECT v.published, (u.plan='pro' AND (v.ordering_enabled OR $2::uuid IS NOT NULL)) AS accepting
       FROM venues v JOIN users u ON u.id=v.owner_id
-      WHERE v.id=$1 AND u.banned_at IS NULL FOR UPDATE OF v FOR SHARE OF u`,
-        [venueId],
+      WHERE v.id=$1 AND u.banned_at IS NULL AND ($2::uuid IS NULL OR v.owner_id=$2)
+      FOR UPDATE OF v FOR SHARE OF u`,
+        [venueId, ownerId ?? null],
       )
     ).rows[0];
     if (!venue) throw new AppError(404, "Menu unavailable.");
@@ -59,7 +62,9 @@ export async function placeOrder(
     if (!venue.accepting || !venue.published)
       throw new AppError(
         409,
-        "This venue is not taking orders right now.",
+        ownerId
+          ? "Publish your menu on a Pro plan to place orders."
+          : "This venue is not taking orders right now.",
         "ORDERING_PAUSED",
       );
     if (input.locationId) {
@@ -101,8 +106,8 @@ export async function placeOrder(
       0,
     );
     const result = await client.query<TicketRow>(
-      `INSERT INTO venue_orders AS o(id,venue_id,request_id,request_hash,table_label,currency,lines,total_minor,location_id)
-      VALUES($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9) RETURNING ${ticketColumns}`,
+      `INSERT INTO venue_orders AS o(id,venue_id,request_id,request_hash,table_label,currency,lines,total_minor,location_id,status)
+      VALUES($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9,$10) RETURNING ${ticketColumns}`,
       [
         randomUUID(),
         venueId,
@@ -113,6 +118,7 @@ export async function placeOrder(
         JSON.stringify(lines),
         totalMinor,
         input.locationId ?? null,
+        ownerId ? "accepted" : "new",
       ],
     );
     await client.query(

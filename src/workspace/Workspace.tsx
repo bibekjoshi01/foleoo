@@ -520,6 +520,7 @@ export default function Workspace() {
                 published={Boolean(state.published)}
                 key={venue.id}
                 venueId={venue.id}
+                notify={notify}
                 onPlan={() => navigate("plan")}
               />
             ) : page === "feedbacks" ? (

@@ -1323,6 +1323,15 @@ test("table orders use published offer prices, enter one venue queue once, and r
   await db.vendorSetPlan(owner.session.user.id, "free");
   await post({ ...input, requestId: randomUUID() }).expect(409);
   await post(input).expect(201);
+  const revenue = async () =>
+    (
+      await owner.agent
+        .get(`/api/venues/${id}/analytics`)
+        .query({ days: "7" })
+        .expect(200)
+    ).body;
+  // Pending and cancelled orders are not revenue.
+  assert.equal((await revenue()).totalRevenueMinor, 0);
   for (const status of ["accepted", "completed"]) {
     await owner.agent.put(statusPath).set(headers).send({ status }).expect(204);
     await cancel(input.requestId).expect(409);
@@ -1331,7 +1340,30 @@ test("table orders use published offer prices, enter one venue queue once, and r
       .send({ requestId: input.requestId })
       .expect(200);
     assert.equal(receipt.body.status, status);
+    assert.equal(
+      (await revenue()).totalRevenueMinor,
+      status === "completed" ? 975 : 0,
+    );
   }
+  // Another currency, and orders outside the period, stay out of the total.
+  await db.pool.query(
+    `INSERT INTO venue_orders (id,venue_id,request_id,request_hash,table_label,currency,lines,total_minor,status,created_at)
+     SELECT gen_random_uuid(),$1,gen_random_uuid(),'qa','8',c.currency,'[]'::jsonb,c.total,'completed',
+       ((now() AT TIME ZONE 'UTC')::date - c.age)::timestamp AT TIME ZONE 'UTC'
+     FROM (VALUES ($2,500,6),($2,9000,7),($3,7000,1)) AS c(currency,total,age)`,
+    [id, input.currency, input.currency === "USD" ? "EUR" : "USD"],
+  );
+  const earned = await revenue();
+  assert.equal(earned.currency, input.currency);
+  assert.equal(earned.totalRevenueMinor, 1475);
+  assert.equal(earned.todayRevenueMinor, 975);
+  assert.equal(earned.dailyRevenue.length, 7);
+  assert.equal(earned.dailyRevenue[0].revenueMinor, 500);
+  assert.equal(earned.dailyRevenue.at(-1).revenueMinor, 975);
+  await db.pool.query(
+    "DELETE FROM venue_orders WHERE venue_id=$1 AND request_hash='qa'",
+    [id],
+  );
   await supertest(app)
     .post(guest + "/receipt")
     .send({ requestId: one.body.id })

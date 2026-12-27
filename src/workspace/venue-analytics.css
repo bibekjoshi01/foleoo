@@ -31,6 +31,13 @@
   font-size: 14px;
   line-height: 1.6;
 }
+.va-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: end;
+  gap: 8px;
+  flex-shrink: 0;
+}
 .va-ranges {
   display: flex;
   gap: 3px;
@@ -107,6 +114,7 @@
   letter-spacing: -0.8px;
   color: #293f30;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 .va-stat-caption {
   margin-top: 4px;
@@ -248,6 +256,7 @@
     flex-direction: column;
     gap: 15px;
   }
+  .va-controls,
   .va-ranges {
     width: 100%;
   }

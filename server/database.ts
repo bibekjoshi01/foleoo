@@ -7,6 +7,7 @@ import type {
   AnalyticsDays,
   VenueAnalyticsResponse,
 } from "../shared/analytics.js";
+import type { Currency } from "../shared/menu.js";
 import type {
   VenueFeedbackItem,
   VenueFeedbackResponse,
@@ -741,37 +742,67 @@ export class Database {
     userId: string,
     days: AnalyticsDays,
   ): Promise<VenueAnalyticsResponse> {
-    const venue = await this.pool.query<{ today: string }>(
-      `SELECT (now() AT TIME ZONE 'UTC')::date::text AS today
+    const venue = await this.pool.query<{ today: string; currency: Currency }>(
+      `SELECT (now() AT TIME ZONE 'UTC')::date::text AS today,
+         COALESCE(published,draft)->'restaurant'->>'currency' AS currency
        FROM venues WHERE id=$1 AND owner_id=$2`,
       [venueId, userId],
     );
     if (!venue.rows[0])
       throw new AppError(404, "Venue not found.", "NOT_FOUND");
-    const today = venue.rows[0].today;
-    const result = await this.pool.query<{ day: string; total: string }>(
-      `SELECT day::text AS day,total::text AS total
-       FROM venue_analytics_daily
-       WHERE venue_id=$1 AND metric='menu_view'
-         AND day >= ($2::date - ($3::integer - 1)) AND day <= $2::date
-       ORDER BY day`,
-      [venueId, today, days],
+    const { today, currency } = venue.rows[0];
+    const [views, revenue] = await Promise.all([
+      this.pool.query<{ day: string; total: string }>(
+        `SELECT day::text AS day,total::text AS total
+         FROM venue_analytics_daily
+         WHERE venue_id=$1 AND metric='menu_view'
+           AND day >= ($2::date - ($3::integer - 1)) AND day <= $2::date
+         ORDER BY day`,
+        [venueId, today, days],
+      ),
+      this.pool.query<{ day: string; total: string }>(
+        `SELECT (created_at AT TIME ZONE 'UTC')::date::text AS day,
+           sum(total_minor)::text AS total
+         FROM venue_orders
+         WHERE venue_id=$1 AND status='completed' AND currency=$4
+           AND created_at >= ($2::date - ($3::integer - 1))::timestamp AT TIME ZONE 'UTC'
+           AND created_at < ($2::date + 1)::timestamp AT TIME ZONE 'UTC'
+         GROUP BY 1`,
+        [venueId, today, days, currency],
+      ),
+    ]);
+    const viewTotals = new Map(
+      views.rows.map((row) => [row.day, Number(row.total)]),
     );
-    const totals = new Map(
-      result.rows.map((row) => [row.day, Number(row.total)]),
+    const revenueTotals = new Map(
+      revenue.rows.map((row) => [row.day, Number(row.total)]),
     );
     const todayDate = new Date(`${today}T00:00:00.000Z`);
-    const dailyViews = Array.from({ length: days }, (_, index) => {
+    const dates = Array.from({ length: days }, (_, index) => {
       const date = new Date(todayDate);
       date.setUTCDate(date.getUTCDate() - (days - index - 1));
-      const day = date.toISOString().slice(0, 10);
-      return { date: day, views: totals.get(day) ?? 0 };
+      return date.toISOString().slice(0, 10);
     });
+    const dailyViews = dates.map((date) => ({
+      date,
+      views: viewTotals.get(date) ?? 0,
+    }));
+    const dailyRevenue = dates.map((date) => ({
+      date,
+      revenueMinor: revenueTotals.get(date) ?? 0,
+    }));
     return {
       days,
       totalViews: dailyViews.reduce((sum, day) => sum + day.views, 0),
       todayViews: dailyViews.at(-1)?.views ?? 0,
       dailyViews,
+      currency,
+      totalRevenueMinor: dailyRevenue.reduce(
+        (sum, day) => sum + day.revenueMinor,
+        0,
+      ),
+      todayRevenueMinor: dailyRevenue.at(-1)?.revenueMinor ?? 0,
+      dailyRevenue,
     };
   }
   async accountPlan(userId: string): Promise<AccountPlanResponse> {

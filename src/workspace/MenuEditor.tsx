@@ -152,21 +152,21 @@ function ItemDialog({
           }
           const candidateOffer =
             form.offerPrice === "" ? undefined : Number(form.offerPrice);
-         const parsed = menuItemSchema.safeParse({
-          ...form,
+          const parsed = menuItemSchema.safeParse({
+            ...form,
 
-          // Convert old saved label to the new label
-          label: form.label === "Veg" ? "Non-Veg" : form.label,
+            // Convert old saved label to the new label
+            label: form.label === "Veg" ? "Non-Veg" : form.label,
 
-          youtubeVideoId: pro ? videoId : item.youtubeVideoId,
-          name: form.name.trim(),
-          price,
+            youtubeVideoId: pro ? videoId : item.youtubeVideoId,
+            name: form.name.trim(),
+            price,
 
-          offerPrice:
-            !form.offer && !itemPriceSchema.safeParse(candidateOffer).success
-              ? undefined
-              : candidateOffer,
-        });
+            offerPrice:
+              !form.offer && !itemPriceSchema.safeParse(candidateOffer).success
+                ? undefined
+                : candidateOffer,
+          });
           if (!parsed.success) {
             setError(
               parsed.error.issues[0]?.message ?? "Check the item details.",
@@ -389,11 +389,11 @@ function ItemDialog({
               }
             >
               <option value="">None</option>
-             {["Popular", "Non-Veg", "Veg", "Vegan", "New"].map((value) => (
-              <option key={value} value={value}>
-               {value}
-              </option>
-             ))}
+              {["Popular", "Non-Veg", "Veg", "Vegan", "New"].map((value) => (
+                <option key={value} value={value}>
+                  {value}
+                </option>
+              ))}
             </select>
           </Field>
           <label className="ws-check-field">
@@ -827,7 +827,12 @@ export default function MenuEditor({
             </button>
           )}
         </label>
-        <button className="button secondary" onClick={() => setManaging(true)}>
+        <button
+          className="button secondary"
+          aria-label="Manage Categories"
+          title="Manage Categories"
+          onClick={() => setManaging(true)}
+        >
           <Settings2 size={17} />
           <span>Categories</span>
         </button>

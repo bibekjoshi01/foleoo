@@ -1259,6 +1259,9 @@
   padding: 27px;
   min-width: 0;
 }
+.ws-upgrade-panel > .button {
+  margin-top: 20px;
+}
 .ws-settings-section > header {
   margin-bottom: 24px;
   padding-bottom: 20px;
@@ -2196,20 +2199,22 @@
   }
   .ws-menu-toolbar {
     gap: 9px;
-    flex-wrap: wrap;
     margin-bottom: 15px;
   }
   .ws-search {
-    flex-basis: calc(100% - 140px);
     padding: 0 12px;
   }
   .ws-search input {
     font-size: 16px;
   }
   .ws-menu-toolbar > .button {
-    font-size: 13px;
-    padding: 10px 12px;
-    min-width: 118px;
+    flex-shrink: 0;
+    min-width: 45px;
+    min-height: 45px;
+    padding: 0;
+  }
+  .ws-menu-toolbar > .button > span {
+    display: none;
   }
   .ws-menu-toolbar > .ws-view-toggle {
     display: none;
@@ -2502,13 +2507,6 @@
   .ws-qr-heading-actions > .button {
     font-size: 11px;
     padding: 10px;
-  }
-  .ws-search {
-    flex-basis: 100%;
-  }
-  .ws-menu-toolbar > .button {
-    margin-left: auto;
-    min-width: 0;
   }
   .ws-category-tabs {
     margin-right: -15px;

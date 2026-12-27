@@ -555,7 +555,7 @@ export default function Workspace() {
                       onEdit={setAdEdit}
                     />
                   ) : (
-                    <section className="ws-panel ws-settings-section">
+                    <section className="ws-panel ws-settings-section ws-upgrade-panel">
                       <h1>Advertising</h1>
                       <p>
                         Feature an offer below your guest menu header with

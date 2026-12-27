@@ -261,14 +261,14 @@ export default function VenueOrders({
         <div className="order-refresh-tools">
           <button
             type="button"
-            className="button secondary"
+            className="button secondary order-sound"
             aria-pressed={sound}
             aria-label="New order sound"
             title="Play a chime while Orders is open"
             onClick={() => void toggleSound()}
           >
-            {sound ? <Volume2 size={17} /> : <VolumeX size={17} />} Sound{" "}
-            {sound ? "On" : "Off"}
+            {sound ? <Volume2 size={17} /> : <VolumeX size={17} />}
+            <span>Sound {sound ? "On" : "Off"}</span>
           </button>
           <button
             className="icon-button"

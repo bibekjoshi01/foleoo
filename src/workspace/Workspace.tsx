@@ -20,6 +20,8 @@ import {
   Menu as MenuIcon,
   Megaphone,
   MessageSquareText,
+  PanelLeftClose,
+  PanelLeftOpen,
   QrCode,
   Settings2,
   Smartphone,
@@ -48,17 +50,40 @@ import type { Notify, SaveMenu } from "./types.js";
 import "./workspace.css";
 
 type Page = (typeof pages)[number]["id"];
-const pages = [
-  { id: "menu", label: "Menu", icon: LayoutList },
-  { id: "orders", label: "Orders", icon: ClipboardList },
-  { id: "advertising", label: "Advertising", icon: Megaphone },
-  { id: "analytics", label: "Analytics", icon: BarChart3 },
-  { id: "feedbacks", label: "Feedbacks", icon: MessageSquareText },
-  { id: "qr", label: "QR Code", icon: QrCode },
-  { id: "settings", label: "Venue Details", icon: Settings2 },
-  { id: "plan", label: "Your Plan", icon: Crown },
+const navigationGroups = [
+  {
+    label: "Daily",
+    pages: [{ id: "orders", label: "Orders", icon: ClipboardList }],
+  },
+  {
+    label: "Manage",
+    pages: [
+      { id: "menu", label: "Menu", icon: LayoutList },
+      { id: "qr", label: "QR Code", icon: QrCode },
+      { id: "advertising", label: "Advertising", icon: Megaphone },
+    ],
+  },
+  {
+    label: "Admin",
+    pages: [
+      { id: "analytics", label: "Analytics", icon: BarChart3 },
+      { id: "feedbacks", label: "Feedbacks", icon: MessageSquareText },
+      { id: "settings", label: "Venue Details", icon: Settings2 },
+    ],
+  },
 ] as const;
-const navigationPages = pages.filter((item) => item.id !== "plan");
+const pages = [
+  ...navigationGroups.flatMap((group) => [...group.pages]),
+  { id: "plan", label: "Your Plan", icon: Crown } as const,
+];
+const sidebarKey = "foleoo-sidebar-collapsed";
+function readCollapsed() {
+  try {
+    return localStorage.getItem(sidebarKey) === "1";
+  } catch {
+    return false;
+  }
+}
 function Drawer({
   children,
   onClose,
@@ -109,6 +134,7 @@ export default function Workspace() {
   const [formDirty, setFormDirty] = useState(false);
   const [adEdit, setAdEdit] = useState<Advertisement | null>(null);
   const [navOpen, setNavOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(readCollapsed);
   const [preview, setPreview] = useState(false);
   const [previewSize, setPreviewSize] = useState<"phone" | "desktop">("phone");
   const [help, setHelp] = useState(false);
@@ -145,6 +171,15 @@ export default function Workspace() {
   useEffect(() => {
     document.title = `${pages.find((item) => item.id === page)!.label} — ${venue.name} | Foleoo`;
   }, [page, venue.name]);
+  function toggleSidebar() {
+    const next = !collapsed;
+    setCollapsed(next);
+    try {
+      localStorage.setItem(sidebarKey, next ? "1" : "0");
+    } catch {
+      // Storage may be blocked; the sidebar still toggles for this visit.
+    }
+  }
   function navigate(next: Page) {
     if (
       next !== page &&
@@ -189,17 +224,31 @@ export default function Workspace() {
       </div>
       <VenuePicker />
       <nav className="ws-navigation" aria-label="Workspace Pages">
-        {navigationPages.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            aria-current={page === item.id ? "page" : undefined}
-            className={page === item.id ? "is-active" : ""}
-            onClick={() => navigate(item.id)}
+        {navigationGroups.map((group) => (
+          <div
+            key={group.label}
+            className="ws-nav-group"
+            role="group"
+            aria-label={group.label}
           >
-            <item.icon size={20} strokeWidth={1.7} />
-            {item.label}
-          </button>
+            <span className="ws-nav-label" aria-hidden="true">
+              {group.label}
+            </span>
+            {group.pages.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                aria-label={item.label}
+                title={collapsed && !drawer ? item.label : undefined}
+                aria-current={page === item.id ? "page" : undefined}
+                className={page === item.id ? "is-active" : ""}
+                onClick={() => navigate(item.id)}
+              >
+                <item.icon size={18} strokeWidth={1.7} />
+                <span>{item.label}</span>
+              </button>
+            ))}
+          </div>
         ))}
       </nav>
       <div className="ws-sidebar-bottom">
@@ -209,21 +258,25 @@ export default function Workspace() {
             target="_blank"
             rel="noreferrer"
             className="ws-guest-link"
+            aria-label="Open Guest Menu"
+            title={collapsed && !drawer ? "Open Guest Menu" : undefined}
           >
             <ExternalLink size={17} />
-            Open Guest Menu
+            <span>Open Guest Menu</span>
           </a>
         )}
         <button
           type="button"
           className="ws-help-link"
+          aria-label="How Publishing Works"
+          title={collapsed && !drawer ? "How Publishing Works" : undefined}
           onClick={() => {
             setHelp(true);
             setNavOpen(false);
           }}
         >
           <CircleHelp size={18} />
-          How Publishing Works
+          <span>How Publishing Works</span>
         </button>
         <AccountControls onPlanClick={() => navigate("plan")} />
       </div>
@@ -277,8 +330,10 @@ export default function Workspace() {
     !model.conflict &&
     !formDirty;
   return (
-    <div className="owner-app">
-      <aside className="ws-sidebar">{sidebar()}</aside>
+    <div className={`owner-app${collapsed ? " is-sidebar-collapsed" : ""}`}>
+      <aside id="ws-sidebar" className="ws-sidebar">
+        {sidebar()}
+      </aside>
       {navOpen && (
         <Drawer onClose={() => setNavOpen(false)}>{sidebar(true)}</Drawer>
       )}
@@ -292,6 +347,21 @@ export default function Workspace() {
               onClick={() => setNavOpen(true)}
             >
               <MenuIcon size={22} />
+            </button>
+            <button
+              type="button"
+              className="icon-button ws-sidebar-toggle"
+              aria-label={collapsed ? "Expand Sidebar" : "Collapse Sidebar"}
+              title={collapsed ? "Expand Sidebar" : "Collapse Sidebar"}
+              aria-expanded={!collapsed}
+              aria-controls="ws-sidebar"
+              onClick={toggleSidebar}
+            >
+              {collapsed ? (
+                <PanelLeftOpen size={19} />
+              ) : (
+                <PanelLeftClose size={19} />
+              )}
             </button>
             <span>{venue.name}</span>
             <i />

@@ -64,17 +64,29 @@
 .ws-navigation {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 18px;
+}
+.ws-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ws-nav-label {
+  padding: 0 12px 5px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.5;
 }
 .ws-navigation button {
   display: flex;
   align-items: center;
   gap: 11px;
-  min-height: 47px;
-  padding: 12px;
+  min-height: 38px;
+  padding: 8px 12px;
   border-radius: 7px;
   text-align: left;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
   color: #617656;
 }
@@ -1763,6 +1775,10 @@
   flex-direction: column;
   padding: 27px 21px 16px;
 }
+.ws-drawer-content .ws-navigation button {
+  min-height: 44px;
+  font-size: 14px;
+}
 .ws-drawer-content > .ws-sidebar-bottom {
   padding-top: 40px;
 }
@@ -1891,6 +1907,91 @@
     width: 240px;
   }
 }
+@media (min-width: 801px) {
+  .ws-sidebar-toggle {
+    margin-left: -9px;
+  }
+  .is-sidebar-collapsed .ws-sidebar {
+    width: 68px;
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .is-sidebar-collapsed .ws-workspace {
+    margin-left: 68px;
+  }
+  .is-sidebar-collapsed .ws-logo-row {
+    flex-direction: column;
+    gap: 16px;
+    padding: 0;
+  }
+  .is-sidebar-collapsed .ws-logo-row .folio-brand {
+    font-size: 0;
+  }
+  .is-sidebar-collapsed .ws-logo-row .folio-symbol {
+    margin-right: 0;
+  }
+  .is-sidebar-collapsed .ws-plan-badge {
+    width: 29px;
+    margin: 0;
+    padding: 0;
+    gap: 0;
+    font-size: 0;
+  }
+  .is-sidebar-collapsed .ws-sidebar .venue-picker {
+    position: relative;
+    justify-content: center;
+    margin: 16px 0;
+    padding: 0;
+    border: 0;
+  }
+  /* The native select stays usable, laid invisibly over the venue icon. */
+  .is-sidebar-collapsed .ws-sidebar .venue-picker label {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+  }
+  .is-sidebar-collapsed .ws-sidebar .venue-picker label > span {
+    display: none;
+  }
+  .is-sidebar-collapsed .ws-sidebar .venue-picker select {
+    height: 100%;
+  }
+  .is-sidebar-collapsed .ws-sidebar .venue-picker:hover .venue-avatar {
+    background: #e3ebd9;
+  }
+  .is-sidebar-collapsed
+    .ws-sidebar
+    .venue-picker:has(select:focus-visible)
+    .venue-avatar {
+    outline: 2px solid #829f6e;
+    outline-offset: 2px;
+  }
+  .is-sidebar-collapsed .ws-sidebar .ws-navigation {
+    gap: 9px;
+  }
+  .is-sidebar-collapsed .ws-sidebar .ws-nav-group + .ws-nav-group {
+    padding-top: 9px;
+    border-top: 1px solid var(--ws-border);
+  }
+  .is-sidebar-collapsed .ws-sidebar .ws-nav-label,
+  .is-sidebar-collapsed .ws-sidebar .ws-navigation button > span,
+  .is-sidebar-collapsed .ws-sidebar .ws-guest-link > span,
+  .is-sidebar-collapsed .ws-sidebar .ws-help-link > span,
+  .is-sidebar-collapsed .ws-sidebar .account-details {
+    display: none;
+  }
+  .is-sidebar-collapsed .ws-sidebar .ws-navigation button,
+  .is-sidebar-collapsed .ws-sidebar .ws-guest-link,
+  .is-sidebar-collapsed .ws-sidebar .ws-help-link {
+    justify-content: center;
+    padding-left: 0;
+    padding-right: 0;
+  }
+  .is-sidebar-collapsed .ws-sidebar .account-controls {
+    flex-direction: column;
+    padding: 14px 0 0;
+  }
+}
 @media (max-width: 1000px) {
   .ws-settings-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -1958,6 +2059,9 @@
   }
   .ws-workspace {
     margin-left: 0;
+  }
+  .ws-sidebar-toggle {
+    display: none;
   }
   .ws-menu-toggle {
     display: inline-flex;

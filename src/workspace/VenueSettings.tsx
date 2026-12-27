@@ -1,3 +1,4 @@
+
 import { useEffect, useId, useState } from "react";
 import { Check, LoaderCircle } from "lucide-react";
 import type { Currency, Restaurant } from "../../shared/menu.js";
@@ -12,15 +13,23 @@ export default function VenueSettings({
 }: EditorProps) {
   const formId = useId();
   const [form, setForm] = useState(menu.restaurant);
-  const [busy, setBusy] = useState(false);
+  const [convertedItems, setConvertedItems] = useState(menu.items);
+  const [converting, setConverting] = useState(false);
   const [error, setError] = useState("");
-  const dirty = JSON.stringify(form) !== JSON.stringify(menu.restaurant);
+  const [busy, setBusy] = useState(false);
+
+  const dirty =
+    JSON.stringify(form) !== JSON.stringify(menu.restaurant) ||
+    JSON.stringify(convertedItems) !== JSON.stringify(menu.items);
+
   useEffect(() => {
     onDirtyChange(dirty);
     return () => onDirtyChange(false);
   }, [dirty, onDirtyChange]);
+
   const set = <K extends keyof Restaurant>(key: K, value: Restaurant[K]) =>
     setForm((current) => ({ ...current, [key]: value }));
+
   return (
     <>
       <div className="ws-page-heading ws-settings-heading">
@@ -42,6 +51,7 @@ export default function VenueSettings({
           {busy ? "Saving…" : dirty ? "Save Details" : "Saved"}
         </button>
       </div>
+
       <form
         id={formId}
         className="ws-settings-form"
@@ -53,6 +63,7 @@ export default function VenueSettings({
           const result = await save({
             ...menu,
             restaurant: normalized,
+            items: convertedItems,
           });
           if (result.ok) {
             setForm(normalized);
@@ -63,11 +74,13 @@ export default function VenueSettings({
       >
         <fieldset className="ui-form-fields ws-settings-grid" disabled={busy}>
           <legend className="sr-only">Venue Details</legend>
+
           <section className="ws-panel ws-settings-section">
             <header>
               <h2>Business Details</h2>
               <p>Use the name customers recognise.</p>
             </header>
+
             <Field label="Venue Name">
               <input
                 autoComplete="organization"
@@ -77,6 +90,7 @@ export default function VenueSettings({
                 onChange={(event) => set("name", event.target.value)}
               />
             </Field>
+
             <Field label="Tagline (Optional)">
               <input
                 maxLength={160}
@@ -85,6 +99,7 @@ export default function VenueSettings({
                 placeholder="A short description of your business"
               />
             </Field>
+
             <Field label="About Your Venue (Optional)">
               <textarea
                 rows={3}
@@ -93,6 +108,7 @@ export default function VenueSettings({
                 onChange={(event) => set("description", event.target.value)}
               />
             </Field>
+
             <div className="form-row">
               <Field label="Address (Optional)">
                 <input
@@ -102,6 +118,7 @@ export default function VenueSettings({
                   onChange={(event) => set("address", event.target.value)}
                 />
               </Field>
+
               <Field label="Opening Hours (Optional)">
                 <input
                   maxLength={160}
@@ -111,17 +128,19 @@ export default function VenueSettings({
                 />
               </Field>
             </div>
+
             <div className="form-row ws-contact-row">
               <Field label="Contact Number (Optional)">
                 <input
                   type="tel"
                   autoComplete="tel"
-                  maxLength={40}
+                  maxLength={10}
                   value={form.contactNumber}
                   onChange={(event) => set("contactNumber", event.target.value)}
                   placeholder="e.g. +977 1 555 0123"
                 />
               </Field>
+
               <Field
                 label="Website (Optional)"
                 hint="Use a full https:// link."
@@ -137,20 +156,92 @@ export default function VenueSettings({
               </Field>
             </div>
           </section>
+
           <section className="ws-panel ws-settings-section">
             <header>
               <h2>Menu Appearance</h2>
             </header>
+
             <div className="ws-appearance-fields">
+
+              {/* Currency Conversion */}
               <Field
                 label="Currency"
-                hint="Prices are not converted when the currency changes."
+                hint="Menu prices are automatically converted using the latest available exchange rate."
               >
                 <select
                   value={form.currency}
-                  onChange={(event) =>
-                    set("currency", event.target.value as Currency)
-                  }
+                  disabled={converting || busy}
+                  onChange={async (event) => {
+                    const nextCurrency = event.target.value as Currency;
+                    const previousCurrency = form.currency;
+
+                    if (nextCurrency === previousCurrency) return;
+
+                    setError("");
+                    setConverting(true);
+
+                    try {
+                      const url = new URL(
+                        `https://api.frankfurter.dev/v2/rate/${previousCurrency}/${nextCurrency}`
+                      );
+
+                      const response = await fetch(url.toString(), {
+                        method: "GET",
+                        headers: {
+                          Accept: "application/json",
+                        },
+                        mode: "cors",
+                      });
+
+                      if (!response.ok) {
+                        throw new Error(
+                          `Exchange rate unavailable (${response.status}). Please try again.`
+                        );
+                      }
+
+                      const data = (await response.json()) as {
+                        date: string;
+                        base: string;
+                        quote: string;
+                        rate: number;
+                      };
+
+                      const rate = data.rate;
+
+                      if (
+                        data.base !== previousCurrency ||
+                        data.quote !== nextCurrency ||
+                        !Number.isFinite(rate) ||
+                        rate <= 0
+                      ) {
+                        throw new Error("Invalid exchange rate received.");
+                      }
+
+                      const convert = (price: number) =>
+                        Math.round(price * rate * 100) / 100;
+
+                      setConvertedItems((items) =>
+                        items.map((item) => ({
+                          ...item,
+                          price: convert(item.price),
+                          ...(item.offerPrice !== undefined
+                            ? { offerPrice: convert(item.offerPrice) }
+                            : {}),
+                        }))
+                      );
+
+                      set("currency", nextCurrency);
+                    } catch (err) {
+                      setError(
+                        err instanceof Error
+                          ? err.message
+                          : "Currency conversion failed."
+                      );
+                    } finally {
+                      setConverting(false);
+                    }
+                  }}
                 >
                   <option value="NPR">Nepalese rupee (NPR)</option>
                   <option value="INR">Indian rupee (INR)</option>
@@ -158,7 +249,21 @@ export default function VenueSettings({
                   <option value="EUR">Euro (EUR)</option>
                   <option value="GBP">British pound (GBP)</option>
                 </select>
+
+                {converting && (
+                  <small role="status">
+                    Fetching exchange rate and converting prices...
+                  </small>
+                )}
+
+                {error && (
+                  <p className="form-error" role="alert">
+                    {error}
+                  </p>
+                )}
               </Field>
+
+              {/* Accent Colour - unchanged */}
               <Field
                 label="Accent Colour"
                 hint="Used for category buttons on the guest menu."
@@ -175,6 +280,7 @@ export default function VenueSettings({
               </Field>
             </div>
           </section>
+
           {error && (
             <p className="form-error" role="alert">
               {error}

@@ -152,16 +152,21 @@ function ItemDialog({
           }
           const candidateOffer =
             form.offerPrice === "" ? undefined : Number(form.offerPrice);
-          const parsed = menuItemSchema.safeParse({
-            ...form,
-            youtubeVideoId: pro ? videoId : item.youtubeVideoId,
-            name: form.name.trim(),
-            price,
-            offerPrice:
-              !form.offer && !itemPriceSchema.safeParse(candidateOffer).success
-                ? undefined
-                : candidateOffer,
-          });
+         const parsed = menuItemSchema.safeParse({
+          ...form,
+
+          // Convert old saved label to the new label
+          label: form.label === "Veg" ? "Non-Veg" : form.label,
+
+          youtubeVideoId: pro ? videoId : item.youtubeVideoId,
+          name: form.name.trim(),
+          price,
+
+          offerPrice:
+            !form.offer && !itemPriceSchema.safeParse(candidateOffer).success
+              ? undefined
+              : candidateOffer,
+        });
           if (!parsed.success) {
             setError(
               parsed.error.issues[0]?.message ?? "Check the item details.",
@@ -384,9 +389,11 @@ function ItemDialog({
               }
             >
               <option value="">None</option>
-              {["Popular", "Vegetarian", "Vegan", "New"].map((value) => (
-                <option key={value}>{value}</option>
-              ))}
+             {["Popular", "Non-Veg", "Veg", "Vegan", "New"].map((value) => (
+              <option key={value} value={value}>
+               {value}
+              </option>
+             ))}
             </select>
           </Field>
           <label className="ws-check-field">

@@ -3,6 +3,7 @@ import {
   Banknote,
   BarChart3,
   CalendarDays,
+  ChevronDown,
   Eye,
   LoaderCircle,
   RefreshCw,
@@ -132,31 +133,43 @@ export default function VenueAnalytics({
           <p>{copy.description}</p>
         </div>
         <div className="va-controls">
-          <div className="va-ranges" role="group" aria-label="Analytics metric">
-            {(["revenue", "views"] as const).map((value) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={metric === value}
-                className={metric === value ? "is-active" : ""}
-                onClick={() => setMetric(value)}
-              >
-                {metrics[value].label}
-              </button>
-            ))}
-          </div>
-          <div className="va-ranges" role="group" aria-label="Analytics period">
-            {ranges.map((range) => (
-              <button
-                key={range}
-                type="button"
-                aria-pressed={days === range}
-                className={days === range ? "is-active" : ""}
-                onClick={() => setDays(range)}
-              >
-                {range} Days
-              </button>
-            ))}
+          <label className="va-period">
+            <CalendarDays size={16} aria-hidden="true" />
+            <select
+              aria-label="Analytics period"
+              value={days}
+              onChange={(event) =>
+                setDays(Number(event.target.value) as AnalyticsDays)
+              }
+            >
+              {ranges.map((range) => (
+                <option key={range} value={range}>
+                  {range} Days
+                </option>
+              ))}
+            </select>
+            <ChevronDown size={15} aria-hidden="true" />
+          </label>
+          <div
+            className="va-metrics"
+            role="group"
+            aria-label="Analytics metric"
+          >
+            {(["revenue", "views"] as const).map((value) => {
+              const Icon = metrics[value].icon;
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={metric === value}
+                  className={metric === value ? "is-active" : ""}
+                  onClick={() => setMetric(value)}
+                >
+                  <Icon size={16} aria-hidden="true" />
+                  {metrics[value].label}
+                </button>
+              );
+            })}
           </div>
         </div>
       </header>
